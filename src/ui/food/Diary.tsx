@@ -32,7 +32,7 @@ export function MealSection({ m, date, today, meals, picker }: { m: MealView; da
           <h2 className="text-[17px] font-bold">{m.name}</h2>
           <p className="num text-[12px] text-ink-3">{m.eaten.count ? `${kcalText(t.kcal)} kcal · P ${gText(t.protein)} · C ${gText(t.carbs)} · F ${gText(t.fat)}` : m.planned.count ? `${kcalText(m.planned.values.kcal)} kcal planned` : "Nothing logged"}</p>
         </div>
-        <Sheet title={`${m.name}: more`} triggerLabel={`More actions for ${m.name}`} triggerClassName="grid size-9 place-items-center rounded-full bg-[var(--fill-2)] text-ink-2" trigger={<Icon name="more" size={18} strokeWidth={2.4} />}>
+        <Sheet title={`${m.name}: more`} triggerLabel={`More actions for ${m.name}`} triggerClassName="hit grid size-9 place-items-center rounded-full bg-[var(--fill-2)] text-ink-2" trigger={<Icon name="more" size={18} strokeWidth={2.4} />}>
           {(close) => <MealMenu m={m} date={date} today={today} meals={meals} close={close} onCopyFrom={(d) => { copyFrom(d); close(); }} />}
         </Sheet>
       </div>
@@ -234,7 +234,7 @@ export function DayActions({ date, today, complete, empty }: { date: string; tod
 }
 
 /** Water: quick-add buttons, custom amount, today's entries (removable). Kept apart from food energy. */
-export function WaterCard({ date, today, water }: { date: string; today: string; water: NutritionDayView["water"] }) {
+export function WaterCard({ date, today, water, compact }: { date: string; today: string; water: NutritionDayView["water"]; compact?: boolean }) {
   const router = useRouter();
   const [custom, setCustom] = useState("");
   const [pending, start] = useTransition();
@@ -260,7 +260,7 @@ export function WaterCard({ date, today, water }: { date: string; today: string;
         </div>
       )}
       {err && <p role="alert" className="text-[12px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
-      {water.entries.length > 0 && (
+      {!compact && water.entries.length > 0 && (
         <p className="flex flex-wrap gap-1.5 text-[12px] text-ink-3">
           {water.entries.map((w) => <button key={w.id} type="button" onClick={() => del(w.id)} aria-label={`Remove ${w.ml} ml at ${w.time}`} className="pressable rounded-full bg-[var(--fill)] px-2 py-1">{w.ml} ml · {w.time} ×</button>)}
         </p>

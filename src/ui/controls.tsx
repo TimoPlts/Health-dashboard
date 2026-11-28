@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { cx } from "./kit";
@@ -22,7 +22,7 @@ export function DateNav({ date, today, earliest, latest }: { date: string; today
   const params = useSearchParams();
   const href = (d: string) => { const p = new URLSearchParams(params); if (d === today) p.delete("date"); else p.set("date", d); const q = p.toString(); return q ? `${path}?${q}` : path; };
   const canBack = !earliest || date > earliest, canFwd = date < (latest ?? today);
-  const btn = "pressable grid size-9 place-items-center rounded-full text-ink-2 disabled:opacity-30";
+  const btn = "pressable hit grid size-9 place-items-center rounded-full text-ink-2 disabled:opacity-30";
   return (
     <div className="glass glass-pill flex items-center gap-0.5 p-1">
       {canBack ? <Link aria-label="Previous day" className={btn} href={href(shift(date, -1))} transitionTypes={["nav-back"]} scroll={false}><Icon name="chevronLeft" size={18} strokeWidth={2.4} /></Link>
@@ -39,14 +39,20 @@ export function Segmented({ param, options, value }: { param: string; options: {
   const path = usePathname();
   const params = useSearchParams();
   const reduce = useReducedMotion();
+  const list = useRef<HTMLDivElement>(null);
+  // A scrolling control keeps the selected option in view (e.g. "Food" on a small phone).
+  useEffect(() => {
+    const el = list.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (el && list.current && list.current.scrollWidth > list.current.clientWidth) list.current.scrollLeft = el.offsetLeft - 12;
+  }, [value]);
   return (
-    <div role="tablist" className="relative flex rounded-[12px] bg-[var(--fill-2)] p-[3px]">
+    <div ref={list} role="tablist" className={cx("relative flex rounded-[12px] bg-[var(--fill-2)] p-[3px]", options.length > 5 && "overflow-x-auto [scrollbar-width:none]")}>
       {options.map((o) => {
         const on = o.value === value;
         const p = new URLSearchParams(params); p.set(param, o.value);
         return (
           <Link key={o.value} role="tab" aria-selected={on} href={`${path}?${p}`} scroll={false} replace
-            className={cx("relative flex-1 rounded-[9px] py-1.5 text-center text-[13px] font-semibold transition-colors", on ? "text-ink" : "text-ink-2")}>
+            className={cx("relative rounded-[9px] py-1.5 text-center text-[13px] font-semibold whitespace-nowrap transition-colors", options.length > 5 ? "flex-none px-3.5" : "flex-1", on ? "text-ink" : "text-ink-2")}>
             {on && <motion.span layoutId={`seg-${param}`} className="absolute inset-0 rounded-[9px] bg-[var(--bg-elev)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }} />}
             <span className="relative">{o.label}</span>
           </Link>
@@ -62,6 +68,10 @@ export function Segmented({ param, options, value }: { param: string; options: {
 export function Sheet({ trigger, title, children, triggerClassName, dragToDismiss = true, triggerLabel }: { trigger: ReactNode; title: string; children: ReactNode | ((close: () => void) => ReactNode); triggerClassName?: string; dragToDismiss?: boolean; triggerLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  // Keyboard and VoiceOver users land back on the button that opened the sheet.
+  useEffect(() => { if (wasOpen.current && !open) triggerRef.current?.focus(); wasOpen.current = open; }, [open]);
   useEffect(() => setMounted(true), []);
   const reduce = useReducedMotion();
   useEffect(() => {
@@ -73,7 +83,7 @@ export function Sheet({ trigger, title, children, triggerClassName, dragToDismis
   }, [open]);
   return (
     <>
-      <button type="button" className={cx("pressable", triggerClassName)} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={triggerLabel}>{trigger}</button>
+      <button ref={triggerRef} type="button" className={cx("pressable", triggerClassName)} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={triggerLabel}>{trigger}</button>
       {/* Portalled to <body>: a sheet opened from inside a glass card would otherwise be positioned and clipped by
           that card (backdrop-filter makes it the containing block for fixed elements). */}
       {mounted && createPortal(<AnimatePresence>
@@ -91,7 +101,7 @@ export function Sheet({ trigger, title, children, triggerClassName, dragToDismis
               <div className="mx-auto mb-3 h-[5px] w-10 rounded-full bg-[var(--fill-2)]" aria-hidden="true" />
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="text-[20px] font-bold tracking-[-0.02em]">{title}</h2>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="pressable grid size-8 place-items-center rounded-full bg-[var(--fill-2)] text-ink-2"><Icon name="close" size={16} strokeWidth={2.4} /></button>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="pressable hit grid size-8 place-items-center rounded-full bg-[var(--fill-2)] text-ink-2"><Icon name="close" size={16} strokeWidth={2.4} /></button>
               </div>
               {typeof children === "function" ? children(() => setOpen(false)) : children}
             </motion.div>

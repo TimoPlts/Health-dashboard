@@ -24,6 +24,8 @@ export default async function HealthPage() {
           { href: "/calendar", icon: "calendar", label: "Calendar", sub: "Month at a glance", tone: "sleep" },
           { href: "/timeline", icon: "clock", label: "Timeline", sub: "Your day, minute by minute", tone: "heart" },
           { href: "/weight", icon: "body", label: "Weight", sub: "Log, trend and phases", tone: "body" },
+          { href: "/trends", icon: "trends", label: "Trends", sub: "Any measurement over time", tone: "activity" },
+          { href: "/reports", icon: "grid", label: "Reports", sub: "Your week and month", tone: "recovery" },
         ] as const).map((x, i) => (
           <Link key={x.href} href={x.href} transitionTypes={["nav-forward"]} className={`glass pressable rise rise-${i + 1} flex flex-col gap-2 p-3.5`}>
             <span className="grid size-9 place-items-center rounded-[11px]" style={{ color: toneVar(x.tone), background: `color-mix(in oklab, ${toneVar(x.tone)} 16%, transparent)` }}><Icon name={x.icon} size={19} strokeWidth={2.1} /></span>

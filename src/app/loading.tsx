@@ -9,7 +9,7 @@ export default function Loading() {
       </header>
       <div aria-hidden="true" className="flex flex-col gap-4">
         <div className="glass glass-thick flex items-center justify-around px-4 py-6">
-          {[0, 1, 2].map((i) => <div key={i} className="skeleton size-[104px] rounded-full" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="skeleton aspect-square w-[min(104px,27vw)] rounded-full" />)}
         </div>
         <div className="glass flex flex-col gap-3 p-4">
           <div className="skeleton h-4 w-28" />

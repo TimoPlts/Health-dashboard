@@ -297,7 +297,7 @@ test("v0.7.1: weight logging, dashboard, phases, history and calendar", async ({
 
   await log.getByRole("link", { name: "Weight dashboard ›" }).click();
   await expect(page.getByRole("heading", { name: "Weight", exact: true })).toBeVisible();
-  await expect(page.getByText("7-day average")).toBeVisible();
+  await expect(page.getByText("7-day avg")).toBeVisible();
   await expect(page.getByRole("img", { name: /^Measured weight \(dots\) and smoothed trend/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Current phase Lean-out" })).toBeVisible();
   await expect(page.getByText("Maintenance", { exact: false }).first()).toBeVisible();
@@ -450,7 +450,7 @@ test("v0.8.0: nutrition trends, food library, recipe, calendar and report", asyn
   await expect(page.getByRole("heading", { name: "Foods" })).toBeVisible();
   await page.getByLabel("Filter your foods").fill("granola");
   await page.getByRole("link", { name: /Crunchy granola/ }).click();
-  await expect(page.getByRole("heading", { name: "Crunchy granola" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Crunchy granola" })).toBeVisible({ timeout: 20_000 }); // first visit compiles the page in dev
   await expect(page.getByText("not given").first()).toBeVisible(); // missing fibre stays unknown
   await expect(page.getByText(/Open Database Licence/)).toBeVisible();
   await shot(page, "food-detail"); await axe(page); await noOverflow(page);

@@ -21,7 +21,9 @@ export const isTodayCard = (v: unknown): v is TodayCardId => typeof v === "strin
 export interface TodayLayout { order: TodayCardId[]; hidden: TodayCardId[]; favorites: string[] }
 export const DEFAULT_FAVORITES = ["steps", "sleep_asleep", "hrv", "resting_hr"];
 export const MAX_FAVORITES = 8;
-export const DEFAULT_LAYOUT: TodayLayout = { order: TODAY_CARDS.map((c) => c.id), hidden: [], favorites: DEFAULT_FAVORITES };
+/** Default: the morning routine first (recovery, last night, weight, food, water); favourites hidden because they repeat vitals. */
+export const DEFAULT_ORDER: TodayCardId[] = ["hero", "lastNight", "weight", "nutrition", "water", "goals", "workouts", "activity", "vitals", "journal", "favorites"];
+export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["favorites"], favorites: DEFAULT_FAVORITES };
 
 /**
  * Resolve a saved layout: unknown ids are dropped, duplicates removed, and cards added in later versions are
@@ -30,7 +32,7 @@ export const DEFAULT_LAYOUT: TodayLayout = { order: TODAY_CARDS.map((c) => c.id)
 export function resolveLayout(saved: Partial<TodayLayout> | null | undefined, knownMetricIds: Set<string>): TodayLayout {
   const order = [...new Set((saved?.order ?? []).filter(isTodayCard))];
   for (const c of DEFAULT_LAYOUT.order) if (!order.includes(c)) order.push(c); // new cards go last; your order is kept
-  const hidden = [...new Set((saved?.hidden ?? []).filter(isTodayCard))];
+  const hidden = [...new Set((saved?.hidden ?? DEFAULT_LAYOUT.hidden).filter(isTodayCard))];
   const favorites = [...new Set((saved?.favorites ?? DEFAULT_FAVORITES).filter((id) => knownMetricIds.has(id)))].slice(0, MAX_FAVORITES);
   return { order, hidden, favorites };
 }

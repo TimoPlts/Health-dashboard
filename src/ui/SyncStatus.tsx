@@ -48,7 +48,7 @@ export function SyncStatus({ variant = "pill" }: { variant?: "pill" | "button" }
       className={cx("glass glass-pill pressable inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold", needsAuth ? "text-danger" : "text-ink-2")}
       aria-label={`${label}. Sync now`} title={st?.schedule.nextRunAt ? `Next automatic sync ${new Date(st.schedule.nextRunAt).toLocaleTimeString()}` : undefined}>
       <Icon name={needsAuth ? "alert" : "sync"} size={15} strokeWidth={2.2} className={running ? "animate-spin [animation-duration:1.2s]" : ""} />
-      {variant === "pill" ? label : "Sync now"}
+      {variant === "pill" ? <span className="whitespace-nowrap">{running || needsAuth ? label : rel(st?.lastSuccess.google ?? null)}</span> : "Sync now"}
     </button>
   );
 }

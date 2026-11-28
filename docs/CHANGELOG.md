@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.9.0 — 2026-11-28 (UI and UX polish)
+A visual and usability pass over every page, from screenshots at three iPhone sizes (SE 375 pt, 15 Pro 393 pt, 15 Pro Max 430 pt) in both themes. Nothing was removed, and no working page was redesigned.
+
+### Daily flows
+- **Today's default order follows the morning:** recovery → last night → morning weight → food → water → goals → workouts → activity → vitals → journal.
+  - Favourites are hidden by default because they repeated the vitals; turn them on in Customise Today.
+  - A layout you have already saved is kept as it is.
+- **The Water card on Today** shows only the total and quick-add buttons; entries are listed on the Nutrition page.
+- **Sync pill** shows just "4 min ago" (with the sync icon) and stays on one line.
+
+### Fixes found in the audit
+- **Regression from 0.8.0:** the **Trends** and **Reports** tiles were missing from Health. 0.8.0 moved Trends out of the tab bar, but a text replacement silently missed on Windows line endings. Trends is reachable again and has a back link to Health.
+- **iPhone SE:**
+  - The three Today rings overlapped. They now scale to the width (`Ring fluid`), and the loading skeleton does too.
+  - The nutrition summary was squeezed: the ring is smaller, labels no longer run into values, and the explanation moved below.
+  - "+?" became "≥ 110 g" (at least, with a spoken explanation).
+  - Weight stat labels are shortened ("7-day avg", "Prior week", "Change").
+  - Report rows show the full metric name on its own line instead of "Re…".
+  - The planner's similar-workout tables fit without sideways scrolling.
+- **Charts:** date labels adapt to the chart's width (about 60 pt each), so they no longer overlap on small phones.
+- **Segmented controls with more than five options** (calendar) scroll sideways with readable labels and keep the selected one in view.
+
+### States, keyboard and touch
+- **New error page:** "This page could not load", with Try again and Today. It never shows error details, which could contain data.
+- **New not-found page:** for deleted foods, workouts or recipes.
+- **Sheets:** focus returns to the button that opened a sheet, for keyboard and VoiceOver.
+- **Touch targets:** small icon buttons (sheet close, date arrows, meal menu) keep their look but get a 44 pt touch target (`.hit`).
+
+### Tests
+- E2E: two waits are made robust. The food page's first compile in dev can take more than 5 s. The weight dashboard label was renamed.
+
 ## 0.8.1 — 2026-11-28 (Stability and validation)
 No new features. It validates the whole app and fixes what that found, as the first step on the road to v1.0 (a standalone iPhone app).
 

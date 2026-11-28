@@ -280,3 +280,7 @@ body {
 /* Barcode scanner: a line sweeping the scanning window (disabled with reduced motion in the component). */
 @keyframes scan-sweep { 0%, 100% { top: 12%; } 50% { top: 85%; } }
 .scanline { animation: scan-sweep 1.8s var(--ease-out) infinite; }
+
+/* Small icon buttons keep their look but get a 44 pt touch target (Apple HIG). */
+.hit { position: relative; }
+.hit::after { content: ""; position: absolute; inset: -6px; }

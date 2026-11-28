@@ -39,7 +39,7 @@ export function WaterTodayCard({ date, today, water }: { date: string; today: st
   return (
     <section aria-label="Water">
       <SectionHeader href="/nutrition">Water</SectionHeader>
-      <Glass className="rise p-4"><WaterCard date={date} today={today} water={water} /></Glass>
+      <Glass className="rise p-4"><WaterCard date={date} today={today} water={water} compact /></Glass>
     </section>
   );
 }

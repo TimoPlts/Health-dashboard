@@ -124,7 +124,7 @@ export default async function PlanPage() {
                 ))}
               </div>
               <div className="overflow-x-auto border-t border-hairline">
-                <table className="num w-full min-w-[340px] text-[13px]">
+                <table className="num w-full min-w-[296px] text-[12.5px]">
                   <caption className="sr-only">Last {g.recent.length} {g.label} workouts</caption>
                   <thead><tr className="text-left text-[11px] text-ink-3"><th scope="col" className="px-4 py-2 font-semibold">Date</th><th scope="col" className="py-2 font-semibold">Time</th><th scope="col" className="py-2 font-semibold">Avg HR</th><th scope="col" className="py-2 font-semibold">Load</th><th scope="col" className="py-2 pr-4 font-semibold">Effort</th></tr></thead>
                   <tbody>

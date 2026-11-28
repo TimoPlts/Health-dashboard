@@ -25,7 +25,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
   const all = trendSeries(SECTIONS.flatMap((s) => s.ids), range, c.today);
   return (
     <Page accent="sleep">
-      <LargeTitle title="Trends" />
+      <LargeTitle back={{ href: "/health", label: "Health" }} title="Trends" />
       <div className="sticky top-0 z-40 -mx-4 px-4 pt-[max(env(safe-area-inset-top),8px)] pb-2 backdrop-blur-xl [background:color-mix(in_oklab,var(--bg)_60%,transparent)]">
         <Segmented param="range" value={range} options={RANGES} />
       </div>

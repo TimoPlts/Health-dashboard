@@ -94,9 +94,9 @@ function Hero({ v }: { v: View }) {
   const loadRef = Math.max(120, ...(day.acwr.series.slice(-28).map((x) => x.acute ?? 0)).map((a) => a * 2));
   return (
     <Glass thick className="rise px-4 pt-5 pb-4">
-      <div className="grid grid-cols-3 items-start gap-1">
+      <div className="grid grid-cols-3 items-start justify-items-center gap-2">
         <Link href={`/metric/recovery`} transitionTypes={["nav-forward"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={rec.status === "ok" ? rec.score : null} color={toneVar("recovery")} size={104} stroke={10} label={rec.status === "ok" ? `Recovery ${Math.round(rec.score)}` : "Recovery calibrating"}>
+          <Ring value={rec.status === "ok" ? rec.score : null} color={toneVar("recovery")} size={104} stroke={10} fluid label={rec.status === "ok" ? `Recovery ${Math.round(rec.score)}` : "Recovery calibrating"}>
             {rec.status === "ok" ? <Value value={String(Math.round(rec.score))} size="lg" /> : rec.status === "calibrating"
               ? <span className="num text-[15px] font-semibold text-ink-3">{rec.hrv?.have ?? 0}/14</span>
               : <span className="text-[22px] text-ink-4">—</span>}
@@ -104,13 +104,13 @@ function Hero({ v }: { v: View }) {
           <span className="text-[13px] font-semibold text-ink-2">Recovery</span>
         </Link>
         <Link href={`/sleep${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["tab"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={sleep ? sleep.score : null} color={toneVar("sleep")} size={104} stroke={10} label={sleep ? `Sleep score ${Math.round(sleep.score)}` : "No sleep recorded"}>
+          <Ring value={sleep ? sleep.score : null} color={toneVar("sleep")} size={104} stroke={10} fluid label={sleep ? `Sleep score ${Math.round(sleep.score)}` : "No sleep recorded"}>
             {sleep ? <Value value={String(Math.round(sleep.score))} size="lg" /> : <span className="text-[22px] text-ink-4">—</span>}
           </Ring>
           <span className="text-[13px] font-semibold text-ink-2">Sleep</span>
         </Link>
         <Link href={`/metric/strain`} transitionTypes={["nav-forward"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={load} max={loadRef} color={toneVar("load")} size={104} stroke={10} label={load !== null ? `Cardio load ${Math.round(load)}` : "No heart-rate data"}>
+          <Ring value={load} max={loadRef} color={toneVar("load")} size={104} stroke={10} fluid label={load !== null ? `Cardio load ${Math.round(load)}` : "No heart-rate data"}>
             {load !== null ? <Value value={String(Math.round(load))} size="lg" /> : <span className="text-[22px] text-ink-4">—</span>}
           </Ring>
           <span className="text-[13px] font-semibold text-ink-2">{v.date === v.today ? "Load so far" : "Load"}</span>

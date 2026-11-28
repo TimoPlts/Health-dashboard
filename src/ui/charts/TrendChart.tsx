@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatValue } from "../value-format";
 export { formatValue };
 
@@ -37,6 +37,15 @@ const shortFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numer
 export function TrendChart({ points, color, kind = "line", height = 200, unit, decimals = 0, baseline: baselineProp, band: bandProp, target, format = "number", clockBase = 0, zero, label }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState<number | null>(null);
+  // Date labels need about 60 px each: 3 on a small phone, up to 6 on wider screens.
+  const [width, setWidth] = useState(340);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setWidth(e!.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const gid = useId().replace(/:/g, "");
   const W = 1000, H = height, padT = 16, padB = 4;
   const n = points.length;
@@ -85,7 +94,7 @@ export function TrendChart({ points, color, kind = "line", height = 200, unit, d
   const sel = idx !== null ? points[idx]! : null;
   const fmt = (v: number) => formatValue(v, format, decimals, clockBase);
   const barW = Math.max(2, Math.min(28, (W / Math.max(1, n)) * 0.62));
-  const labelEvery = Math.max(1, Math.ceil(n / 6));
+  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.min(6, Math.floor(width / 62)))));
 
   if (!values.length) {
     return <div className="grid place-items-center rounded-2xl border border-dashed border-hairline text-[13px] text-ink-3" style={{ height }}>No data in this period</div>;

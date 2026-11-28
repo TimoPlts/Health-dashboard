@@ -16,7 +16,8 @@ const SHORT: Record<string, string> = {
   sleep_asleep: "Asleep", sleep_efficiency: "Efficiency", sleep_score: "Score", recovery: "Recovery", hrv: "HRV", resting_hr: "Resting HR",
   respiratory_rate: "Breathing", steps: "Steps", active_min: "Active min", azm: "AZM", distance: "Distance", strain: "Load", zone2: "Zone 2",
 };
-const COLS = "grid-cols-[minmax(0,1fr)_minmax(0,3.9rem)_minmax(0,3.9rem)_minmax(0,4.6rem)]";
+// Phones: the metric name gets its own line, the three numbers sit below it; wider screens use one row.
+const COLS = "grid-cols-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,3.9rem)_minmax(0,3.9rem)_minmax(0,4.6rem)]";
 const d = (s: string) => Date.parse(`${s}T12:00:00Z`);
 const short = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" });
 const month = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
@@ -74,7 +75,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <SectionHeader>{sec.title}</SectionHeader>
           <Glass className="p-4">
             <div className={cx("grid gap-x-2 pb-2 text-right text-[12px] font-semibold text-ink-3", COLS)}>
-              <span className="text-left">Per day</span><span>{kind === "week" ? "Week" : "Month"}</span><span>Before</span><span>vs normal</span>
+              <span className="hidden text-left sm:block">Per day</span><span>{kind === "week" ? "Week" : "Month"}</span><span>Before</span><span>vs normal</span>
             </div>
             <div className="list">{sec.rows.map((row) => <ReportLine key={row.def.id} row={row} />)}</div>
             {sec.title === "Sleep" && r.sleepEnd && (
@@ -117,7 +118,7 @@ function ReportLine({ row }: { row: ReportRow }) {
   const f = (v: number | null) => (v === null ? "—" : formatValue(v, fmt, def.decimals, def.clockBase ?? 0));
   return (
     <div className={cx("grid items-center gap-x-2 py-2 text-right text-[14px]", COLS)}>
-      <Link href={`/metric/${def.id}`} className="min-w-0 text-left text-ink-2"><span className="block truncate">{SHORT[def.id] ?? def.short ?? def.label}</span>
+      <Link href={`/metric/${def.id}`} className="col-span-3 min-w-0 pb-0.5 text-left text-ink-2 sm:col-span-1 sm:pb-0"><span className="block truncate font-medium sm:font-normal">{SHORT[def.id] ?? def.short ?? def.label}</span>
         {row.total !== null && <span className="block text-[11px] leading-tight text-ink-3">total {f(row.total)}{fmt === "number" && def.unit ? ` ${def.unit}` : ""} · {row.days} d</span>}</Link>
       <span className={cx("num font-semibold")}>{f(row.current)}</span>
       <span className="num">{f(row.previous)}</span>

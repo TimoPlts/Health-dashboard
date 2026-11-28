@@ -4,15 +4,17 @@ import type { CSSProperties, ReactNode } from "react";
  * Score ring. A null value renders an empty dashed track ("no score"), never a filled zero.
  * The arc draws in once (CSS), with a faint same-hue glow under it for optical depth.
  */
-export function Ring({ value, max = 100, color, size = 112, stroke = 11, children, label, dashed }: {
+export function Ring({ value, max = 100, color, size = 112, stroke = 11, children, label, dashed, fluid }: {
   value: number | null; max?: number; color: string; size?: number; stroke?: number; children?: ReactNode; label: string; dashed?: boolean;
+  /** Shrink to the available width (up to `size`), e.g. three rings side by side on a small phone. */
+  fluid?: boolean;
 }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const frac = value === null ? 0 : Math.max(0.004, Math.min(1, value / max));
   const id = `rg-${label.replace(/\W/g, "")}`;
   return (
-    <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role="img" aria-label={label}>
-      <svg width={size} height={size} className="-rotate-90 overflow-visible">
+    <div className={`relative grid place-items-center ${fluid ? "w-full" : "shrink-0"}`} style={fluid ? { maxWidth: size, aspectRatio: "1" } : { width: size, height: size }} role="img" aria-label={label}>
+      <svg width={fluid ? "100%" : size} height={fluid ? "100%" : size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 overflow-visible">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor={`color-mix(in oklab, ${color} 70%, white)`} />

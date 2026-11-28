@@ -22,9 +22,9 @@ Major features are frozen; the goal is a polished, free, private app that runs o
 | Milestone | Scope | Status |
 |---|---|---|
 | A · v0.8.1 Stability & validation | every read model on stress databases, duplicate-source fix, data-quality report, real-data checklist ([VALIDATION](VALIDATION.md)) | ✅ tested on fictional data · **real-data run pending** (production PC not reachable) |
-| B · v0.9.0 UI & UX polish | consistency audit of every page, daily-flow friction, multiple iPhone sizes, both themes | next |
+| B · v0.9.0 UI & UX polish | consistency audit of every page at three iPhone sizes and both themes; morning-first Today; small-phone fixes; error / not-found states; 44 pt targets | ✅ tested (screenshots on demo data); **your review on the iPhone pending** |
 | C · Native architecture | migration inventory, shared-core guard, target architecture ([NATIVE_MIGRATION](NATIVE_MIGRATION.md)) | ✅ documented; code changes start in E |
-| D · Free iPhone feasibility v2 | new POC build (SQLCipher, Data Protection, OFF, native scanner, offline, sync timing) on branch `ios-feasibility-2` | build only; **device gates G1–G10 need your iPhone** |
+| D · Free iPhone feasibility v2 | new POC build (SQLCipher, Data Protection, OFF, native scanner, offline, sync timing) on branch `ios-feasibility-2` | ✅ **IPA built for free** (Actions run #3, Xcode 26.3); **device gates G1–G10 not run: they need your iPhone** |
 | E · Standalone app (`ios-native`) | async data port, screens, device adapter, native OAuth, scanner, offline logging, BG refresh, export / delete | after the gates pass |
 | F · Native performance & security | startup, queries, charts, battery; OAuth, Keychain, SQLCipher, permissions, signing | after E |
 | G · v1.0.0 | works on your iPhone with the PC off; update and weekly re-sign keep data | after F, on device |

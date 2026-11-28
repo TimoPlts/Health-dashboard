@@ -74,3 +74,19 @@ Generic dashboard grids, neon/glow everywhere, random purple gradients, emoji ic
   - solid bars for complete days, hatched bars for logged-but-not-complete days, no bar when nothing was logged;
   - a dotted line for the wearable's expenditure estimate and a dashed target line;
   - the weight trend has its own chart (no dual axis).
+
+## Polish rules (0.9.0)
+- **Phone widths:**
+  - Check every page at **375 pt** (iPhone SE) and 430 pt. Nothing may overlap or truncate a label that carries meaning.
+  - Rows that would truncate a name stack instead: name on its own line, numbers below.
+- **Rings:** use `fluid` when several share a row; they scale down to the column.
+- **Touch:**
+  - At least 44 pt per target.
+  - Small icon buttons use `.hit`, which extends the touch area by 6 px on each side without changing the look.
+- **Segmented controls:** up to five options share the width. With more they scroll and keep the selection in view.
+- **Charts:** about one date label per 60 pt of width (3–6 labels).
+- **States:**
+  - Every page has a loading skeleton (`loading.tsx`), an error state (`error.tsx`, no details shown) and a not-found state.
+  - Empty states say what to do next.
+- **Partial totals:** "≥ value", plus a screen-reader explanation. Never a cryptic symbol.
+- **Today:** the default order follows the morning routine, and no card repeats another by default.

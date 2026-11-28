@@ -39,15 +39,15 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
             <div className="mt-1"><Value value={kg(v.trendNow)} unit="kg" size="xl" /></div>
           </div>
           <div className="text-right">
-            <div className="text-[13px] font-semibold text-ink-3">Latest weigh-in</div>
+            <div className="whitespace-nowrap text-[13px] font-semibold text-ink-3">Latest</div>
             <div className="num mt-1 text-[20px] font-bold">{v.latest ? `${kg(v.latest.kg)} kg` : "—"}</div>
             {v.latest && <div className="text-[12px] text-ink-3">{v.latest.date === c.today ? "Today" : d(v.latest.date)} · {v.latest.time}</div>}
           </div>
         </div>
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-hairline pt-4">
-          <Mini k="7-day average" v={v.week.current ? `${kg(v.week.current.kg)}` : "—"} sub={v.week.current ? `${v.week.current.n} weigh-ins` : "needs 3 weigh-ins"} />
-          <Mini k="Previous week" v={v.week.previous ? `${kg(v.week.previous.kg)}` : "—"} sub={v.week.previous ? `${v.week.previous.n} weigh-ins` : "needs 3 weigh-ins"} />
-          <Mini k="Week change" v={v.week.change ? `${signed(v.week.change.kg)}` : "—"} sub={v.week.change ? `${signed(v.week.change.pct, 2)} %` : "not comparable yet"} />
+          <Mini k="7-day avg" v={v.week.current ? `${kg(v.week.current.kg)}` : "—"} sub={v.week.current ? `${v.week.current.n} weigh-ins` : "needs 3 weigh-ins"} />
+          <Mini k="Prior week" v={v.week.previous ? `${kg(v.week.previous.kg)}` : "—"} sub={v.week.previous ? `${v.week.previous.n} weigh-ins` : "needs 3 weigh-ins"} />
+          <Mini k="Change" v={v.week.change ? `${signed(v.week.change.kg)}` : "—"} sub={v.week.change ? `${signed(v.week.change.pct, 2)} %` : "not comparable yet"} />
         </div>
       </Glass>
 
