@@ -1,4 +1,4 @@
-# Release audit: Baseline v0.6.0 (with release checks up to v0.8.0)
+# Release audit: Baseline v0.6.0 (with release checks up to v0.8.1)
 
 _2026-11-27 · first release on `main` · audited branch `phase-0-foundation` (base `866acfc`) · all findings redacted: no secret or personal value appears in this document, the logs or the conversation it was produced in._
 
@@ -158,3 +158,21 @@ v0.8.0 adds nutrition: a food diary, barcode scanning, Open Food Facts lookups, 
 - **Camera scanning on a real iPhone.** It needs Tailscale HTTPS, which is still blocked (PROJECT_STATUS, next action 2). Headless browsers have no camera, so the photo and typed-barcode paths were tested instead, and the camera path was checked manually only up to "no camera available".
 - **Real-data deployment.** v0.8.0 has not run on the production PC, which is not reachable from the development PC.
 - **Accuracy of Open Food Facts values against packaging.** No packaging was available.
+
+## 9. v0.8.1 release checks (2026-11-28)
+
+v0.8.1 is a stability and validation release. It adds no new routes, dependencies or migrations, and changes no security control.
+- **Calculation change:** `interval-sum@2` uses one source per day for interval streams.
+- **New tools:** the `check:analytics` data-quality report (counts only) and the portability guard for `src/lib`.
+
+| Check | Result |
+|---|---|
+| TypeScript, unit + integration | clean · **358 / 358**: 8 stress-validation tests over 100+ read models, including every past schema; 27 portability checks |
+| E2E + axe (3 projects, fictional demo DB) | **42 / 42**. The axe helper now waits for the page title after client navigation (a timing flake, not an accessibility issue) |
+| Production build | passed |
+| Production smoke test | **109 / 109** |
+| Browser pass on the production build | 23 pages: no CSP violations or console errors |
+| Secret scan | gitleaks: history and working tree 0 outside git-ignored build caches |
+| Dependency audit | production 0; dev unchanged |
+
+**Not verified:** real data. The production PC is not reachable from the development PC. The real-data checklist is [VALIDATION §2](VALIDATION.md).

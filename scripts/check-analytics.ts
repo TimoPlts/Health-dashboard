@@ -11,13 +11,8 @@ import { metricDetail } from "../src/server/analytics/values";
 import { computeScores, sleepConsistency } from "../src/server/analytics/scores";
 import { offsetMs } from "../src/lib/time";
 import { listWorkouts, workoutDetail } from "../src/server/analytics/workouts";
-import { healthIndex, sleepView, todayView, trainingView, trendSeries } from "../src/server/views";
-import { METRICS as ALL } from "../src/server/analytics/registry";
-import { cardioView } from "../src/server/analytics/cardio";
-import { goalsView } from "../src/server/analytics/goals";
-import { bodyView } from "../src/server/analytics/body";
-import { reportView } from "../src/server/analytics/reports";
-import { associationsView } from "../src/server/analytics/associations";
+import { runAllViews } from "../src/server/analytics/all-views";
+import { dataQuality } from "../src/server/analytics/data-quality";
 
 const db = openDatabase(env().DATABASE_PATH);
 const tz = env().HOME_TIME_ZONE;
@@ -45,22 +40,14 @@ for (const w of ws) {
   const d = workoutDetail(db, w.id, tz)!;
   console.log(`  ${w.date} ${w.type.padEnd(18)} sources: ${w.sources.map((s) => s.label).join(" + ")}${w.tooShort ? "  [too short]" : ""}  HR coverage ${(d.stats.coverage * 100).toFixed(0)}%  history ${d.history.length}  google zones ${d.googleZones ? "yes" : "no"}`);
 }
-console.log("\nPage read models (real data, timings only):");
-for (const [name, fn] of [
-  ["today", () => todayView(today)], ["today -1", () => todayView(new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10))],
-  ["sleep", () => sleepView(today)], ["health", () => healthIndex(today)],
-  ["trends 30d", () => trendSeries(ALL.map((m) => m.id), "30d", today)], ["trends 1y", () => trendSeries(["recovery", "hrv", "steps", "strain"], "1y", today)],
-  ["training 90d", () => trainingView("90d")],
-  ["cardio", () => cardioView(db, today, fb, tz)],
-  ["goals", () => goalsView(db, today, fb, tz)],
-  ["body", () => bodyView(db, today, fb, tz)],
-  ["report week", () => reportView(db, "week", today, today, fb, tz)],
-  ["report month", () => reportView(db, "month", today, today, fb, tz)],
-  ["associations", () => associationsView(db, today, fb)],
-] as [string, () => unknown][]) {
-  const t0 = performance.now();
-  try { fn(); console.log(`  ${name.padEnd(14)} ok   ${(performance.now() - t0).toFixed(0)} ms`); }
-  catch (e) { errors++; console.log(`  ${name.padEnd(14)} ERROR ${(e as Error).stack?.split("\n").slice(0, 3).join(" | ")}`); }
+console.log("\nEvery page read model (real data, timings and errors only, no values):");
+const runs = runAllViews(db, today, fb, tz);
+for (const r of runs) {
+  if (r.error) errors++;
+  if (r.error || r.ms > 500) console.log(`  ${r.name.padEnd(24)} ${r.error ? `ERROR ${r.error}` : "ok (slow)"}  ${r.ms.toFixed(0)} ms`);
 }
+console.log(`  ${runs.length} read models checked in ${runs.reduce((a, r) => a + r.ms, 0).toFixed(0)} ms; only errors and models slower than 500 ms are listed.`);
+console.log(`\nData quality (counts only):`);
+for (const [k, v] of Object.entries(dataQuality(db))) console.log(`  ${k.padEnd(40)} ${v}`);
 console.log(errors ? `${errors} errors` : "No errors.");
 process.exit(errors ? 1 : 0);

@@ -197,6 +197,12 @@ Independent flags, each shown with its reason. They are never combined into a di
 - **Energy per heart-rate zone** = Google's `calories-in-heart-rate-zone` roll-up.
 - Wrist-worn energy estimates have large individual errors (median absolute error often 20–40 %; Shcherbina et al. 2017 J Pers Med 7:3). Use them for trends, not exact energy balance.
 
+### INTERVAL-SUM · `interval-sum@2` (`analytics/series.ts → intervalSumSeries, intervalVariantSeries`; timeline)
+- **Rule:** daily totals of interval streams (steps, distance, active energy, floors, zone minutes, active minutes) use **one source per day**: the reconciled stream if present, otherwise the source with the largest total.
+- **Why @1 changed:** @1 summed every source. That was correct while sync stores only the reconciled stream (ADR-0004), but it would double count a second source (a re-import, older rows, a phone next to a band). 0.8.1 validation found this; no real data was affected.
+- The daily timeline uses the same rule (the source with the most rows if none is reconciled).
+- **Tests:** `validation.test.ts → duplicate measurements`.
+
 ### NIGHT-ATTRIBUTED SAMPLES · `nightSampleSeries`, `dailyAttrSeries`
 - Overnight samples (breathing rate by sleep stage) are attributed to the **wake date** of the main sleep session that contains them. Grouping by civil day would split a night at midnight.
   - Verified on real data: all HRV and breathing-rate samples, and more than 99 % of SpO₂ samples, fall inside a sleep session.

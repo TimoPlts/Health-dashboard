@@ -18,6 +18,7 @@ import { foodPicker, nutritionCard } from "./analytics/nutrition";
 import { todayDate } from "./queries";
 
 /** Request-level context: database, home time zone, fallback UTC offset and today's civil date. */
+export type Ctx = ReturnType<typeof ctx>;
 export function ctx() {
   const tz = env().HOME_TIME_ZONE;
   return { db: getDb(), tz, fb: Math.round(offsetMs(Date.now(), tz) / 1000), today: todayDate() };
@@ -63,8 +64,8 @@ export function suggestedMeal(ids: string[], nowMs: number | null, tz: string): 
   return ids.includes(want) ? want : ids[0] ?? "breakfast";
 }
 
-export function todayView(date: string) {
-  const { db, tz, fb, today } = ctx();
+export function todayView(date: string, c: Ctx = ctx()) {
+  const { db, tz, fb, today } = c;
   const scores = computeScores(db, shiftDate(date, -29), date, fb);
   const day = scores.get(date)!;
   const settings = getSettings(db);
@@ -102,8 +103,8 @@ export function todayView(date: string) {
   };
 }
 
-export function sleepView(date: string) {
-  const { db, tz, fb, today } = ctx();
+export function sleepView(date: string, c: Ctx = ctx()) {
+  const { db, tz, fb, today } = c;
   const settings = getSettings(db);
   const scores = computeScores(db, shiftDate(date, -13), date, fb);
   const day = scores.get(date)!;
@@ -123,8 +124,8 @@ export function sleepView(date: string) {
   };
 }
 
-export function healthIndex(end: string) {
-  const { db, fb } = ctx();
+export function healthIndex(end: string, c: Pick<Ctx, "db" | "fb"> = ctx()) {
+  const { db, fb } = c;
   const scores = computeScores(db, shiftDate(end, -13), end, fb);
   return METRICS.map((def) => {
     const s = metricSeries(db, def, shiftDate(end, -89), end, fb, def.series.kind === "score" ? scores : undefined);
@@ -134,8 +135,8 @@ export function healthIndex(end: string) {
   });
 }
 
-export function trendSeries(ids: string[], range: RangeKey, end: string) {
-  const { db, fb } = ctx();
+export function trendSeries(ids: string[], range: RangeKey, end: string, c: Pick<Ctx, "db" | "fb"> = ctx()) {
+  const { db, fb } = c;
   const days = RANGE_DAYS[range];
   const from = shiftDate(end, -days + 1);
   const needsScores = ids.some((id) => METRIC_BY_ID.get(id)?.series.kind === "score");
@@ -150,8 +151,8 @@ export function trendSeries(ids: string[], range: RangeKey, end: string) {
   }));
 }
 
-export function trainingView(range: RangeKey) {
-  const { db, tz, fb, today } = ctx();
+export function trainingView(range: RangeKey, c: Ctx = ctx()) {
+  const { db, tz, fb, today } = c;
   const days = RANGE_DAYS[range];
   const from = shiftDate(today, -days + 1);
   const [fromMs] = civilDayBounds(from, tz);

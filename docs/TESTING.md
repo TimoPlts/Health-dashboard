@@ -51,6 +51,7 @@ esbuild is the only dependency with a real install script. Node 22 LTS is what C
   - energy balance only on complete days;
   - backup / export / delete-all include the nutrition tables;
   - migration 0005 on a 0.7.1 database.
+- `tests/integration/validation.test.ts`: every page read model on empty, incomplete-Fitbit, duplicate-source, missing-nutrition, DST and every-past-schema databases ([VALIDATION](VALIDATION.md)).
 - `tests/unit/time-boundaries.test.ts`: civil-day bounds on DST days (Brussels, New York, Lord Howe, midnight-DST Santiago); days tile without gaps over a year.
 - `tests/integration/sync.test.ts`: Google backfill + pagination + raw pages + **idempotent re-run**, sleep window replacement (deletions), partial failure vs. auth abort, 401 → refresh → retry; token exchange with PKCE, `invalid_grant` → re-auth; Hevy backfill, update + delete events, replay without duplicates.
 

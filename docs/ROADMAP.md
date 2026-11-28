@@ -16,7 +16,20 @@
 | 10 Nutrition & barcode scanning (0.8.0) | food diary, barcode scanner, Open Food Facts lookup, personal food library, recipes, saved meals, targets, nutrition trends, energy balance from logged intake, water ([NUTRITION_RESEARCH](NUTRITION_RESEARCH.md), [ADR-0006](adr/0006-food-data.md)) | ✅ 2026-11-28 |
 | 9 Advanced health insights (0.7.0) | health monitor with personal ranges, monthly health calendar, 24-hour timeline, training planner ([CHANGELOG](CHANGELOG.md)) | ✅ 2026-11-28 |
 
-## Next: prioritised features
+## Road to v1.0: standalone iPhone app (feature freeze)
+Major features are frozen; the goal is a polished, free, private app that runs on the iPhone without the PC.
+
+| Milestone | Scope | Status |
+|---|---|---|
+| A · v0.8.1 Stability & validation | every read model on stress databases, duplicate-source fix, data-quality report, real-data checklist ([VALIDATION](VALIDATION.md)) | ✅ tested on fictional data · **real-data run pending** (production PC not reachable) |
+| B · v0.9.0 UI & UX polish | consistency audit of every page, daily-flow friction, multiple iPhone sizes, both themes | next |
+| C · Native architecture | migration inventory, shared-core guard, target architecture ([NATIVE_MIGRATION](NATIVE_MIGRATION.md)) | ✅ documented; code changes start in E |
+| D · Free iPhone feasibility v2 | new POC build (SQLCipher, Data Protection, OFF, native scanner, offline, sync timing) on branch `ios-feasibility-2` | build only; **device gates G1–G10 need your iPhone** |
+| E · Standalone app (`ios-native`) | async data port, screens, device adapter, native OAuth, scanner, offline logging, BG refresh, export / delete | after the gates pass |
+| F · Native performance & security | startup, queries, charts, battery; OAuth, Keychain, SQLCipher, permissions, signing | after E |
+| G · v1.0.0 | works on your iPhone with the PC off; update and weekly re-sign keep data | after F, on device |
+
+## Next: prioritised features (after v1.0)
 Ranked by **usefulness** for daily use, **feasibility** with data Baseline already has, and **readiness** (how much history the feature needs). Each one is built one at a time, with the usual rules: documented method, tests, missing ≠ 0, no AI.
 
 | # | Feature | Why | Inputs / method | Size | Depends on | Earliest useful |

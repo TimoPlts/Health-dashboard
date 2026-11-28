@@ -21,26 +21,50 @@ export function dailyMetricSeries(db: DB, metric: string, from: string, to: stri
   return m;
 }
 
-/** Σ of interval observations per civil start date (reconciled streams are non-overlapping — verified). */
+/**
+ * Σ of interval observations per civil start date, from ONE source per day (interval-sum@2). Reconciled streams are
+ * non-overlapping (verified), and sync stores only them for activity. If another source ever holds the same stream
+ * for a day (a re-import, an older version, a phone and a band), its rows would cover the same minutes, so adding
+ * sources would double count: the reconciled source wins, otherwise the source with the largest total.
+ */
 export function intervalSumSeries(db: DB, dataType: string, from: string, to: string, fbOffsetS: number, variant?: string): DaySeries {
-  const d = civil("start_ms", "utc_offset_s", fbOffsetS);
+  const d = civil("o.start_ms", "o.utc_offset_s", fbOffsetS);
   const rows = db.all(sql`
-    select ${d} as date, sum(value) as value from observations
-    where data_type = ${dataType} ${variant !== undefined ? sql`and variant = ${variant}` : sql``}
-      and start_ms >= ${Date.parse(from) - 2 * 86_400_000} and start_ms < ${Date.parse(to) + 2 * 86_400_000}
-    group by 1 having date >= ${from} and date <= ${to}`) as { date: string; value: number }[];
-  return new Map(rows.map((r) => [r.date, r.value]));
+    select ${d} as date, o.source_id as sourceId, s.platform as platform, sum(o.value) as value from observations o
+    join sources s on s.id = o.source_id
+    where o.data_type = ${dataType} ${variant !== undefined ? sql`and o.variant = ${variant}` : sql``}
+      and o.start_ms >= ${Date.parse(from) - 2 * 86_400_000} and o.start_ms < ${Date.parse(to) + 2 * 86_400_000}
+    group by 1, 2 having date >= ${from} and date <= ${to}`) as { date: string; sourceId: number; platform: string | null; value: number }[];
+  const best = new Map<string, { value: number; reconciled: boolean }>();
+  for (const r of rows) {
+    const rec = r.platform === "RECONCILED";
+    const cur = best.get(r.date);
+    if (!cur || (rec && !cur.reconciled) || (rec === cur.reconciled && r.value > cur.value)) best.set(r.date, { value: r.value, reconciled: rec });
+  }
+  return new Map([...best].map(([date, v]) => [date, v.value]));
 }
 
 /** Per-variant Σ per day, e.g. time-in-heart-rate-zone by zone. */
 export function intervalVariantSeries(db: DB, dataType: string, from: string, to: string, fbOffsetS: number) {
-  const d = civil("start_ms", "utc_offset_s", fbOffsetS);
+  const d = civil("o.start_ms", "o.utc_offset_s", fbOffsetS);
   const rows = db.all(sql`
-    select ${d} as date, variant, sum(value) as value from observations
-    where data_type = ${dataType} and start_ms >= ${Date.parse(from) - 2 * 86_400_000} and start_ms < ${Date.parse(to) + 2 * 86_400_000}
-    group by 1, 2 having date >= ${from} and date <= ${to}`) as { date: string; variant: string; value: number }[];
+    select ${d} as date, o.source_id as sourceId, s.platform as platform, o.variant as variant, sum(o.value) as value from observations o
+    join sources s on s.id = o.source_id
+    where o.data_type = ${dataType} and o.start_ms >= ${Date.parse(from) - 2 * 86_400_000} and o.start_ms < ${Date.parse(to) + 2 * 86_400_000}
+    group by 1, 2, 4 having date >= ${from} and date <= ${to}`) as { date: string; sourceId: number; platform: string | null; variant: string; value: number }[];
+  // One source per day, as in intervalSumSeries (interval-sum@2): reconciled first, else the largest total.
+  const totals = new Map<string, Map<number, { total: number; reconciled: boolean; variants: Record<string, number> }>>();
+  for (const r of rows) {
+    const day = totals.get(r.date) ?? new Map();
+    const src = day.get(r.sourceId) ?? { total: 0, reconciled: r.platform === "RECONCILED", variants: {} };
+    src.total += r.value; src.variants[r.variant] = r.value;
+    day.set(r.sourceId, src); totals.set(r.date, day);
+  }
   const out = new Map<string, Record<string, number>>();
-  for (const r of rows) out.set(r.date, { ...(out.get(r.date) ?? {}), [r.variant]: r.value });
+  for (const [date, day] of totals) {
+    const pick = [...day.values()].sort((a, b) => Number(b.reconciled) - Number(a.reconciled) || b.total - a.total)[0]!;
+    out.set(date, pick.variants);
+  }
   return out;
 }
 

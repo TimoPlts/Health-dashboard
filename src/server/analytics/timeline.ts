@@ -23,9 +23,17 @@ export function timelineView(db: DB, date: string, tz: string) {
   const hr = bucketSamples(samples, d0, d1, TIMELINE_BUCKET_MS);
   const z = bucketZones(samples, d0, d1, TIMELINE_BUCKET_MS, hm?.hrMax ?? null);
 
-  const iv = (dataType: string, variant?: string) => (db.all(sql`
-    select start_ms as startMs, end_ms as endMs, value, variant from observations
-    where data_type = ${dataType} ${variant !== undefined ? sql`and variant = ${variant}` : sql``} and start_ms < ${d1} and end_ms >= ${d0}`) as { startMs: number; endMs: number; value: number; variant: string }[]);
+  // One source per stream, as in daily sums (interval-sum@2): reconciled first, else the source with most rows.
+  const iv = (dataType: string) => {
+    const rows = db.all(sql`
+      select o.start_ms as startMs, o.end_ms as endMs, o.value as value, o.variant as variant, o.source_id as sourceId, s.platform as platform from observations o
+      join sources s on s.id = o.source_id
+      where o.data_type = ${dataType} and o.start_ms < ${d1} and o.end_ms >= ${d0}`) as { startMs: number; endMs: number; value: number; variant: string; sourceId: number; platform: string | null }[];
+    const counts = new Map<number, { n: number; rec: boolean }>();
+    for (const r of rows) counts.set(r.sourceId, { n: (counts.get(r.sourceId)?.n ?? 0) + 1, rec: r.platform === "RECONCILED" });
+    const pick = [...counts].sort((a, b) => Number(b[1].rec) - Number(a[1].rec) || b[1].n - a[1].n)[0]?.[0];
+    return rows.filter((r) => r.sourceId === pick);
+  };
   const steps = allocateIntervals(iv("steps"), d0, d1, TIMELINE_BUCKET_MS);
   const azmRows = iv("active-zone-minutes");
   const azm = allocateIntervals(azmRows, d0, d1, TIMELINE_BUCKET_MS);

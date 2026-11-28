@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.1 — 2026-11-28 (Stability and validation)
+No new features. It validates the whole app and fixes what that found, as the first step on the road to v1.0 (a standalone iPhone app).
+
+- **Validation on fictional stress databases** ([VALIDATION](VALIDATION.md)):
+  - every page read model (100+, from `allViews()`) runs on an empty database, incomplete Fitbit data, duplicate measurements, missing nutrition values, both DST days, and a database from every earlier schema version upgraded to the current one;
+  - missing stays `null` and duplicates are counted once.
+- **Fix — `interval-sum@2`:**
+  - Daily steps, distance, energy, floors and zone / active minutes now use one source per day (reconciled first). The daily timeline uses the same rule.
+  - Before, a second source for the same stream (re-import, older rows, phone + band) would have been added on top.
+  - Real data was not affected (sync stores only the reconciled stream), but the code no longer depends on that.
+- **`npm run check:analytics`:**
+  - now runs every page read model, including monitor, calendar, timeline, planner, weight and nutrition;
+  - prints a **data-quality report** with counts only: integrity check, migrations applied vs shipped, duplicate sources, overlapping sleep or exercise sessions, heart-rate vs step days, orphaned rows, foods and diary entries without calories, planned food left in the past.
+- **Real-data checklist** for the production PC (backup first): [VALIDATION §2](VALIDATION.md). **Real-data validation is still pending**: the production PC is not reachable from the development PC.
+- **Tests:** E2E fix: the 0.7.1 weight test no longer fails when the demo's observed rate rounds to the target.
+
 ## 0.8.0 — 2026-11-28 (Nutrition & barcode scanning)
 Baseline gets a free, private food diary. Product data comes from Open Food Facts; your diary, foods and recipes stay on your server. No AI, no paid services, no accounts.
 
