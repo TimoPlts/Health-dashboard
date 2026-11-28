@@ -18,7 +18,8 @@ import { dateRange } from "../analytics/series";
  */
 export const EXPORT_TABLES = [
   "heart_rate_samples", "observations", "daily_metrics", "sleep_sessions", "sleep_stages", "exercise_sessions",
-  "exercise_exclusions", "workout_annotations", "habits", "habit_entries", "weight_day_choice", "weight_phases", "derived_daily", "sources", "settings", "sync_runs", "sync_state",
+  "exercise_exclusions", "workout_annotations", "habits", "habit_entries", "weight_day_choice", "weight_phases",
+  "foods", "food_barcodes", "recipe_items", "diary_entries", "diary_days", "water_entries", "food_cache", "derived_daily", "sources", "settings", "sync_runs", "sync_state",
   "hevy_workouts", "hevy_exercises", "hevy_sets", "hevy_exercise_templates",
 ] as const;
 
@@ -69,7 +70,8 @@ export async function exportAll(db: DB, fbOffsetS: number, home = runtimePaths()
     "",
     "daily_summary.csv  one row per day, one column per Baseline metric (same values as the app; empty = no data).",
     "Other files        one CSV per database table. Times: epoch milliseconds (UTC) plus an *_iso column.",
-    "Not included       provider credentials (encrypted tokens) and raw API responses (a cache of the same data).",
+    "Not included       provider credentials (encrypted tokens), raw API responses (a cache of the same data) and",
+    "                   product images (copies of Open Food Facts images, CC BY-SA 3.0).",
     "Methods            docs/CALCULATIONS.md in the Baseline repository.",
     "",
     "This folder is deleted automatically after 7 days. Move it somewhere private if you want to keep it",

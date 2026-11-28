@@ -351,3 +351,146 @@ export const weightPhases = sqliteTable(
   },
   (t) => [index("weight_phases_start").on(t.startDate)],
 );
+
+// ---------------------------------------------------------------------------------------------------------------
+// Nutrition (0.8.0). Personal data: the food library, diary, recipes and water stay in this database only.
+
+type NutrientJson = { kcal: number | null; protein: number | null; carbs: number | null; fat: number | null; satFat: number | null; sugars: number | null; fibre: number | null; salt: number | null };
+type ServingJson = { label: string; amount: number };
+
+/**
+ * Your food library: custom foods, saved products (from a provider, with your corrections), recipes and saved meals.
+ * Values are per 100 g, per 100 ml or per serving (`basis`); a missing value is null. For provider products,
+ * `corrected` lists the fields you changed: a provider refresh never overwrites them, and the provider's own record
+ * stays unchanged in food_cache.
+ */
+export const foods = sqliteTable(
+  "foods",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["product", "custom", "recipe", "meal"] }).notNull(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    basis: text("basis", { enum: ["100g", "100ml", "serving"] }).notNull(),
+    nutrients: text("nutrients", { mode: "json" }).$type<NutrientJson>().notNull(),
+    servings: text("servings", { mode: "json" }).$type<ServingJson[]>().notNull(),
+    provider: text("provider"),
+    providerCode: text("provider_code"),
+    corrected: text("corrected", { mode: "json" }).$type<string[]>().notNull(),
+    /** You checked the values against the packaging. */
+    verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    energyFromKj: integer("energy_from_kj", { mode: "boolean" }).notNull().default(false),
+    imageId: text("image_id"),
+    favourite: integer("favourite", { mode: "boolean" }).notNull().default(false),
+    /** Recipes: finished weight (g) and number of servings. */
+    recipe: text("recipe", { mode: "json" }).$type<{ cookedGrams: number | null; servings: number }>(),
+    note: text("note"),
+    archivedAt: integer("archived_at"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("foods_name").on(t.name), index("foods_provider").on(t.provider, t.providerCode)],
+);
+
+/**
+ * Barcodes that point at a food in your library (several per food are allowed; each barcode belongs to one food).
+ * `store_item` rows hold the 7-digit item part of an in-store code (prefix 2), optionally weight-encoded.
+ */
+export const foodBarcodes = sqliteTable("food_barcodes", {
+  code: text("code").primaryKey(),
+  foodId: text("food_id").notNull(),
+  kind: text("kind", { enum: ["gtin", "store_item"] }).notNull(),
+  weightEncoded: integer("weight_encoded", { mode: "boolean" }).notNull().default(false),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [index("food_barcodes_food").on(t.foodId)]);
+
+/** Recipe / saved-meal ingredients with a snapshot of each ingredient's values when it was added. */
+export const recipeItems = sqliteTable(
+  "recipe_items",
+  {
+    recipeId: text("recipe_id").notNull(),
+    idx: integer("idx").notNull(),
+    foodId: text("food_id"),
+    name: text("name").notNull(),
+    basis: text("basis", { enum: ["100g", "100ml", "serving"] }).notNull(),
+    per: text("per", { mode: "json" }).$type<NutrientJson>().notNull(),
+    quantity: real("quantity").notNull(),
+    unit: text("unit", { enum: ["g", "ml", "serving"] }).notNull(),
+    servingLabel: text("serving_label"),
+    servingAmount: real("serving_amount"),
+  },
+  (t) => [primaryKey({ columns: [t.recipeId, t.idx] })],
+);
+
+/**
+ * Provider product records as received (normalised and validated by lib/nutrition/off.ts), and "not found" answers,
+ * so a repeated scan needs no network request. Not personal data. Refreshed after 30 days when online.
+ */
+export const foodCache = sqliteTable(
+  "food_cache",
+  {
+    provider: text("provider").notNull(),
+    code: text("code").notNull(),
+    status: text("status", { enum: ["found", "not_found"] }).notNull(),
+    record: text("record", { mode: "json" }).$type<Record<string, unknown>>(),
+    fetchedAt: integer("fetched_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.code] })],
+);
+
+/** Product images fetched by the server (the phone never contacts the image host). */
+export const foodImages = sqliteTable("food_images", {
+  id: text("id").primaryKey(),
+  mime: text("mime").notNull(),
+  data: blob("data", { mode: "buffer" }).notNull(),
+  sourceUrl: text("source_url").notNull(),
+  fetchedAt: integer("fetched_at").notNull(),
+});
+
+/**
+ * Food diary. Each entry keeps a snapshot of the food's values (`per`, per basis unit) so later edits of the food do
+ * not change history. `status` planned = not eaten yet (never counted as intake).
+ */
+export const diaryEntries = sqliteTable(
+  "diary_entries",
+  {
+    id: text("id").primaryKey(),
+    date: text("date").notNull(),
+    meal: text("meal").notNull(),
+    sort: integer("sort").notNull().default(0),
+    foodId: text("food_id"),
+    kind: text("kind", { enum: ["food", "recipe", "quick"] }).notNull(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    basis: text("basis", { enum: ["100g", "100ml", "serving"] }).notNull(),
+    per: text("per", { mode: "json" }).$type<NutrientJson>().notNull(),
+    quantity: real("quantity").notNull(),
+    unit: text("unit", { enum: ["g", "ml", "serving"] }).notNull(),
+    servingLabel: text("serving_label"),
+    servingAmount: real("serving_amount"),
+    status: text("status", { enum: ["eaten", "planned"] }).notNull().default("eaten"),
+    timeMs: integer("time_ms"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("diary_entries_date").on(t.date), index("diary_entries_food").on(t.foodId)],
+);
+
+/** Per-day diary state: you marked the day's log complete (only then it feeds averages and energy balance). */
+export const diaryDays = sqliteTable("diary_days", {
+  date: text("date").primaryKey(),
+  complete: integer("complete", { mode: "boolean" }).notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+/** Water you logged (ml). Kept separate from food energy. */
+export const waterEntries = sqliteTable(
+  "water_entries",
+  {
+    id: text("id").primaryKey(),
+    date: text("date").notNull(),
+    ml: real("ml").notNull(),
+    tMs: integer("t_ms").notNull(),
+  },
+  (t) => [index("water_entries_date").on(t.date)],
+);

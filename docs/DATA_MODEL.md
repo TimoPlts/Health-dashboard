@@ -32,6 +32,17 @@ Schema source of truth: `src/server/db/schema.ts`. Migrations: `src/server/db/mi
 | `weight_day_choice` | date | the designated morning weigh-in of a day (points at an observation by start_ms + source_id; Google rows are never modified). Missing/stale → first morning weigh-in (weight-trend@2) |
 | `weight_phases` | id | cutting / maintaining / bulking phases: name, start date, starting weight, optional end date, goal and target rate; kept after they end |
 
+| `foods` | id | your food library: products (from Open Food Facts, with `corrected` fields), custom foods, recipes and saved meals. `nutrients` JSON per 100 g / 100 ml / serving (`basis`), null = unknown; serving sizes; favourite; verified |
+| `food_barcodes` | code | barcodes → food (several per food; one food per barcode); `store_item` rows hold the 7-digit item part of an in-store code, optionally weight-encoded |
+| `recipe_items` | (recipe_id, idx) | recipe / saved-meal ingredients with a snapshot of their values |
+| `food_cache` | (provider, code) | provider records as received (validated) and "not found" answers; not personal, but deleted with everything else |
+| `food_images` | id | product images fetched by the server (≤ 300 KB each) |
+| `diary_entries` | id | one logged or planned food: date, meal, quantity + unit, **snapshot** of values (`per`), status eaten / planned, optional time |
+| `diary_days` | date | you marked the day's log complete |
+| `water_entries` | id | water you logged (ml) |
+
+Nutrition tables were added in migration `0005_nutrition` (new tables only). Nutrition preferences (targets, meal names, water target, search scope) are the `nutrition` key in `settings`.
+
 Manual weigh-ins are rows in `observations` (`data_type = weight`, source `baseline/MANUAL`); an optional note is stored in that row's `attrs.note`. Added in migration `0004_weight_tracking` (new tables only; no existing table changed).
 
 ## Units

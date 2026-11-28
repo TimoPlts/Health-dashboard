@@ -193,7 +193,7 @@ Independent flags, each shown with its reason. They are never combined into a di
 
 ### ENERGY · provider values only
 - **Total energy** = Google's `total-calories` daily roll-up (BMR + activity), and **active energy** = Σ reconciled `active-energy-burned`. Both are Google estimates from heart rate, movement and profile data, and are labelled "est.".
-- Baseline computes no calories of its own and does not add BMR: `basal-energy-burned` is empty for this account.
+- Baseline computes no expenditure of its own and does not add BMR: `basal-energy-burned` is empty for this account. Intake comes only from your food diary (NUTRITION).
 - **Energy per heart-rate zone** = Google's `calories-in-heart-rate-zone` roll-up.
 - Wrist-worn energy estimates have large individual errors (median absolute error often 20–40 %; Shcherbina et al. 2017 J Pers Med 7:3). Use them for trends, not exact energy balance.
 
@@ -275,10 +275,87 @@ Independent flags, each shown with its reason. They are never combined into a di
 - **Interpretation:** measured weight, trend estimate and projections are labelled separately. A day-to-day difference is water, food and salt, not fat gained or lost; Baseline never labels it as such.
 - **Limitation:** scale accuracy, clothing and timing still add noise; designating the true morning weigh-in for days with several readings gives the steadiest trend.
 
-### ENERGY-BALANCE · `energy-balance@1` (`lib/metrics/associations.ts → energyBalance`)
-- Mean of (intake − expenditure) over the days in the last 14 complete days that have **both**. It needs ≥ 7 such days.
-- No intake source is connected (Google nutrition data needs an app that writes it, and a nutrition scope). The page says so and Baseline does not estimate intake.
-- Both sides are estimates (ENERGY).
+### ENERGY-BALANCE · `energy-balance@2` (`lib/nutrition/diary.ts → energyBalanceDays`) · replaces `energy-balance@1`
+- **Per day:** balance = logged intake − Google's total-energy estimate (ENERGY). A day counts only when **all** of these hold:
+  - you marked the diary **complete**;
+  - the day is over (today never counts);
+  - every eaten entry has calories;
+  - an expenditure value exists.
+- **Period mean:** the mean over the qualifying days.
+  - Needs **≥ 4** qualifying days. The Nutrition page uses the selected range and the last 7 finished days; Body & energy uses the last 14 finished days. Below 4 it shows the count, not a number.
+- **Why changed from @1:** @1 had no intake source and asked for 7 of 14 days. With Baseline's own diary, "logged" and "complete" are separate facts. Counting an unfinished day would turn missing food into a fake deficit.
+- **Limitations:**
+  - Wrist expenditure estimates often err by 20–40 % per person (ENERGY).
+  - Label values are allowed a tolerance (EU 1169/2011 guidance) and portions are estimated.
+  - The figure is a rough direction, never a prescription. Daily weight changes are not interpreted as fat (WEIGHT).
+- The old `energy-balance@1` function is kept (tested) but no page uses it.
+
+### NUTRITION · `nutrition@1` (`lib/nutrition/nutrients.ts`)
+- **Values:**
+  - Energy (kcal), protein, carbohydrate, fat, saturated fat, sugars, fibre and salt, per 100 g or 100 ml as printed on the label, or per serving for quick entries and recipes without a finished weight.
+  - A value the label or provider does not give is `null`. It is never 0.
+- **kJ-only labels:** kcal = kJ ÷ 4.184 (EU Regulation 1169/2011, Annex XIV). The food is marked "kcal from kJ".
+- **Salt** is taken as given. Sodium is not converted (OFF already gives salt).
+- **Sums:**
+  - A day or meal total adds the known values and counts the entries without a value per nutrient (`missing`).
+  - The UI shows that count ("+?", "1 entry has no calories: the total is incomplete") instead of silently under-counting.
+- **Macro split:** energy shares from protein, carbohydrate and fat with Atwater general factors 4 / 4 / 9 kcal per g (FAO 2003, *Food energy: methods of analysis and conversion factors*). It is shown only when all three are known.
+- **Plausibility warnings** (`nutrientProblems`). These are warnings only; values are never changed:
+  - each value within 0 … 100 g (energy ≤ 900 kcal) per 100 g;
+  - saturated fat ≤ fat + 0.5 g, and sugars ≤ carbohydrate + 0.5 g (label rounding);
+  - protein + carbohydrate + fat + fibre + salt ≤ 105 g;
+  - stated energy within 15 % + 20 kcal of the Atwater energy (4P + 4C + 9F + 2 fibre). Labels may use other factors (polyols, alcohol, organic acids), so this is only a warning.
+- **Limitations:** Atwater general factors are approximations. Label values carry legal tolerances. OFF data is volunteer-entered.
+
+### DIARY · `diary@1` (`lib/nutrition/diary.ts`, `server/food/diary.ts`)
+- **Snapshot:** an entry stores the food's values per basis unit at the moment you log it, plus quantity and unit.
+  - Nutrients = values × amount ÷ 100 (or × servings).
+  - Editing, correcting, refreshing or deleting the food never changes logged entries. Editing an entry's amount rescales its own snapshot.
+- **Units:**
+  - grams for per-100 g foods, millilitres for per-100 ml foods, or a serving defined in g / ml;
+  - g and ml are **not** converted into each other, because density is unknown.
+- **Planned entries:**
+  - Food logged on a future day is "planned" by default. You can also plan on today or a past day.
+  - Planned entries are shown apart and never counted as eaten.
+- **Complete day:** your explicit mark that the day's log is complete. Only complete days feed averages, adherence and energy balance.
+
+### RECIPE · `recipe@1` (`lib/nutrition/diary.ts → computeRecipe`)
+- **Total** = sum of the ingredient amounts × their values, with each ingredient weighed **as its label describes it** (usually raw or dry).
+- **Per serving** = total ÷ servings.
+- **Per 100 g of the finished dish** = total ÷ finished (cooked) weight × 100. It is available only when you weigh the dish after cooking.
+- **Cooking is assumed to change only water, not energy or macros.** No retention factors are applied: they depend on method and time, and labels do not give them. This is stated in the editor.
+- **Missing values:** a nutrient missing on **any** ingredient makes that nutrient unknown for the whole recipe. A partial sum would understate it without saying so.
+- **Saved meals** are not combined: logging one adds each food as its own entry (amounts × factor).
+- **Snapshots:** recipe ingredients keep a snapshot. Opening a recipe shows the current values of ingredients that still exist; saving recomputes from them. Logged recipe entries keep their own snapshot (DIARY).
+
+### NUTRITION-STATS · `nutrition-stats@1` (`lib/nutrition/diary.ts`, `analytics/nutrition.ts`)
+- **Averages:**
+  - Mean per **complete** day with a value for that nutrient. A day whose entries lack the nutrient is left out of that nutrient's mean.
+  - Unlogged days are missing, never 0.
+- **Adherence:**
+  - Share of complete days within ±10 % of your calorie target, and share of complete days reaching your protein target.
+  - Shown only when you set the target. Baseline never sets or suggests targets.
+- **Ranges:** 7 / 30 / 90 days, 6 months (182 d), 1 year (365 d), all. The calorie chart marks complete days (solid), logged-but-not-complete days (hatched) and unlogged days (no bar).
+- **Weight:** the trend and observed rate come from WEIGHT (`weight-trend@2`, `observedRate`). They are shown in their **own chart** (no dual axis), with the phase and its optional target rate for comparison. Nothing is prescribed.
+
+### FOOD-LOOKUP · `food-lookup@1`, `off-normalise@1` (`server/food/library.ts`, `lib/nutrition/off.ts`, `lib/nutrition/barcode.ts`)
+- **Order:**
+  1. your library;
+  2. the cached provider record (found: 30 days; not found: 1 day);
+  3. Open Food Facts (≤ 10 reads/min, 8 s timeout, no automatic retry);
+  4. you enter the product.
+  - When the provider is unreachable, an expired cached record is used and marked "offline copy".
+- **Barcodes:**
+  - The GS1 check digit is verified.
+  - UPC-A and UPC-E become 13 digits with a leading 0.
+  - In-store codes (EAN-13 prefix 20–29; EAN-8 prefix 0 or 2) are never sent to a provider. You link their 7-digit item part to a food.
+  - An optional "weight in grams" flag reads the 5 digits after the item.
+- **Provider data:** cleaned before storage:
+  - text without control or bidi characters, capped;
+  - numbers finite and within range, otherwise dropped to null;
+  - images only from the OFF image host.
+  - A record with neither a name nor any value counts as not found.
+- **Corrections** are stored on your library copy with the list of changed fields. A provider refresh changes only uncorrected fields, and "Reset" restores the provider values. The provider record in the cache is never modified.
 
 ### REPORTS · `report@1` (`analytics/reports.ts`)
 - **Periods:** ISO weeks or calendar months.

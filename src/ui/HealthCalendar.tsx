@@ -10,9 +10,9 @@ import { Icon } from "./icons";
 import { cx } from "./kit";
 import { fmtDuration, fmtNumber } from "./format";
 
-export type CalendarMetric = "recovery" | "sleep" | "load" | "steps" | "weight";
-const TONE: Record<CalendarMetric, string> = { recovery: "var(--recovery)", sleep: "var(--sleep)", load: "var(--load)", steps: "var(--activity)", weight: "var(--body)" };
-const NAME: Record<CalendarMetric, string> = { recovery: "Recovery", sleep: "Sleep score", load: "Cardio load", steps: "Steps", weight: "Weight" };
+export type CalendarMetric = "recovery" | "sleep" | "load" | "steps" | "weight" | "food";
+const TONE: Record<CalendarMetric, string> = { recovery: "var(--recovery)", sleep: "var(--sleep)", load: "var(--load)", steps: "var(--activity)", weight: "var(--body)", food: "var(--food)" };
+const NAME: Record<CalendarMetric, string> = { recovery: "Recovery", sleep: "Sleep score", load: "Cardio load", steps: "Steps", weight: "Weight", food: "Calories eaten" };
 const READY = { ready: "Ready to train", caution: "Train with care", recover: "Prioritise recovery" } as const;
 const PLAN_STATUS: Record<string, string> = {
   done: "Planned session done", different: "Trained (different category)", missed: "Planned session not recorded", rest: "Rest day kept",
@@ -22,7 +22,7 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const longFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 
 function valueOf(d: CalendarDay, m: CalendarMetric): number | null {
-  return m === "recovery" ? d.recovery : m === "sleep" ? d.sleepScore : m === "load" ? d.strain : m === "steps" ? d.steps : d.weightKg;
+  return m === "recovery" ? d.recovery : m === "sleep" ? d.sleepScore : m === "load" ? d.strain : m === "steps" ? d.steps : m === "food" ? d.food?.kcal ?? null : d.weightKg;
 }
 function shortValue(v: number, m: CalendarMetric) {
   if (m === "weight") return v.toFixed(1);
@@ -104,6 +104,8 @@ function DayPanel({ d }: { d: CalendarDay }) {
     { k: d.today ? "Steps so far" : "Steps", v: fmtNumber(d.steps), muted: d.steps === null },
     { k: "Active minutes", v: d.activeMin !== null ? `${fmtNumber(d.activeMin)} min` : "—", muted: d.activeMin === null },
     { k: "Weight", v: d.weightKg !== null ? `${d.weightKg.toFixed(1)} kg` : "—", muted: d.weightKg === null },
+    { k: "Food", v: d.food ? `${fmtNumber(d.food.kcal)} kcal${d.food.complete ? "" : " (not marked complete)"}` : "Not logged", muted: !d.food },
+    { k: "Protein", v: d.food?.protein != null ? `${Math.round(d.food.protein)} g` : "—", muted: d.food?.protein == null },
     { k: "Goals met", v: d.goals.evaluated ? `${d.goals.met} of ${d.goals.evaluated}` : "—", muted: !d.goals.evaluated },
     { k: "Journal", v: d.journal.habits ? `${d.journal.logged} of ${d.journal.habits} logged` : "—", muted: !d.journal.logged },
   ];
@@ -132,9 +134,10 @@ function DayPanel({ d }: { d: CalendarDay }) {
           </ul>
         ) : <p className="mt-0.5 text-[14px] font-semibold text-ink-2">{d.restDay ? "Rest day" : d.today ? "None yet" : "None recorded"}</p>}
       </div>
-      <div className="grid grid-cols-2 gap-2 border-t border-hairline p-3">
+      <div className="grid grid-cols-3 gap-2 border-t border-hairline p-3">
         <Link href={`/${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-ink py-2.5 text-[14px] font-semibold text-bg">Open day<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
         <Link href={`/timeline${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">Timeline<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
+        <Link href={`/nutrition${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">Food<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
       </div>
     </section>
   );

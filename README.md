@@ -1,10 +1,10 @@
 # Baseline
 
-A private, single-user health & training app that shows **Fitbit Air** data from the Google Health API in an iPhone-first, installable web app, with documented recovery, sleep and training-load metrics. No AI, ads, social or subscriptions. All personal data stays on your machine.
+A private, single-user health, training and nutrition app. It shows **Fitbit Air** data from the Google Health API in an iPhone-first, installable web app, with documented recovery, sleep and training-load metrics, a weight tracker, and a food diary with barcode scanning (Open Food Facts). No AI, ads, social or subscriptions. All personal data stays on your machine.
 
 > Current state, problems, decisions and next actions: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
-Version **0.7.1** (body weight tracker; 0.7.0: health monitor, calendar, daily timeline, training planner; [CHANGELOG](docs/CHANGELOG.md), [release audit](docs/RELEASE_AUDIT.md)).
+Version **0.8.0** (nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, daily timeline, training planner; [CHANGELOG](docs/CHANGELOG.md), [release audit](docs/RELEASE_AUDIT.md)).
 
 ## Run it (Windows)
 Node 22 LTS or newer. No C++ build tools are needed (better-sqlite3 ships prebuilt binaries):
@@ -26,9 +26,10 @@ UI preview with fictional data: `npm run db:seed-demo`, then `$env:DEMO_MODE=1; 
 | `npm run build` | production build (CI runs all checks plus a gitleaks secret scan on every push and PR) |
 | `npm run sync` | CLI sync (schedulable via Task Scheduler) |
 | `npm run probe:google` · `npm run probe:hevy` | real-data structure probes (no values) |
+| `npm run food:coverage -- <barcodes>` | check how well Open Food Facts covers your own products (sends only barcodes) |
 | `npm run backup` | consistent DB backup into the runtime folder |
 | `npm run service -- status\|deploy\|restart\|logs` | production server (Task Scheduler + supervisor) |
 | `npm run configure -- tailscale` | private HTTPS for the iPhone via Tailscale Serve |
 
 ## Docs
-[Product](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [API research](docs/API_RESEARCH.md) · [Metrics](docs/METRIC_INVENTORY.md) · [Calculations](docs/CALCULATIONS.md) · [Data model](docs/DATA_MODEL.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Security](docs/SECURITY.md) · [Deployment & iPhone](docs/DEPLOYMENT.md) · [Feature audit](docs/FEATURE_AUDIT.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) · [Overview & status](docs/PROJECT_STATUS.md) · [ADRs](docs/adr/)
+[Product](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [API research](docs/API_RESEARCH.md) · [Metrics](docs/METRIC_INVENTORY.md) · [Calculations](docs/CALCULATIONS.md) · [Nutrition data research](docs/NUTRITION_RESEARCH.md) · [Data model](docs/DATA_MODEL.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Security](docs/SECURITY.md) · [Deployment & iPhone](docs/DEPLOYMENT.md) · [Feature audit](docs/FEATURE_AUDIT.md) · [Testing](docs/TESTING.md) · [Roadmap](docs/ROADMAP.md) · [Overview & status](docs/PROJECT_STATUS.md) · [ADRs](docs/adr/)

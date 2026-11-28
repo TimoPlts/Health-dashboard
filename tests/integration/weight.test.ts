@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { openDatabase, type DB } from "@/server/db/client";
@@ -162,9 +162,9 @@ describe("upgrade from 0.7.0", () => {
     const src = path.join(process.cwd(), "src/server/db/migrations"), old = path.join(home, "migrations-0.7.0");
     cpSync(src, old, { recursive: true });
     const journal = JSON.parse(readFileSync(path.join(old, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] };
-    journal.entries = journal.entries.filter((e) => e.tag !== "0004_weight_tracking");
+    journal.entries = journal.entries.filter((e) => e.tag < "0004"); // later migrations did not exist in 0.7.0
     writeFileSync(path.join(old, "meta/_journal.json"), JSON.stringify(journal));
-    rmSync(path.join(old, "0004_weight_tracking.sql"));
+    for (const e of readdirSync(old)) if (/^000[4-9]_/.test(e)) rmSync(path.join(old, e));
     const file = path.join(home, "old.db");
     const raw = new Database(file);
     const oldDb = drizzle(raw);

@@ -1,11 +1,11 @@
 # Baseline: project overview
 
-_Last updated: 2026-11-28 · **v0.7.1** (body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
+_Last updated: 2026-11-28 · **v0.8.0** (nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
 
 ## What it is
 Baseline is a private, single-user health and training app for one Fitbit Air wearer.
 - It reads all data from the **Google Health API** into a local SQLite database.
-- It shows the data in a mobile-first web app (Today, Sleep, Training with a planner, Trends, Health with a monitor, calendar and daily timeline, 68 metric pages, Settings) with documented, versioned metrics: recovery, readiness, sleep score/debt/regularity, heart-rate load, zones, ACWR.
+- It shows the data in a mobile-first web app (Today, Sleep, Training with a planner, Nutrition with a food diary and barcode scanner, Health with a monitor, calendar, daily timeline, weight and trends, 68 metric pages, Settings) with documented, versioned metrics: recovery, readiness, sleep score/debt/regularity, heart-rate load, zones, ACWR.
 - It runs on the owner's Windows PC as a supervised production server and is reached from the iPhone over **Tailscale (tailnet-only HTTPS)**.
 - It has no AI features, no cloud hosting and no paid dependencies. Runtime data stays in `%LOCALAPPDATA%\Baseline`, outside OneDrive and Git.
 
@@ -32,16 +32,18 @@ Verification levels: **verified on real data** › **tested** (unit/integration/
 | Weight & energy, weekly/monthly reports, habit associations (with safeguards) | tested (unit, integration, E2E on demo data) | real data: read models run without errors; associations need weeks of journal logging; energy balance needs an intake source |
 | Goals, habit journal, customisable Today | tested (unit, integration, E2E on demo data) | your goals and habits start empty or as suggestions; nothing assumed |
 | Workout labels, sleep detail (WASO, bedtime, overnight graphs, naps), Cardio page | tested (unit, integration, E2E on demo data) | real data: structure only; recommended bedtime needs 5 nights or a wake-up target |
+| Nutrition: food diary, barcode scanner, Open Food Facts lookup, library, recipes, targets, trends, energy balance, water (0.8.0) | tested (unit, integration with mocked OFF incl. outages and rate limits, E2E + axe on demo data, both themes) | **not yet deployed**; OFF coverage measured live on public barcodes ([NUTRITION_RESEARCH](NUTRITION_RESEARCH.md)); live camera scanning needs Tailscale HTTPS (photo / typed barcode work without); not tried on the owner's iPhone |
 | Weight tracker: quick morning log, dashboard, phases, history (0.7.1) | tested (unit, integration incl. backup/export/delete, E2E + axe on demo data) | **not yet deployed**; your existing Google and manual weigh-ins are kept; the day's weight now uses the morning weigh-in (weight-trend@2) |
 | Health monitor (personal ranges), calendar, 24-hour timeline, training planner (0.7.0) | tested (unit, E2E + axe on demo data, both themes, phone and desktop) | **not yet run on real data or deployed** (production PC not reachable from the development PC); ranges calibrate with the same 14-day rule as recovery |
 | Displayed values vs the Google Health app | unverified by the owner | values equal the API exactly |
 
-Tests at v0.7.1: 290 unit/integration pass, typecheck clean, 33 E2E (incl. axe) pass, production build OK. CI runs all of them on every push and PR.
+Tests at v0.8.0: see [RELEASE_AUDIT §8](RELEASE_AUDIT.md). CI runs all of them on every push and PR.
 
 ## Problems and constraints
 - **Short history:** baseline-dependent scores show "Calibrating n/14" until enough nights exist. Calibration periods are not shortened.
 - **iPhone access waits on one manual Tailscale setting** (HTTPS certificates).
 - **Uptime:** the server runs only while the PC is on and awake. It starts at Windows sign-in; start at boot needs one admin command.
+- **Food data:** Open Food Facts is volunteer-entered. In the 0.8.0 sample about 1 in 7 found products lacked calories or a macro, and fibre is often missing. Butcher / deli products need a one-time entry or an in-store code link. Accuracy against packaging was not measured.
 - Workouts carry no sets, reps or weights (Hevy out of scope, [ADR-0005](adr/0005-workouts-from-google.md)).
 - Empty for this account: basal energy, altitude, VO₂ max, body fat, glucose, core temperature.
 - Swim-length detections are unconfirmed.
@@ -61,12 +63,12 @@ Tests at v0.7.1: 290 unit/integration pass, typecheck clean, 33 E2E (incl. axe) 
 - Design is reviewed only on fictional demo data.
 
 ## Next three actions
-1. **Owner, production PC, about 5 min:** deploy v0.7.1 with a verified backup first (it adds one migration) ([DEPLOYMENT → Upgrading](DEPLOYMENT.md)). Coming from 0.5.x, sign in once on the PC and the iPhone (0.6.0 session format). Then log a morning weight from Today and open Health → Weight, Monitor, Calendar and Timeline, and Training → Training plan on real data. Not done from the development PC: the production PC is not reachable from it.
+1. **Owner, production PC, about 5 min:** deploy v0.8.0 with a verified backup first (0.7.1 and 0.8.0 each add one migration; 0.8.0 adds one dependency) ([DEPLOYMENT → Upgrading](DEPLOYMENT.md)). Coming from 0.5.x, sign in once on the PC and the iPhone (0.6.0 session format). Then run `npm run food:coverage -- <barcodes from your kitchen>` to see how well Open Food Facts knows your products, log a day of food in Nutrition (set your own targets first), log a morning weight from Today and open Health → Weight, Monitor, Calendar and Timeline, and Training → Training plan on real data. Not done from the development PC: the production PC is not reachable from it.
 2. **Owner, about 5 min:** Tailscale admin console → DNS → enable **HTTPS Certificates** (consider a neutral machine name first: it appears in public certificate logs). Then `npm run configure -- tailscale` and [DEPLOYMENT → On the iPhone](DEPLOYMENT.md). Optional: `npm run service -- install` from an administrator terminal for start at boot.
 3. **From 2026-12-08:** review recovery and readiness against how you feel; compare three days with the Google Health app (`npm run verify:google -- 3 --show-values`). Next features: R7 results once enough journal days exist; R10–R12 are conditional ([ROADMAP](ROADMAP.md)).
 
 ## Commands
-`npm run service -- status|deploy|restart|logs|install` · `npm run configure [-- tailscale|status]` · `npm run data -- backup|list|verify|restore|export|delete-all` · `npm run sync` · `npm run check:analytics` · `npm run verify:google [-- N] [--show-values]` · `npm run dev` (port 3001) · `npm test` · `npm run lint` · `npm run test:e2e` (needs `npm run db:seed-demo`)
+`npm run service -- status|deploy|restart|logs|install` · `npm run configure [-- tailscale|status]` · `npm run data -- backup|list|verify|restore|export|delete-all` · `npm run sync` · `npm run check:analytics` · `npm run verify:google [-- N] [--show-values]` · `npm run food:coverage -- <barcodes>` · `npm run dev` (port 3001) · `npm test` · `npm run lint` · `npm run test:e2e` (needs `npm run db:seed-demo`)
 
 ## Documentation
 [README](../README.md) · [Deployment & iPhone](DEPLOYMENT.md) · [Feature audit](FEATURE_AUDIT.md) · [Architecture](ARCHITECTURE.md) · [API research](API_RESEARCH.md) · [Metric inventory](METRIC_INVENTORY.md) · [Calculations](CALCULATIONS.md) · [Data model](DATA_MODEL.md) · [Design system](DESIGN_SYSTEM.md) · [Security](SECURITY.md) · [Testing](TESTING.md) · [Google setup](SETUP_GOOGLE.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [ADRs](adr/)

@@ -13,6 +13,7 @@
 | 7 Personalisation (0.6.0) | Milestones A–C: R1–R6, R8, R9 | ✅ 2026-11-27 |
 | 8 Security audit & first release | Git/history/Actions audit, revocable sessions, persistent login brake, fail-closed tailnet gate, CSP, CI with secret scanning ([RELEASE_AUDIT](RELEASE_AUDIT.md)) | ✅ v0.6.0 on `main` |
 | 9b Body weight tracker (0.7.1) | quick morning log, weight dashboard, phases, history, weight-trend@2 ([CHANGELOG](CHANGELOG.md)) | ✅ 2026-11-28 |
+| 10 Nutrition & barcode scanning (0.8.0) | food diary, barcode scanner, Open Food Facts lookup, personal food library, recipes, saved meals, targets, nutrition trends, energy balance from logged intake, water ([NUTRITION_RESEARCH](NUTRITION_RESEARCH.md), [ADR-0006](adr/0006-food-data.md)) | ✅ 2026-11-28 |
 | 9 Advanced health insights (0.7.0) | health monitor with personal ranges, monthly health calendar, 24-hour timeline, training planner ([CHANGELOG](CHANGELOG.md)) | ✅ 2026-11-28 |
 
 ## Next: prioritised features
@@ -29,11 +30,13 @@ Ranked by **usefulness** for daily use, **feasibility** with data Baseline alrea
 | **R7** 🟡 | Habit correlations | "On days after alcohol your HRV was 9 % lower." | Next-day HRV/RHR/sleep on habit vs no-habit days: difference in means with a 95 % CI and n per group. Shown only with ≥ 8 nights in each group. Wording is "associated with", never causal. | M | R6 + several weeks of logging | ≈ 4–8 weeks after R6 |
 | **R8** ✅ | Personal goals | Targets for steps, AZM/week, sleep duration, bedtime window, Zone 2 per week, with progress rings. | Owner-set targets; progress from existing metrics. Never auto-generated. | S–M | — | now |
 | **R9** ✅ | Customisable Today | Choose and order the cards (vitals, activity, workouts, goals, habits). | Per-user layout in `settings`; same components. | M | R8, R6 add cards worth choosing | after R6/R8 |
-| **R10** | Nutrition & hydration, energy balance | Energy in vs out, weight trend context. | Google Health has nutrition/hydration data types, but only if an app writes them (none does for this account). Energy-out error is large (CALCULATIONS → ENERGY). | M | a logging app that syncs to Google Health | conditional |
+| **R10** ✅ | Nutrition & hydration, energy balance | Energy in vs out with weight trend context. | Built into Baseline in 0.8.0 (own diary, Open Food Facts lookups); energy balance only on days marked complete. | L | — | now |
+| **R13** | Generic foods offline (raw meat, rice, vegetables) | Faster logging of unbranded foods without OFF. | Bundle an openly licensed table (CIQUAL candidate; licence to be re-checked) as read-only foods. | M | — | after 2–4 weeks of logging |
+| **R14** | Native barcode scanner | Faster, more robust scanning on iPhone. | Capacitor plugin behind the existing decoder interface (ADR-0006). | S–M | native app | with the iOS app |
 | **R11** | Hevy import (optional) | Exercises, sets, weights, e1RM, volume. | Client and normalizer exist and are tested ([ADR-0005](adr/0005-workouts-from-google.md)). | S to enable | Hevy Pro (paid; owner's decision) | conditional |
 | **R12** | Live Bluetooth heart rate | Live HR during a workout in Baseline. | iOS Safari has no Web Bluetooth, so this needs a native iOS app (Swift/Expo) calling Baseline's server. | L | native app | low priority |
 
-**Recommended order:** R1 → R4 → R3 → R8 → R6 → R2 (mid-December) → R7 → R9 → R5. Done: R1, R3, R4 (Milestone A), R6, R8, R9 (Milestone B), R2, R5 (Milestone C), 2026-11-27. R7: statistics and safeguards built; results appear once enough journal days exist. Energy balance waits for an intake source (R10). R10–R12 are conditional on a data source or purchase.
+**Recommended order:** R1 → R4 → R3 → R8 → R6 → R2 (mid-December) → R7 → R9 → R5. Done: R1, R3, R4 (Milestone A), R6, R8, R9 (Milestone B), R2, R5 (Milestone C), 2026-11-27. R7: statistics and safeguards built; results appear once enough journal days exist. R10 was built in 0.8.0. R11–R12 are conditional on a purchase or the native app.
 
 ## Infrastructure (as needed)
 - Start at boot without signing in: `npm run service -- install` from an administrator terminal ([DEPLOYMENT](DEPLOYMENT.md)).

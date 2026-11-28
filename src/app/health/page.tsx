@@ -18,7 +18,7 @@ export default async function HealthPage() {
   return (
     <Page accent="heart">
       <LargeTitle title="Health" eyebrow={`${rows.filter((r) => r.latest).length} of ${rows.length} measurements with data`} />
-      <nav aria-label="Health views" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <nav aria-label="Health views" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {([
           { href: "/monitor", icon: "pulse", label: "Monitor", sub: "Vitals vs your normal", tone: "vitals" },
           { href: "/calendar", icon: "calendar", label: "Calendar", sub: "Month at a glance", tone: "sleep" },

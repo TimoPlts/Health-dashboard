@@ -3,7 +3,7 @@
 /* =============================================================================================
  * Baseline design tokens — see docs/DESIGN_SYSTEM.md
  * One accent per health domain; everything else is neutral glass over a quiet ambient field.
- *   recovery · sleep · load · heart · activity · vitals · body
+ *   recovery · sleep · load · heart · activity · vitals · body · food
  * Text never wears a domain colour (values stay in ink); colour marks identity (rings, chart strokes, icons).
  * ============================================================================================= */
 :root {
@@ -40,6 +40,11 @@
   --activity: #d98500;
   --vitals: #0f8fa6;
   --body: #8f5ad8;
+  --food: #4f8a10;
+  /* macros (validated: CVD ΔE ≥ 13, lightness band; amber is always shown with a text label) */
+  --protein: #d6336c;
+  --carbs: #c98a00;
+  --fat: #1c7ed6;
   --warn: #b86e00;
   --danger: #d1352b;
   --ok: #0f9d6c;
@@ -96,6 +101,10 @@
     --activity: #ffb02e;
     --vitals: #3cc8dc;
     --body: #b48cff;
+    --food: #8cc63f;
+    --protein: #e8598a;
+    --carbs: #c98f00;
+    --fat: #3d95e6;
     --warn: #ffb02e;
     --danger: #ff6a5c;
     --ok: #34d399;
@@ -115,6 +124,10 @@
 
 :root[data-theme="dark"] {
   --bg: #060708;
+  --food: #8cc63f;
+  --protein: #e8598a;
+  --carbs: #c98f00;
+  --fat: #3d95e6;
   --ink: #f4f5f7;
   --ink-2: rgba(244, 245, 247, 0.7);
   --ink-3: rgba(244, 245, 247, 0.6);
@@ -263,3 +276,7 @@ body {
 @media (forced-colors: active) {
   .glass { border: 1px solid CanvasText; }
 }
+
+/* Barcode scanner: a line sweeping the scanning window (disabled with reduced motion in the component). */
+@keyframes scan-sweep { 0%, 100% { top: 12%; } 50% { top: 85%; } }
+.scanline { animation: scan-sweep 1.8s var(--ease-out) infinite; }

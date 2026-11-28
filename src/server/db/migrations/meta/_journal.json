@@ -36,6 +36,13 @@
       "when": 1795863566647,
       "tag": "0004_weight_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795895492651,
+      "tag": "0005_nutrition",
+      "breakpoints": true
     }
   ]
 }

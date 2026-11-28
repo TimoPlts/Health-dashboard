@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.8.0 — 2026-11-28 (Nutrition & barcode scanning)
+Baseline gets a free, private food diary. Product data comes from Open Food Facts; your diary, foods and recipes stay on your server. No AI, no paid services, no accounts.
+
+### Research
+- **Coverage tests:** live tests of Belgian product coverage with real barcodes, [NUTRITION_RESEARCH](NUTRITION_RESEARCH.md).
+  - Of 85 barcodes recorded in Belgian shops, 81 were found and 69 had calories and macros.
+  - Store brands of Colruyt (Boni, Everyday), Delhaize, Carrefour, AH, Jumbo, Lidl, Aldi and Spar are present.
+  - Buurtslagers has none.
+- **Fresh and butcher products:** their in-store (prefix 2) codes are shop-specific and handled by linking, not by any database.
+- **Tool:** `npm run food:coverage` checks your own products.
+
+### Barcode scanner
+- **Formats and camera:** EAN-13, EAN-8, UPC-A and UPC-E from the iPhone rear camera or a webcam, with a scanning window and torch where the camera supports it.
+- **Reliability:** a code is accepted only after the same valid code is read twice. The scanner then pauses, so nothing is logged twice by accident.
+- **Camera lifecycle:** the camera stops when the sheet closes, the tab is hidden or a code is accepted.
+- **Fallbacks:** typing the number, or a photo of the barcode. Both work without HTTPS; live camera needs Tailscale HTTPS.
+- **Decoder:** the native BarcodeDetector where available, otherwise ZXing (Apache-2.0, pure JavaScript). The decoder is replaceable by a native Capacitor plugin.
+- **Permissions-Policy:** changed only for the camera (`camera=(self)`).
+
+### Food lookup and library
+- **Lookup order:** your library → local cache → Open Food Facts → enter from the packaging.
+  - Only the barcode or your search words are sent, within OFF's rate limits.
+  - Provider data is validated and cleaned.
+  - Product images are fetched and served by Baseline.
+  - Attribution (ODbL, CC BY-SA) is shown.
+- **Library:**
+  - Custom foods, saved products, favourites, recent and frequent foods with your last amount (one-tap re-log).
+  - Search by name, brand or barcode; it works offline.
+  - Duplicate barcode and name detection.
+- **Corrections:** correct a product locally (fields marked "corrected"; the OFF record is kept; refresh keeps your corrections; reset restores them).
+- **In-store codes:** link a butcher or deli code's item number once, optionally reading the weight from the label.
+
+### Food diary (`/nutrition`, new tab; Trends moved into Health)
+- **Meals:** Breakfast, Lunch, Dinner and Snacks, renameable, up to 8. Each meal shows its foods, amounts, kcal, P / C / F and totals.
+- **Logging:** add by scan, search, recent, favourites, recipe, saved meal, quick calories or a new food. Amounts in g, ml or servings, with an optional time.
+- **Editing:** edit amounts, move between meals or days, mark eaten or planned, copy to today, delete.
+- **Copying:** copy a meal from another day ("Same as yesterday"), copy a meal to a day, or copy the day before.
+- **Planned food:** future days are planned by default and never counted as eaten.
+- **Snapshots:** every entry keeps a snapshot of its values, so later edits to a food never change history.
+- **Complete day:** mark a day complete. Only complete days count in averages and energy balance.
+
+### Recipes and saved meals
+- **Recipes:** ingredients weighed raw or as sold, optional finished weight and servings, values per serving and per 100 g cooked.
+  - Cooking is assumed to change only water (stated; no retention factors).
+  - A missing value on any ingredient makes it unknown for the recipe.
+- **Saved meals:** log their foods separately in one tap.
+- **Management:** edit, duplicate, delete.
+
+### Targets, trends and energy balance
+- **Targets:** optional calorie, protein, carbohydrate, fat and fibre targets. None are assumed.
+- **Day view:** a calories ring and macro bars. Fibre, sugars, saturated fat and salt are shown with partial-coverage counts.
+- **Trends (`/nutrition/trends`):** 7D–All ranges.
+  - Calorie chart: complete, partial and unlogged days are distinct, with Fitbit's expenditure estimate on the same kcal axis and the target line.
+  - Protein; macro distribution; target adherence.
+  - Estimated energy balance (`energy-balance@2`: complete days only, ≥ 4 days).
+  - The weight trend and observed rate with the phase in its own chart, plus a daily table.
+- **Body & energy:** now uses your logged intake. Wearable expenditure is labelled as an estimate everywhere.
+
+### Hydration and integration
+- **Water:** target, quick-add amounts, custom amount, entries removable.
+- **Today:** optional Nutrition card (Add food with the meal chosen from the time of day, Scan, Diary) and Water card.
+- **Calendar:** new Food view.
+- **Reports:** a nutrition section in weekly and monthly reports.
+
+### Data, security and tests
+- **Migration `0005_nutrition`:** eight new tables, nothing existing changed. All new personal data is in backup / restore, export and delete-all (integration-tested).
+- **Tests:**
+  - 33 new unit and integration tests, including mocked OFF responses, outages, rate limits, invalid data, duplicates, history unchanged after edits, and migration from 0.7.1;
+  - E2E + axe for the diary, lookup, the not-found → create flow, editing, quick add, water, complete day, trends, library, recipes, calendar and reports;
+  - unauthenticated API checks.
+- **Accessibility:** badge text and danger buttons were darkened to meet contrast. Macro colours were validated for colour-vision deficiency.
+
 ## 0.7.1 — 2026-11-28 (Body weight tracker)
 Weight tracking expanded in place (same storage, same smoothing); nutrition and food logging are not part of this release.
 - **Quick morning log** (Today card, optional via Customise Today; also on the Weight page): prefilled with the last day's weight, ± 0.1 kg steppers or typing, today by default, yesterday or any earlier day in one tap, optional note, one-tap save. Shows whether today is logged; saving the same day again corrects it instead of duplicating, and a value that matches a scale reading already synced from Google designates that reading.

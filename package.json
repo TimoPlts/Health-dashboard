@@ -1,6 +1,6 @@
 {
   "name": "baseline",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Baseline — private, single-user health & training app for Google Health (Fitbit Air) data.",
@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
+    "food:coverage": "tsx scripts/food-coverage.ts",
     "probe:google": "tsx scripts/probe-google.ts",
     "verify:google": "tsx scripts/verify-google.ts",
     "check:analytics": "tsx scripts/check-analytics.ts",
@@ -29,6 +30,7 @@
     "predev": "tsx scripts/configure.ts init"
   },
   "dependencies": {
+    "@zxing/library": "0.23.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "motion": "^14.14.0",

@@ -5,6 +5,8 @@
 export const TODAY_CARDS = [
   { id: "hero", label: "Recovery, sleep & load", hint: "Score rings and readiness" },
   { id: "weight", label: "Weight", hint: "Quick morning weigh-in" },
+  { id: "nutrition", label: "Nutrition", hint: "Calories and macros eaten, add food" },
+  { id: "water", label: "Water", hint: "Shown when you set a target or log water" },
   { id: "goals", label: "Goals", hint: "Today's and this week's progress" },
   { id: "lastNight", label: "Last night", hint: "Time asleep and stages" },
   { id: "favorites", label: "Favourite metrics", hint: "The measurements you pick" },

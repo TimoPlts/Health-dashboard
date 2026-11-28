@@ -12,15 +12,16 @@ const shift = (date: string, d: number) => new Date(Date.parse(`${date}T00:00:00
 const dayLabel = (date: string, today: string) => {
   if (date === today) return "Today";
   if (date === shift(today, -1)) return "Yesterday";
+  if (date === shift(today, 1)) return "Tomorrow";
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(`${date}T12:00:00Z`));
 };
 
 /** Previous / next day capsule. Uses ?date= so every day is a shareable, back-button-friendly URL. */
-export function DateNav({ date, today, earliest }: { date: string; today: string; earliest?: string | null }) {
+export function DateNav({ date, today, earliest, latest }: { date: string; today: string; earliest?: string | null; latest?: string }) {
   const path = usePathname();
   const params = useSearchParams();
   const href = (d: string) => { const p = new URLSearchParams(params); if (d === today) p.delete("date"); else p.set("date", d); const q = p.toString(); return q ? `${path}?${q}` : path; };
-  const canBack = !earliest || date > earliest, canFwd = date < today;
+  const canBack = !earliest || date > earliest, canFwd = date < (latest ?? today);
   const btn = "pressable grid size-9 place-items-center rounded-full text-ink-2 disabled:opacity-30";
   return (
     <div className="glass glass-pill flex items-center gap-0.5 p-1">

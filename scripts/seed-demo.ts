@@ -14,6 +14,11 @@ import { EMPTY_GOALS, getSettings, setSetting } from "../src/server/settings";
 import { createPhase, logMorningWeight } from "../src/server/weight";
 import { computeDerived } from "../src/server/analytics/derive";
 import { dateRange } from "../src/server/analytics/series";
+import { createCustomFood, saveProduct, setFavourite } from "../src/server/food/library";
+import { addWater, logFood, logQuick, saveRecipe, setDayComplete } from "../src/server/food/diary";
+import { DEMO_CODES, DEMO_PRODUCTS } from "../src/server/food/demo-provider";
+import { EMPTY_NUTRIENTS } from "../src/lib/nutrition/nutrients";
+import { DEFAULT_MEALS } from "../src/lib/nutrition/settings";
 
 const FILE = "./data/demo.db";
 for (const f of [FILE, `${FILE}-wal`, `${FILE}-shm`]) rmSync(f, { force: true });
@@ -205,6 +210,46 @@ if (lastStrength) {
   const day = lastStrength.id.replace("demo-ex-hevy-", "");
   for (const id of [lastStrength.id, `demo-ex-fitbit-${day}`]) db.$client.prepare("insert or replace into workout_annotations (session_id, name, category, effort, updated_at) values (?, 'Push day', 'push', 7, ?)").run(id, now);
 }
+// Fictional nutrition: a small food library (demo products, custom foods, a recipe and a saved meal) and ~5 weeks of
+// diary with realistic gaps: some days unlogged, some logged but not marked complete, today partly logged, tomorrow planned.
+{
+  const id = (r: { ok: boolean; id?: string }) => { if (!r.ok || !r.id) throw new Error("seed food failed"); return r.id; };
+  // The sparkling water is left out of the library so the scan-and-save flow can be shown and tested.
+  const P = Object.fromEntries(DEMO_PRODUCTS.filter((p) => p.code !== DEMO_CODES.water).map((p) => [p.code, id(saveProduct(db, p, { now: now - 40 * 86_400_000 }))]));
+  const n = (v: Partial<typeof EMPTY_NUTRIENTS>) => ({ ...EMPTY_NUTRIENTS, ...v });
+  const rice = id(createCustomFood(db, { name: "Basmati rice (dry)", brand: null, basis: "100g", nutrients: n({ kcal: 350, protein: 8, carbs: 77, fat: 0.8, fibre: 1.5, salt: 0 }), servings: [], note: "Weigh dry (fictional)" }));
+  const banana = id(createCustomFood(db, { name: "Banana", brand: null, basis: "100g", nutrients: n({ kcal: 89, protein: 1.1, carbs: 20, fat: 0.3, sugars: 12, fibre: 2.6 }), servings: [{ label: "1 medium (120 g)", amount: 120 }], note: null }));
+  id(createCustomFood(db, { name: "Butcher minced beef 5 %", brand: "Local butcher (fictional)", basis: "100g", nutrients: n({ kcal: 125, protein: 21, carbs: 0, fat: 4.5, satFat: 2 }), servings: [], note: null, storeItem: { item: "2123456", weightEncoded: true } }));
+  const prep = id(saveRecipe(db, { kind: "recipe", name: "Chicken & rice meal prep", note: "Weighed after cooking (fictional)", cookedGrams: 1400, servings: 4, items: [
+    { foodId: P[DEMO_CODES.chicken]!, amount: { quantity: 600, unit: "g" } }, { foodId: rice, amount: { quantity: 300, unit: "g" } } ] }));
+  const breakfast = id(saveRecipe(db, { kind: "meal", name: "Usual breakfast", note: null, cookedGrams: null, servings: 1, items: [
+    { foodId: P[DEMO_CODES.oats]!, amount: { quantity: 80, unit: "g" } }, { foodId: P[DEMO_CODES.skyr]!, amount: { quantity: 1, unit: "serving", servingLabel: "1 pot (150 g)" } }, { foodId: banana, amount: { quantity: 1, unit: "serving", servingLabel: "1 medium (120 g)" } } ] }));
+  setFavourite(db, P[DEMO_CODES.skyr]!, true);
+  setFavourite(db, prep, true);
+  setSetting(db, "nutrition", { targets: { kcal: 2200, protein: 150, carbs: 230, fat: 70, fibre: 30 }, meals: DEFAULT_MEALS, waterTargetMl: 2500, waterQuickMl: [250, 330, 500], searchScope: "belgium", offContact: null });
+  for (let o = -34; o <= 1; o++) {
+    const date = dayStr(o), t0 = now + o * 86_400_000;
+    if (o < 0 && (o % 9 === -4 || o === -20)) continue; // unlogged days: missing, never zero
+    const status = o > 0 ? "planned" as const : "eaten" as const;
+    const at = (h: number) => t0 - 12 * 3.6e6 + h * 3.6e6;
+    db.transaction(() => {
+      // Breakfast: the saved meal (logged as its three foods).
+      logFood(db, { foodId: breakfast, date, meal: "breakfast", amount: { quantity: 1, unit: "serving" }, status }, at(7));
+      if (o === 0) return; // today: only breakfast so far
+      logFood(db, { foodId: P[DEMO_CODES.bread]!, date, meal: "lunch", amount: { quantity: 4, unit: "serving", servingLabel: "1 slice (35 g)" }, status }, at(12));
+      logFood(db, { foodId: P[DEMO_CODES.chicken]!, date, meal: "lunch", amount: { quantity: 150 + (o % 3) * 25, unit: "g" }, status }, at(12));
+      logFood(db, { foodId: prep, date, meal: "dinner", amount: { quantity: 1.5 + (o % 4 === 0 ? 0.5 : 0), unit: "serving" }, status }, at(19));
+      logFood(db, { foodId: P[DEMO_CODES.skyr]!, date, meal: "snacks", amount: { quantity: 250, unit: "g" }, status }, at(15));
+      if (o % 2 === 0) logFood(db, { foodId: P[DEMO_CODES.bar]!, date, meal: "snacks", amount: { quantity: 1, unit: "serving" }, status }, at(16));
+      if (o % 5 === 0) logFood(db, { foodId: P[DEMO_CODES.cola]!, date, meal: "snacks", amount: { quantity: 330, unit: "ml" }, status }, at(15));
+      if (o % 7 === -2) logQuick(db, { date, meal: "dinner", name: "Restaurant dessert (estimate)", values: n({ kcal: 450 }), status }, at(21));
+      if (o % 6 === -1) logFood(db, { foodId: P[DEMO_CODES.granola]!, date, meal: "snacks", amount: { quantity: 45, unit: "g" }, status }, at(10));
+    });
+    if (o < 0 && o % 8 !== -3) setDayComplete(db, date, true); // some logged days left incomplete on purpose
+    if (o <= 0) for (const ml of o === 0 ? [500, 330] : [500, 500, 330, 250 + (o % 3) * 250]) addWater(db, date, ml, at(9));
+  }
+}
+
 // Google's own daily HR summary, consistent with the samples above.
 const rows = db.$client.prepare(`select date((t_ms + 3600000) / 1000, 'unixepoch') as d, min(bpm) mn, avg(bpm) av, max(bpm) mx from heart_rate_samples group by 1`).all() as { d: string; mn: number; av: number; mx: number }[];
 const rb = emptyBatch();

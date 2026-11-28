@@ -61,3 +61,16 @@ UI work is reviewed through screenshots of the **fictional demo database only** 
 
 ## Avoid list (enforced in review)
 Generic dashboard grids, neon/glow everywhere, random purple gradients, emoji icons, pill overload, placeholder copy, fake stats outside demo mode, decorative charts.
+
+## Nutrition (0.8.0)
+- **Domain tone `--food`:** lime green (#4f8a10 light, #8cc63f dark). It is used for rings, bars and the scan line, never for text.
+- **Macro colours:**
+  - protein `--protein`, carbohydrates `--carbs`, fat `--fat`;
+  - validated with the dataviz palette checker (lightness band, chroma, adjacent CVD ΔE ≥ 11 in both themes);
+  - amber is below 3:1 against white, so macros always carry a text label next to the colour.
+- **Badges:** tone colours are mixed 62 % with `--ink` for the text, so 11 px badges meet 4.5:1 in both themes.
+- **Calorie chart:**
+  - one kcal axis;
+  - solid bars for complete days, hatched bars for logged-but-not-complete days, no bar when nothing was logged;
+  - a dotted line for the wearable's expenditure estimate and a dashed target line;
+  - the weight trend has its own chart (no dual axis).

@@ -9,8 +9,8 @@ const TABS: { href: string; label: string; icon: IconName; match: (p: string) =>
   { href: "/", label: "Today", icon: "today", match: (p) => p === "/" },
   { href: "/sleep", label: "Sleep", icon: "sleep", match: (p) => p.startsWith("/sleep") },
   { href: "/training", label: "Training", icon: "bolt", match: (p) => p.startsWith("/training") },
-  { href: "/trends", label: "Trends", icon: "trends", match: (p) => p.startsWith("/trends") },
-  { href: "/health", label: "Health", icon: "grid", match: (p) => ["/health", "/metric", "/monitor", "/calendar", "/timeline"].some((x) => p.startsWith(x)) },
+  { href: "/nutrition", label: "Nutrition", icon: "food", match: (p) => p.startsWith("/nutrition") },
+  { href: "/health", label: "Health", icon: "grid", match: (p) => ["/health", "/metric", "/monitor", "/calendar", "/timeline", "/trends", "/reports", "/weight", "/body", "/cardio"].some((x) => p.startsWith(x)) },
 ];
 
 /** Floating Liquid-Glass capsule; the active lens glides between tabs (instant with reduced motion). */

@@ -42,8 +42,8 @@ export default async function BodyPage() {
       <SectionHeader>Energy balance</SectionHeader>
       <Glass className="p-4 text-[14px] text-ink-2">
         {v.energy.balance.status === "ok"
-          ? <><Value value={`${signed(v.energy.balance.meanKcal, 0)}`} unit="kcal/day" size="md" /><p className="mt-1 text-[12px] text-ink-3">Estimated, over {v.energy.balance.days} days with both intake and expenditure.</p></>
-          : <p>Needs food-intake data: no app writes nutrition to Google Health for this account yet ({v.energy.balance.have} of {v.energy.balance.need} days with both). Baseline does not estimate intake.</p>}
+          ? <><Value value={`${signed(v.energy.balance.meanKcal, 0)}`} unit="kcal/day" size="md" /><p className="mt-1 text-[12px] text-ink-3">Estimated: logged intake minus Fitbit's expenditure estimate, mean of {v.energy.balance.days} complete days in the last 14.</p></>
+          : <p>Needs at least {v.energy.balance.need} days in the last 14 that you logged in <Link href="/nutrition" className="font-semibold underline">Nutrition</Link> and marked complete ({v.energy.balance.have} so far). Baseline does not estimate intake.</p>}
       </Glass>
     </Page>
   );
@@ -54,7 +54,7 @@ function MethodSheet() {
     <Sheet title="Body & energy methods" triggerLabel="Body and energy methods" triggerClassName="glass glass-pill grid size-10 place-items-center text-ink-2" trigger={<Icon name="info" size={20} />}>
       <div className="flex flex-col gap-3 text-[14px] leading-relaxed text-ink-2">
         <p><strong className="text-ink">Weight</strong>: see the Weight page (one weigh-in per day, smoothed trend, comparable weekly averages).</p>
-        <p><strong className="text-ink">Energy</strong>: total and active energy are Google&apos;s estimates, not measurements. Energy balance needs your food intake, which Baseline does not estimate.</p>
+        <p><strong className="text-ink">Energy</strong>: total and active energy are Google&apos;s estimates, not measurements. Energy balance uses the food you log (complete days only); Baseline does not estimate intake.</p>
         <p className="text-[12px] text-ink-3">docs/CALCULATIONS.md § WEIGHT, ENERGY</p>
       </div>
     </Sheet>

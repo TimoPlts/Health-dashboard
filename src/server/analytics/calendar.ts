@@ -11,6 +11,7 @@ import { computeScores, nightValue } from "./scores";
 import { nightSeries } from "./series";
 import { countedWorkouts, toDone } from "./planner";
 import { weightData } from "../weight";
+import { intakeByDay } from "./nutrition";
 
 export interface CalendarDay {
   date: string; future: boolean; today: boolean;
@@ -20,6 +21,8 @@ export interface CalendarDay {
   strain: number | null; steps: number | null; activeMin: number | null;
   /** The day's weigh-in (weight-trend@2) and how many weigh-ins the day has; null = not weighed. */
   weightKg: number | null; weighIns: number;
+  /** Food logged that day (eaten entries; planned excluded). null = nothing logged (never 0 kcal). */
+  food: { kcal: number | null; protein: number | null; complete: boolean; entries: number } | null;
   /** Edwards zone minutes (Z1–Z5) of all-day heart rate; null = no heart rate that day. */
   hrMin: number | null;
   workouts: { id: string; title: string; category: WorkoutCategory | null; cardio: boolean; durationMin: number }[];
@@ -49,6 +52,7 @@ export function calendarView(db: DB, month: string, today: string, fb: number, t
   const entries = days.length ? entriesBetween(db, p.from, to) : new Map<string, Map<string, number>>();
   const g = settings.goals;
   const weights = new Map(weightData(db, fb).daily.map((d) => [d.date, d]));
+  const intake = intakeByDay(db, p.from, p.to < today ? p.to : today);
 
   const out: CalendarDay[] = p.days.map((date) => {
     const future = date > today;
@@ -73,6 +77,7 @@ export function calendarView(db: DB, month: string, today: string, fb: number, t
       sleepScore: sc?.sleepScore?.score ?? null, asleepMin: n?.minutesAsleep ?? null,
       strain: sc?.strain ?? null, steps: steps.get(date) ?? null, activeMin: active.get(date) ?? null,
       weightKg: future ? null : weights.get(date)?.weightKg ?? null, weighIns: future ? 0 : weights.get(date)?.count ?? 0,
+      food: (() => { const f = future ? undefined : intake.get(date); return f && f.count > 0 ? { kcal: f.kcal, protein: f.protein, complete: f.complete, entries: f.count } : null; })(),
       hrMin: worn.has(date) ? worn.get(date)! * 60 : null,
       workouts: ws.map((w) => ({ id: w.id, title: w.title, category: w.label?.category ?? null, cardio: isCardio(w.type, w.label?.category), durationMin: w.durationMin })),
       restDay: !future && date < today && ws.length === 0 && worn.has(date),

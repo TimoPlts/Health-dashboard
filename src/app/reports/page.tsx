@@ -57,6 +57,18 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         {tile("Cardio sessions", String(r.workouts.current.cardio), `${r.workouts.previous.cardio} before`)}
       </Glass>
 
+      {(r.nutrition.current.logged > 0 || r.nutrition.previous.logged > 0) && (
+        <section aria-label="Nutrition">
+          <SectionHeader href="/nutrition/trends">Nutrition</SectionHeader>
+          <Glass className="grid grid-cols-3 gap-3 p-4">
+            {tile("Avg intake", r.nutrition.current.avgKcal !== null ? `${Math.round(r.nutrition.current.avgKcal)} kcal` : "—", r.nutrition.previous.avgKcal !== null ? `${Math.round(r.nutrition.previous.avgKcal)} before` : `${r.nutrition.current.complete} complete days`)}
+            {tile("Avg protein", r.nutrition.current.avgProtein !== null ? `${Math.round(r.nutrition.current.avgProtein)} g` : "—", r.nutrition.previous.avgProtein !== null ? `${Math.round(r.nutrition.previous.avgProtein)} g before` : "per complete day")}
+            {tile("Est. balance", r.nutrition.current.balance !== null ? `${r.nutrition.current.balance > 0 ? "+" : "−"}${Math.abs(Math.round(r.nutrition.current.balance))} kcal` : "—", r.nutrition.current.balance !== null ? `per day, ${r.nutrition.current.balanceDays} days` : "needs 4 complete days")}
+          </Glass>
+          <p className="mt-1.5 px-1 text-[11px] text-ink-3">Days logged {r.nutrition.current.logged}, marked complete {r.nutrition.current.complete}. Averages and balance use complete days only; the balance uses Fitbit's expenditure estimate.</p>
+        </section>
+      )}
+
       {r.sections.map((sec) => (
         <section key={sec.title}>
           <SectionHeader>{sec.title}</SectionHeader>

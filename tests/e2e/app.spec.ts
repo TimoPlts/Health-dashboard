@@ -15,7 +15,7 @@ const shot = (page: Page, name: string) =>
 async function axe(page: Page) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes — ${v.nodes[0]?.target}`)).toEqual([]);
+  expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes — ${v.nodes[0]?.target} ${v.nodes[0]?.html.slice(0, 160)} ${v.nodes[0]?.any[0]?.message ?? ""}`)).toEqual([]);
 }
 
 test("unauthenticated requests are blocked", async ({ page, request }) => {
@@ -317,7 +317,7 @@ test("v0.7.1: weight logging, dashboard, phases, history and calendar", async ({
   const ph = page.getByRole("dialog", { name: "Edit phase" });
   await ph.getByLabel("Target kg / week").fill("-0.3");
   await ph.getByRole("button", { name: "Save phase" }).click();
-  await expect(page.getByText("−0.30 kg/wk")).toBeVisible();
+  await expect(page.getByText("−0.30 kg/wk").first()).toBeVisible(); // the observed rate can round to the same value
 
   // History: annotate the manual entry, make a Google reading the day's weight.
   await page.getByRole("link", { name: "History ›" }).click();
@@ -343,4 +343,143 @@ test("weight API refuses unauthenticated requests", async ({ request }) => {
   expect((await request.post("/api/weight", { data: { mode: "morning", date: "2026-01-01", kg: 80 } })).status()).toBe(401);
   expect((await request.post("/api/weight/phases", { data: { action: "delete", id: crypto.randomUUID() } })).status()).toBe(401);
   expect((await request.post("/api/weight/morning", { data: { tMs: 1, sourceId: 1 } })).status()).toBe(401);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// v0.8.0 nutrition (fictional demo provider; no network). Each project uses its own barcodes so runs stay independent.
+const gtinFor = (body: string) => { let s = 0; for (let i = 0; i < body.length; i++) s += Number(body[body.length - 1 - i]) * (i % 2 === 0 ? 3 : 1); return `${body}${(10 - (s % 10)) % 10}`; };
+const DEMO_WATER = gtinFor("000000000108");
+
+test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, complete day", async ({ page }) => {
+  const tag = test.info().project.name;
+  const unknown = gtinFor(`00000000${930 + ["iphone-dark", "iphone-light", "desktop"].indexOf(tag)}0`);
+  await login(page);
+  await expect(page.getByRole("region", { name: "Nutrition" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Nutrition" }).click();
+  await expect(page.getByRole("heading", { name: "Nutrition" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Day summary" })).toContainText("kcal eaten");
+  await page.waitForTimeout(400);
+  await shot(page, "nutrition"); await axe(page); await noOverflow(page);
+
+  // Unknown barcode → not in Open Food Facts → enter from the label once → log it.
+  const lunch = page.getByRole("region", { name: "Lunch" });
+  await expect(async () => {
+    await lunch.getByRole("button", { name: "Add food" }).click();
+    await expect(page.getByRole("dialog", { name: "Add to Lunch" })).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  const add = page.getByRole("dialog", { name: "Add to Lunch" });
+  await add.getByLabel("Search foods").fill(unknown);
+  await add.getByLabel("Search foods").press("Enter");
+  await expect(add.getByText(/is not in Open Food Facts/)).toBeVisible();
+  await shot(page, "nutrition-not-found");
+  await add.getByLabel("Food name").fill(`E2E protein bar ${tag} (fictional)`);
+  await add.getByLabel(/^Energy per 100 g/).fill("380");
+  await add.getByLabel(/^Protein per 100 g/).fill("30");
+  await add.getByLabel(/^Carbohydrates per 100 g/).fill("35");
+  await add.getByLabel(/^Fat per 100 g/).fill("12");
+  await add.getByRole("button", { name: "Save food" }).click();
+  await add.getByLabel(/^Amount in g/).fill("60");
+  await expect(add.getByLabel("Nutrition for this amount")).toContainText("228");
+  await add.getByRole("button", { name: "Add to diary" }).click();
+  await expect(add.getByRole("status")).toContainText("Added");
+
+  // Known Open Food Facts product (demo provider): product card with its source, then log 1 bottle.
+  await add.getByLabel("Search foods").fill(DEMO_WATER);
+  await add.getByLabel("Search foods").press("Enter");
+  const choose = add.getByRole("button", { name: "Choose amount" });
+  await expect(add.getByRole("button", { name: /^(Choose amount|Add to diary)$/ })).toBeVisible();
+  if (await choose.isVisible()) {
+    await expect(add.getByText("Open Food Facts", { exact: false }).first()).toBeVisible();
+    await shot(page, "nutrition-product");
+    await choose.click();
+  }
+  await add.getByRole("button", { name: "1 bottle (500 ml)" }).click();
+  await add.getByRole("button", { name: "Add to diary" }).click();
+  await expect(add.getByRole("status")).toContainText("Added");
+  await add.getByRole("button", { name: "Done" }).click();
+  await expect(lunch.getByText(`E2E protein bar ${tag} (fictional)`).first()).toBeVisible();
+
+  // Edit the entry: 60 g → 90 g. The snapshot scales; the food itself is untouched.
+  await lunch.getByRole("button", { name: new RegExp(`E2E protein bar ${tag}`) }).first().click();
+  const ed = page.getByRole("dialog", { name: "Edit entry" });
+  await ed.getByLabel("Amount").fill("90");
+  await expect(ed.getByText(/^342 kcal/)).toBeVisible();
+  await ed.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Quick calories in Snacks.
+  const snacks = page.getByRole("region", { name: "Snacks" });
+  await snacks.getByRole("button", { name: "Add food" }).click();
+  const qa = page.getByRole("dialog", { name: "Add to Snacks" });
+  await qa.getByRole("button", { name: "Quick calories" }).click();
+  await qa.getByLabel("Calories (kcal)").fill("123");
+  await qa.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(qa.getByRole("status")).toContainText("Added");
+  await qa.getByRole("button", { name: "Done" }).click();
+  await expect(snacks.getByText("Quick entry").first()).toBeVisible();
+
+  // Water and the "day complete" toggle.
+  await page.getByRole("button", { name: "Add 250 ml of water" }).first().click();
+  await expect(page.getByRole("button", { name: /Remove 250 ml/ }).first()).toBeVisible();
+  const done = page.getByRole("button", { name: /Mark day as complete|Day logged completely/ });
+  const was = await done.getAttribute("aria-pressed");
+  await done.click();
+  await expect(done).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true");
+  await page.waitForTimeout(300);
+  await shot(page, "nutrition-logged"); await axe(page); await noOverflow(page);
+
+  // A future day shows planned food, never counted as eaten.
+  await page.getByRole("link", { name: "Next day" }).click();
+  await expect(page.getByText("Tomorrow")).toBeVisible();
+  await expect(page.getByText(/kcal planned/).first()).toBeVisible();
+});
+
+test("v0.8.0: nutrition trends, food library, recipe, calendar and report", async ({ page }) => {
+  await login(page);
+  await page.goto("/nutrition/trends");
+  await expect(page.getByRole("heading", { name: "Nutrition trends" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Calorie intake over 30 days/ })).toBeVisible();
+  await expect(page.getByText("Est. energy balance").first()).toBeVisible();
+  await page.getByRole("tab", { name: "90D" }).click();
+  await expect(page).toHaveURL(/range=90d/);
+  await page.waitForTimeout(300);
+  await shot(page, "nutrition-trends"); await axe(page); await noOverflow(page);
+
+  await page.goto("/nutrition/foods");
+  await expect(page.getByRole("heading", { name: "Foods" })).toBeVisible();
+  await page.getByLabel("Filter your foods").fill("granola");
+  await page.getByRole("link", { name: /Crunchy granola/ }).click();
+  await expect(page.getByRole("heading", { name: "Crunchy granola" })).toBeVisible();
+  await expect(page.getByText("not given").first()).toBeVisible(); // missing fibre stays unknown
+  await expect(page.getByText(/Open Database Licence/)).toBeVisible();
+  await shot(page, "food-detail"); await axe(page); await noOverflow(page);
+
+  await page.goto("/nutrition/recipes/new?kind=recipe");
+  await page.getByLabel("Name", { exact: true }).fill(`E2E pancakes ${test.info().project.name} (fictional)`);
+  await page.getByLabel("Add an ingredient from your foods").fill("rolled oats");
+  await page.getByRole("button", { name: /Rolled oats/ }).first().click();
+  await page.getByRole("button", { name: "g", exact: true }).first().click();
+  await page.getByLabel("Amount of Rolled oats").fill("80");
+  await page.getByLabel("Finished weight after cooking in grams").fill("200");
+  await expect(page.getByLabel("Recipe nutrition")).toContainText("298");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle(/Recipe/); // client navigation: wait for the new page metadata before axe
+  await shot(page, "recipe"); await axe(page); await noOverflow(page);
+
+  await page.goto("/calendar?show=food");
+  await expect(page.getByRole("grid", { name: "Calories eaten calendar" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Summary of / }).getByRole("term").filter({ hasText: /^Food$/ })).toBeVisible();
+  await axe(page);
+
+  await page.goto("/reports?kind=week");
+  await expect(page.getByRole("region", { name: "Nutrition" })).toBeVisible();
+});
+
+test("nutrition API refuses unauthenticated requests", async ({ request }) => {
+  expect((await request.post("/api/food/lookup", { data: { code: DEMO_WATER } })).status()).toBe(401);
+  expect((await request.post("/api/food/search", { data: { q: "skyr", remote: true } })).status()).toBe(401);
+  expect((await request.post("/api/food/diary", { data: { action: "complete", date: "2026-01-01", complete: true } })).status()).toBe(401);
+  expect((await request.post("/api/food/foods", { data: { action: "delete", id: crypto.randomUUID() } })).status()).toBe(401);
+  expect((await request.get(`/api/food/image/${"0".repeat(32)}`)).status()).toBe(401);
 });

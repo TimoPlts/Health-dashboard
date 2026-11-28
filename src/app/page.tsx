@@ -18,6 +18,7 @@ import { GOAL_TONE, STATUS_TEXT, formatGoalValue, formatTarget } from "@/ui/goal
 import { db } from "@/server/db/client";
 import type { TodayCardId } from "@/lib/today-layout";
 import { WeightQuickLog } from "@/ui/WeightQuickLog";
+import { NutritionTodayCard, WaterTodayCard } from "@/ui/food/TodayCards";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today · Baseline" };
@@ -43,6 +44,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
         <Glass className="rise p-4"><WeightQuickLog q={v.weight} compact /></Glass>
       </section>
     ),
+    nutrition: <NutritionTodayCard n={v.nutrition} date={v.date} today={v.today} meals={v.settings.nutrition.meals} />,
+    water: v.nutrition.water.targetMl || v.nutrition.water.ml > 0 ? <WaterTodayCard date={v.date} today={v.today} water={v.nutrition.water} /> : null,
     goals: <GoalsCard v={v} />,
     lastNight: <LastNight v={v} />,
     favorites: v.favorites.length ? (

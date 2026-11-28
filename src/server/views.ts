@@ -14,6 +14,7 @@ import { resolveLayout } from "@/lib/today-layout";
 import { getSettings } from "./settings";
 import { weightData } from "./weight";
 import { quickLog } from "./analytics/weight";
+import { foodPicker, nutritionCard } from "./analytics/nutrition";
 import { todayDate } from "./queries";
 
 /** Request-level context: database, home time zone, fallback UTC offset and today's civil date. */
@@ -55,6 +56,13 @@ function metricBaseline(db: DB, def: MetricDef, date: string, fb: number, scores
   return { status: "ok", mean, sd: Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / (v.length - 1)), n: v.length };
 }
 
+/** The meal a new entry most likely belongs to, from the time of day (falls back to the first meal). */
+export function suggestedMeal(ids: string[], nowMs: number | null, tz: string): string {
+  const h = nowMs === null ? 12 : Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hourCycle: "h23" }).format(nowMs));
+  const want = h >= 4 && h < 11 ? "breakfast" : h >= 11 && h < 15 ? "lunch" : h >= 17 && h < 22 ? "dinner" : "snacks";
+  return ids.includes(want) ? want : ids[0] ?? "breakfast";
+}
+
 export function todayView(date: string) {
   const { db, tz, fb, today } = ctx();
   const scores = computeScores(db, shiftDate(date, -29), date, fb);
@@ -89,6 +97,7 @@ export function todayView(date: string) {
     })(),
     workouts,
     weight: quickLog(weightData(db, fb), today, tz),
+    nutrition: { ...nutritionCard(db, date, tz, fb), picker: foodPicker(db, today), meal: suggestedMeal(settings.nutrition.meals.map((m) => m.id), date === today ? Date.now() : null, tz) },
     sleepStages: day.night ? db.all(sql`select start_ms as startMs, end_ms as endMs, stage from sleep_stages where session_id = ${day.night.id} and is_short_awakening = 0 order by start_ms`) as { startMs: number; endMs: number; stage: string }[] : [],
   };
 }

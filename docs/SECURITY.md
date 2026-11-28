@@ -36,13 +36,15 @@ Baseline\
 | Brute-force brake | 10 failed password checks in 15 min lock login (and the delete-all password check) for the rest of the window. Stored in `auth-state.json`, so a restart does not reset it |
 | Network exposure | dev/prod servers bind to **127.0.0.1** only. Remote access only through Tailscale Serve (tailnet-only HTTPS), never Funnel, no open ports. See [DEPLOYMENT](DEPLOYMENT.md) |
 | Tailnet gate | Fails closed. Funnel traffic is always refused (403). A request counts as local only if it shows no sign of a proxy (no Tailscale identity or Funnel header; `X-Forwarded-For`/`-Host` are loopback) **and** has a loopback Host, so a forged `Host: localhost` through Serve cannot skip the checks. Everything else needs a Tailscale identity; `TAILNET_ALLOWED_LOGINS` restricts to the owner's login |
-| Headers | `Content-Security-Policy` (everything `'self'`, incl. `connect-src`; `frame-ancestors 'none'`, `object-src 'none'`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, restrictive `Permissions-Policy`, no `X-Powered-By` |
+| Headers | `Content-Security-Policy` (everything `'self'`, incl. `connect-src`; `frame-ancestors 'none'`, `object-src 'none'`), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, restrictive `Permissions-Policy` (`camera=(self)` for the barcode scanner since 0.8.0; microphone and location off), no `X-Powered-By` |
 | Caching | `Cache-Control: private, no-store` on every page and API response; no service worker, so no offline copy of health data on the phone |
 | Route protection | `src/proxy.ts` on every page/API. Handlers re-check. Mutations require same origin |
 | OAuth | Authorization Code + PKCE (S256) + state in an encrypted 10-min cookie. Read-only scopes. Disconnect revokes at Google |
 | Logs | Production logs go to `BASELINE_HOME\logs` only (see DEPLOYMENT). Next dev request logging and browser-log forwarding disabled (request URLs can contain OAuth codes; `.next/dev/logs` sits in the synced repo). Sync errors sanitized. Probes print structure only |
 | Repo | `.gitignore` excludes env files, `config.env`, Google `client_secret*.json`, keys and certificates, SQLite databases and sidecars, CSV exports, backups, logs, temp files, mobile signing files and IPAs. Fixtures are fictional. CI ([ci.yml](../.github/workflows/ci.yml)) runs gitleaks over the full history and refuses tracked database/credential file types on every push and PR |
 | Third parties | no analytics, no AI services, no external scripts |
+| Food data (0.8.0) | Open Food Facts is the only outbound service besides Google: the server sends only a barcode or the words you search (never diary, weight or identity). In-store (prefix 2) barcodes are never sent. ≤ 10 product reads + 6 searches per minute, 8 s timeout, `redirect: error`, 2 MB response cap. Responses are untrusted: text cleaned and capped, numbers range-checked, unknown fields dropped. Product images are fetched by the server only from the OFF image host (≤ 300 KB, JPEG/PNG/WebP magic bytes), stored in the database and served from `/api/food/image/<id>` with `nosniff`, a `default-src 'none'; sandbox` CSP and `no-store`, so the phone makes no third-party request. User-Agent `Baseline/<version> (self-hosted personal app)` with no personal data unless you add a contact. Every food route requires a session; writes and lookups are POST + same-origin. |
+| Camera | used only by the scanner after the browser asks you; the stream is stopped when the scanner closes, the tab is hidden or a code is accepted. Frames are decoded in the page and never uploaded. Live camera needs HTTPS (Tailscale); typing the number or a photo works without it. |
 
 ## Public repository: the privacy trade-off
 The GitHub repository is **public** on purpose: GitHub-hosted macOS runners are free for public repositories, and the planned iPhone app needs them to build. What that means:
@@ -64,6 +66,7 @@ The GitHub repository is **public** on purpose: GitHub-hosted macOS runners are 
 - Backups require `ENCRYPTION_KEY` to decrypt stored tokens: keep a copy of `config.env` in your password manager, not in OneDrive.
 
 ## Your data: backup, restore, export, retention, deletion
+- Since 0.8.0 this includes the food library, diary, recipes, water log, food cache and product images (images are not in the CSV export; they are copies of Open Food Facts images).
 Everything below stays in `BASELINE_HOME`, outside OneDrive and Git. Settings → **Your data** in the app, or `npm run data -- …` on the PC.
 
 | Action | How | Notes |

@@ -6,7 +6,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
 
-export type Tone = "recovery" | "sleep" | "load" | "heart" | "activity" | "vitals" | "body";
+export type Tone = "recovery" | "sleep" | "load" | "heart" | "activity" | "vitals" | "body" | "food";
 export const toneVar = (t: Tone) => `var(--${t})`;
 
 /**
@@ -85,10 +85,12 @@ export function Label({ icon, tone, children, className }: { icon?: IconName; to
 }
 
 export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "warn" | "ok" | "danger" | "info" }) {
-  const c = { neutral: "var(--ink-2)", warn: "var(--warn)", ok: "var(--ok)", danger: "var(--danger)", info: "var(--sleep)" }[tone];
+  // Tone hues are mixed toward the text colour so 11 px labels keep ≥ 4.5:1 contrast in both themes.
+  const hue = { neutral: "var(--ink-2)", warn: "var(--warn)", ok: "var(--ok)", danger: "var(--danger)", info: "var(--sleep)" }[tone];
+  const c = tone === "neutral" ? hue : `color-mix(in oklab, ${hue} 62%, var(--ink))`;
   return (
     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide"
-      style={{ color: c, background: tone === "neutral" ? "var(--fill-2)" : `color-mix(in oklab, ${c} 15%, transparent)` }}>
+      style={{ color: c, background: tone === "neutral" ? "var(--fill-2)" : `color-mix(in oklab, ${hue} 15%, transparent)` }}>
       {children}
     </span>
   );

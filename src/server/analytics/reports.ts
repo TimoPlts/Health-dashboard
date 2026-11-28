@@ -1,4 +1,5 @@
 import type { DB } from "../db/client";
+import { nutritionPeriod } from "./nutrition";
 import { getSettings } from "../settings";
 import { civilDayBounds } from "@/lib/time";
 import { addDays, aggregateDays, completeDays, daysBetween, periodOf, previousPeriod, type PeriodKind } from "@/lib/metrics/periods";
@@ -87,6 +88,7 @@ export function reportView(db: DB, kind: PeriodKind, date: string, today: string
   return {
     period: p, previous: prev, completeDays: days.length, partial: days.length < p.days.length, sections,
     workouts: { current: workouts(p), previous: workouts(prev) },
+    nutrition: { current: nutritionPeriod(db, days, today, fbOffsetS), previous: nutritionPeriod(db, prevDays, today, fbOffsetS) },
     goals,
     sleepEnd: lastComplete ? { debtMin: scores.get(lastComplete)?.sleepDebtMin ?? null, debtNights: scores.get(lastComplete)?.sleepDebtNights ?? 0, consistency: sleepConsistency(db, lastComplete, fbOffsetS) } : null,
     charts: { sleep: daily("sleep_asleep"), steps: daily("steps") },

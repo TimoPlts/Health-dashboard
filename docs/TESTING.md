@@ -21,7 +21,7 @@ npm ci --ignore-scripts && npm rebuild esbuild
 ```
 esbuild is the only dependency with a real install script. Node 22 LTS is what CI uses.
 
-## Release checks (0.6.0, repeated for 0.7.0)
+## Release checks (0.6.0, repeated for 0.7.0, 0.7.1 and 0.8.0)
 `npm run lint` · `npm test` · `npm run db:seed-demo && npm run test:e2e` · `npm run build` · gitleaks over the full history · `npm audit` · a production smoke test (`next start` with an isolated home and throwaway secrets: headers/CSP, login, CSRF, logout revocation, tailnet gate, login brake across a restart) and a browser pass over every page of the production build checking for CSP violations. Results: [RELEASE_AUDIT](RELEASE_AUDIT.md).
 
 `tests/unit/runtime-home.test.ts` covers the storage-safety guard (OneDrive/repo rejection, home resolution, config parsing).
@@ -35,8 +35,32 @@ esbuild is the only dependency with a real install script. Node 22 LTS is what C
 - `tests/unit/insights.test.ts`: personal ranges (calibration, 28-day window, log scale, deviation positions, completeness), timeline (null buckets, no line across gaps, proportional interval allocation, zone bounds, 23 h / 25 h / half-hour hour ticks, per-minute zone seconds, interval summaries), training plan (split, overrides, day statuses, adherence, consistent weeks, split history, plan matching, untrusted JSON), calendar grid and heat (missing ≠ zero).
 - `tests/unit/weight-tracker.test.ts`: one weigh-in per day (designated > morning > first, stale designation), regression vs weight-trend@1, rolling average and week-over-week sufficiency, extremes, consistency streak, least-squares rate with irregular spacing, phase lookup/progress/projection direction/validation, local time → UTC across DST.
 - `tests/integration/weight.test.ts`: quick log create → correct in place, link to a synced scale reading, earlier days at 07:00, future/range refused, Google entries kept and read-only, designation switch and cleanup on delete, dashboard values with missing days, registry/calendar use the same daily weight, phases (auto-close, overlap refusal, edit, delete), backup/restore + export + delete-all include notes, designations and phases.
+- `tests/unit/nutrition.test.ts`:
+  - GTIN check digits, UPC-A/UPC-E normalisation, in-store codes;
+  - nutrient sums with missing values, Atwater energy, plausibility warnings;
+  - Open Food Facts normalisation of untrusted JSON (kJ-only, liquids, servings, junk, image host allow-list);
+  - diary units, recipes (cooked weight, missing propagation), averages, adherence, energy balance rules;
+  - settings validation, rate limiter, User-Agent.
+- `tests/integration/nutrition.test.ts`:
+  - lookup order (library → cache → provider), not-found cache and forced retry, provider down (stale cache or error);
+  - in-store codes never sent, weight-encoded labels;
+  - OFF client against mocked HTTP: 200/404/429/503/junk/network error, rate limit, query sanitising, image validation;
+  - duplicate barcodes and names, offline search, local corrections vs provider record, refresh keeps corrections, reset;
+  - **history unchanged after edit / refresh / delete**;
+  - units, quick entries, planned vs eaten, copy, recipes and saved meals;
+  - energy balance only on complete days;
+  - backup / export / delete-all include the nutrition tables;
+  - migration 0005 on a 0.7.1 database.
 - `tests/unit/time-boundaries.test.ts`: civil-day bounds on DST days (Brussels, New York, Lord Howe, midnight-DST Santiago); days tile without gaps over a year.
 - `tests/integration/sync.test.ts`: Google backfill + pagination + raw pages + **idempotent re-run**, sleep window replacement (deletions), partial failure vs. auth abort, 401 → refresh → retry; token exchange with PKCE, `invalid_grant` → re-auth; Hevy backfill, update + delete events, replay without duplicates.
+
+## Barcode lookups and real coverage
+- **CI and E2E never contact Open Food Facts:**
+  - tests use mocked HTTP;
+  - demo mode uses a fictional provider (unassigned GS1 prefix 0000000; one code answers "not found", one simulates an outage).
+- **Real coverage is measured separately and by hand:**
+  - `npm run food:coverage -- <barcodes>` (or `-- --file list.txt`) runs live lookups at one per 6.5 s and prints found / complete / missing values.
+  - Results of the 0.8.0 research: [NUTRITION_RESEARCH](NUTRITION_RESEARCH.md).
 
 ## Rules
 - Fixtures are fictional and shaped after the official schemas. Never commit real responses. Probe reports are written to `%LOCALAPPDATA%\Baseline\probe-output` (outside the repo).

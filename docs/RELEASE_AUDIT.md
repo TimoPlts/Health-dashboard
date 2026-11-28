@@ -1,4 +1,4 @@
-# Release audit: Baseline v0.6.0
+# Release audit: Baseline v0.6.0 (with release checks up to v0.8.0)
 
 _2026-11-27 · first release on `main` · audited branch `phase-0-foundation` (base `866acfc`) · all findings redacted: no secret or personal value appears in this document, the logs or the conversation it was produced in._
 
@@ -112,3 +112,49 @@ v0.7.1 expands body-weight tracking.
 | New route review | every mutation uses `guardMutation` (session + same origin) and a Zod schema (kg 25–350, ISO dates, note ≤ 200, rate ±2 kg/week, phase kind enum, UUID ids). Google weigh-ins cannot be edited or deleted; only Baseline's own manual rows are changed |
 
 **Not verified:** not yet run on real data or on the production PC (not reachable from the development PC). Deploy with the backup-first runbook; the migration runs on start after the backup.
+
+## 8. v0.8.0 release checks (2026-11-28)
+
+v0.8.0 adds nutrition: a food diary, barcode scanning, Open Food Facts lookups, a food library, recipes, targets, trends and water.
+
+### Security-relevant changes
+- **First new outbound service since Google:**
+  - Open Food Facts receives only barcodes and the search words you submit. In-store codes are never sent.
+  - Requests run server-side, rate-limited, with an 8 s timeout, no redirects, and a 2 MB response cap.
+- **Permissions-Policy:**
+  - `camera=()` → `camera=(self)` for the scanner.
+  - Microphone and geolocation stay off. No frame can use the camera (`frame-ancestors 'none'`, `X-Frame-Options: DENY`).
+- **CSP:** unchanged. Product images are proxied, so `img-src` stays `'self'`, and the decoder is pure JavaScript (no `wasm-unsafe-eval`).
+- **New dependency:** `@zxing/library` 0.23.0 (Apache-2.0, one dependency `ts-custom-error`). It is loaded only on the client when the scanner opens.
+- **New routes:**
+  - `POST /api/food/{lookup,search,foods,diary,recipes,water,settings}` and `GET /api/food/image/[id]`.
+  - Every POST uses `guardMutation` (session and same origin) and a Zod schema. Lookups are POST because they can cause an outbound request.
+  - The image route requires a session, accepts only a 32-hex-character id and answers with `nosniff`, `default-src 'none'; sandbox` and `no-store`.
+- **Untrusted provider data:**
+  - Text has control and bidi characters stripped and is capped.
+  - Numbers must be finite and within physical bounds.
+  - The image host is allow-listed, images are capped at 300 KB and checked by magic bytes.
+  - Unknown fields are dropped; React escapes all text.
+  - Search input is stripped of query syntax, and LIKE wildcards are escaped.
+- **New personal data:**
+  - The food library, diary, recipes, water log, cache and images are in the same SQLite file.
+  - All of it is covered by backup/restore and delete-all; everything except images is in the CSV export (integration-tested).
+- **Migration:** additive (`0005_nutrition`, eight tables). Upgrades from a 0.7.0 database (applying 0004 and 0005) and from 0.7.1 are both tested.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| TypeScript, unit + integration | clean · **323 / 323** (33 new). Coverage:<ul><li>mocked Open Food Facts: 200, 404, 429, 503, invalid JSON, network error, rate limit</li><li>provider outage with a stale cache</li><li>duplicate barcodes and names</li><li>local corrections versus the provider record</li><li>diary history unchanged after a food is edited, refreshed or deleted</li><li>energy balance only on complete days</li><li>migrations</li><li>backup, export and delete-all of the nutrition tables</li></ul> |
+| E2E + axe (iPhone dark, iPhone light, desktop; fictional demo DB) | **42 / 42** (9 new across 3 projects). The last full local run passed 41 / 42. The failure was in the 0.7.1 weight test: its text match became ambiguous when the demo's observed rate rounded to the same value as the target (fixed with `.first()`). After the fix the affected tests passed 12 / 12, and CI runs the full suite on the PR. Flows:<ul><li>not-found barcode → enter from the label → log</li><li>demo product lookup with source attribution</li><li>edit, quick calories, water, complete day</li><li>planned food on a future day</li><li>trends, food detail with missing values</li><li>recipe with cooked weight</li><li>food calendar, report section</li><li>unauthenticated API checks</li></ul>Two contrast issues found by axe were fixed: badge text and danger buttons |
+| Production build | passed |
+| Production smoke test (isolated home, throwaway secrets, no network lookups) | **109 / 109** (40 new):<ul><li>Permissions-Policy value</li><li>the 8 nutrition pages require login and render with no data</li><li>lookup: cross-origin 403, unauthenticated 401; invalid and in-store codes are answered locally</li><li>validation: implausible values, bad check digits, bad meal ids and out-of-range water are refused</li><li>duplicate barcode returns 409</li><li>diary log and complete; a future day cannot be marked complete</li><li>targets validated</li><li>image route: 401 / 404</li></ul> |
+| Browser pass on the production build | 23 pages: no CSP violations or console errors |
+| Secret scan | gitleaks: full history 0; working tree 0 outside git-ignored build caches (`.next`, `.tools`) |
+| Dependency audit | production 0; dev unchanged (4 moderate via `drizzle-kit` → esbuild, dev server only, as in §4) |
+| Real-data coverage research | 85 + 50 + 42 public barcodes looked up live (≤ 9 requests/min). Results: [NUTRITION_RESEARCH](NUTRITION_RESEARCH.md). No personal data was involved |
+
+### Not verified
+- **Camera scanning on a real iPhone.** It needs Tailscale HTTPS, which is still blocked (PROJECT_STATUS, next action 2). Headless browsers have no camera, so the photo and typed-barcode paths were tested instead, and the camera path was checked manually only up to "no camera available".
+- **Real-data deployment.** v0.8.0 has not run on the production PC, which is not reachable from the development PC.
+- **Accuracy of Open Food Facts values against packaging.** No packaging was available.
