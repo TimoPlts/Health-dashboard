@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="ambient" aria-hidden="true" />
         {demo && (
-          <div role="status" className="sticky top-0 z-[60] bg-warn px-4 pt-[max(env(safe-area-inset-top),4px)] pb-1 text-center text-[12px] font-semibold text-black">
+          <div role="status" className="sticky top-0 z-[60] bg-[var(--banner)] px-4 pt-[max(env(safe-area-inset-top),4px)] pb-1 text-center text-[12px] font-semibold text-black">
             DEMO MODE — all values are fictional and not real measurements
           </div>
         )}

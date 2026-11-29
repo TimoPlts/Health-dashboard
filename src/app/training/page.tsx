@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { parseRange, trainingView, trendSeries } from "@/server/views";
-import { Badge, Calibrating, Glass, Label, LargeTitle, Page, Row, SectionHeader, Value, toneVar } from "@/ui/kit";
+import { Badge, Calibrating, Glass, Label, LargeTitle, Page, Row, SectionHeader, Value, toneVar, Disclosure } from "@/ui/kit";
 import { Segmented } from "@/ui/controls";
 import { TrendChart } from "@/ui/charts/TrendChart";
 import { fmtDuration, fmtTime } from "@/ui/format";
@@ -48,36 +48,9 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         </Glass>
       </div>
 
-      <Link href="/training/plan" transitionTypes={["nav-forward"]} className="glass pressable rise rise-2 mt-3 flex items-center gap-3 p-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--load)_18%,transparent)] text-load"><Icon name="calendar" size={18} strokeWidth={2.2} /></span>
-        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">Training plan</span><span className="block text-[12px] text-ink-3">Weekly split, planned vs completed, adherence and similar workouts</span></span>
-        <span className="text-ink-4"><Icon name="chevronRight" size={15} strokeWidth={2.4} /></span>
-      </Link>
-
-      <Link href="/cardio" transitionTypes={["nav-forward"]} className="glass pressable rise rise-2 mt-3 flex items-center gap-3 p-4">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--heart)_18%,transparent)] text-heart"><Icon name="heart" size={18} strokeWidth={2.2} /></span>
-        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">Cardio &amp; Zone 2</span><span className="block text-[12px] text-ink-3">Weekly zones, Active Zone Minutes, sessions and resting heart rate</span></span>
-        <span className="text-ink-4"><Icon name="chevronRight" size={15} strokeWidth={2.4} /></span>
-      </Link>
-
-      <SectionHeader href={`/metric/strain?range=${range}`}>Daily cardio load</SectionHeader>
-      <Glass className="p-4">
-        <TrendChart points={load.points} color={toneVar("load")} kind="bar" height={150} unit="TRIMP" label="Daily cardio load (Edwards TRIMP)" />
-        <p className="mt-2 text-[12px] text-ink-3">All-day heart rate in %HRmax zones, weighted 1–5 (Edwards TRIMP). Strength work is under-represented by any heart-rate method.</p>
-      </Glass>
-
-      <SectionHeader href={`/metric/zone2?range=${range}`}>Time in zones</SectionHeader>
-      <Glass className="flex flex-col gap-2.5 p-4">
-        {v.zones.map((m, i) => (
-          <div key={i} className="flex items-center gap-3">
-            <span className="w-8 text-[13px] font-bold">Z{i + 1}</span>
-            <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--fill)]">
-              <div className="h-full rounded-full" style={{ width: `${totalZone ? (m / totalZone) * 100 : 0}%`, background: `var(--z${i + 1})` }} />
-            </div>
-            <span className="num w-16 text-right text-[13px] font-semibold">{fmtDuration(m, { compact: true })}</span>
-          </div>
-        ))}
-        <p className="mt-1 text-[12px] text-ink-3">{v.zoneDays} days with heart rate · Z1 50–60 · Z2 60–70 · Z3 70–80 · Z4 80–90 · Z5 90+ % HRmax</p>
+      <Glass className="list mt-3 overflow-hidden">
+        <Row href="/training/plan" icon="calendar" tone="load" title="Training plan" subtitle="Weekly split, planned vs done, similar workouts" />
+        <Row href="/cardio" icon="heart" tone="heart" title="Cardio & Zone 2" subtitle="Weekly zones, Active Zone Minutes, sessions" />
       </Glass>
 
       <SectionHeader>History</SectionHeader>
@@ -101,6 +74,26 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
           ))}
         </Glass>
       ) : <Glass className="p-5 text-center text-[14px] text-ink-3">{v.workouts.length ? "No workouts match this filter." : "No workouts in this period."}</Glass>}
+
+      <Disclosure title="Load and heart-rate zones" summary={`${fmtDuration(totalZone, { compact: true })} in zones · ${v.zoneDays} days with heart rate`}>
+        <div className="text-[14px] font-semibold">Daily cardio load</div>
+        <TrendChart points={load.points} color={toneVar("load")} kind="bar" height={150} unit="TRIMP" label="Daily cardio load (Edwards TRIMP)" />
+        <p className="mt-2 text-[12px] text-ink-3">All-day heart rate in %HRmax zones, weighted 1–5 (Edwards TRIMP). Strength work is under-represented by any heart-rate method.</p>
+        <div className="mt-5 mb-2 text-[14px] font-semibold">Time in zones</div>
+        <div className="flex flex-col gap-2.5">
+        {v.zones.map((m, i) => (
+          <div key={i} className="flex items-center gap-3">
+            <span className="w-8 text-[13px] font-bold">Z{i + 1}</span>
+            <div className="h-3 flex-1 overflow-hidden rounded-full bg-[var(--fill)]">
+              <div className="h-full rounded-full" style={{ width: `${totalZone ? (m / totalZone) * 100 : 0}%`, background: `var(--z${i + 1})` }} />
+            </div>
+            <span className="num w-16 text-right text-[13px] font-semibold">{fmtDuration(m, { compact: true })}</span>
+          </div>
+        ))}
+        <p className="mt-1 text-[12px] text-ink-3">{v.zoneDays} days with heart rate · Z1 50–60 · Z2 60–70 · Z3 70–80 · Z4 80–90 · Z5 90+ % HRmax</p>
+        </div>
+        <div className="mt-3 flex gap-4 text-[13px] font-semibold"><Link href={`/metric/strain?range=${range}`} className="text-ink-2">Cardio load ›</Link><Link href={`/metric/zone2?range=${range}`} className="text-ink-2">Zone 2 ›</Link></div>
+      </Disclosure>
 
       {hevy.length > 0 && (
         <>

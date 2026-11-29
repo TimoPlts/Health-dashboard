@@ -66,7 +66,7 @@ export function RecipeEditor({ id, kind: initialKind, name: initialName, note: i
       </div>
       <input aria-label="Name" maxLength={80} placeholder={kind === "recipe" ? "e.g. Protein pancakes" : "e.g. Usual breakfast"} value={name} onChange={(e) => setName(e.target.value)} className={fieldCls.replace("num ", "")} />
 
-      <section aria-label="Ingredients" className="glass overflow-hidden rounded-[var(--radius-lg)]">
+      <section aria-label="Ingredients" className="surface overflow-hidden rounded-[var(--radius-lg)]">
         <div className="flex items-center justify-between px-4 pt-3 pb-1">
           <h2 className="text-[16px] font-bold">{kind === "recipe" ? "Ingredients" : "Foods"}</h2>
           <span className="num text-[12px] text-ink-3">{items.length} · {Math.round(res.ingredientGrams)} g{res.ingredientMl ? ` + ${Math.round(res.ingredientMl)} ml` : ""}</span>
@@ -103,7 +103,7 @@ export function RecipeEditor({ id, kind: initialKind, name: initialName, note: i
         </div>
       )}
 
-      <div className="glass rounded-[var(--radius-lg)] p-4" aria-label="Recipe nutrition">
+      <div className="surface rounded-[var(--radius-lg)] p-4" aria-label="Recipe nutrition">
         <div className="grid grid-cols-3 gap-3 text-center">
           <Cell k="Whole recipe" v={res.total.kcal} sub={`P ${gText(res.total.protein)} · C ${gText(res.total.carbs)} · F ${gText(res.total.fat)}`} />
           <Cell k={kind === "recipe" ? "Per serving" : "—"} v={kind === "recipe" ? res.perServing.kcal : null} sub={kind === "recipe" ? `P ${gText(res.perServing.protein)} · C ${gText(res.perServing.carbs)} · F ${gText(res.perServing.fat)}` : ""} />

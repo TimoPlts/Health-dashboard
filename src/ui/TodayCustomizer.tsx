@@ -74,7 +74,7 @@ export function TodayCustomizer({ layout, metrics }: { layout: TodayLayout; metr
           )}
           <div className="sticky bottom-0 -mx-5 mt-1 flex gap-2 bg-[var(--glass-thick)] px-5 pt-2 pb-1 backdrop-blur-xl">
             <button type="button" disabled={busy} onClick={() => save({ order, hidden, favorites: favs }, close)} className="pressable flex-1 rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
-            <button type="button" disabled={busy} onClick={() => { if (confirm("Reset Today to the default layout?")) void save(null, close); }} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold">Reset</button>
+            <button type="button" disabled={busy} onClick={() => { if (confirm("Use the recommended layout? Your card order and hidden cards are replaced.")) void save(null, close); }} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold">Recommended layout</button>
           </div>
         </div>
       )}

@@ -1,11 +1,11 @@
 # Baseline: project overview
 
-_Last updated: 2026-11-28 · **v0.9.0** (UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
+_Last updated: 2026-11-28 · **v0.9.1** (information architecture and UX overhaul; 0.9.0: UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
 
 ## What it is
 Baseline is a private, single-user health and training app for one Fitbit Air wearer.
 - It reads all data from the **Google Health API** into a local SQLite database.
-- It shows the data in a mobile-first web app (Today, Sleep, Training with a planner, Nutrition with a food diary and barcode scanner, Health with a monitor, calendar, daily timeline, weight and trends, 68 metric pages, Settings) with documented, versioned metrics: recovery, readiness, sleep score/debt/regularity, heart-rate load, zones, ACWR.
+- It shows the data in a mobile-first web app with five tabs (Today; Health with sleep, monitor, vitals, timeline and 68 metric pages; Training with a planner and cardio; Nutrition with a food diary and barcode scanner; Progress with weight, calendar, trends, reports, goals and journal) and Settings with documented, versioned metrics: recovery, readiness, sleep score/debt/regularity, heart-rate load, zones, ACWR.
 - It runs on the owner's Windows PC as a supervised production server and is reached from the iPhone over **Tailscale (tailnet-only HTTPS)**.
 - It has no AI features, no cloud hosting and no paid dependencies. Runtime data stays in `%LOCALAPPDATA%\Baseline`, outside OneDrive and Git.
 
@@ -64,7 +64,7 @@ Tests at v0.8.0: see [RELEASE_AUDIT §8](RELEASE_AUDIT.md). CI runs all of them 
 - Design is reviewed only on fictional demo data.
 
 ## Next three actions
-1. **Owner, production PC, about 5 min:** deploy v0.9.0 with a verified backup first, then run the [VALIDATION](VALIDATION.md) checklist (0.7.1 and 0.8.0 each add one migration; 0.8.0 adds one dependency) ([DEPLOYMENT → Upgrading](DEPLOYMENT.md)). Coming from 0.5.x, sign in once on the PC and the iPhone (0.6.0 session format). Then run `npm run food:coverage -- <barcodes from your kitchen>` to see how well Open Food Facts knows your products, log a day of food in Nutrition (set your own targets first), log a morning weight from Today and open Health → Weight, Monitor, Calendar and Timeline, and Training → Training plan on real data. Not done from the development PC: the production PC is not reachable from it.
+1. **Owner, production PC, about 5 min:** deploy v0.9.1 with a verified backup first, then run the [VALIDATION](VALIDATION.md) checklist (0.7.1 and 0.8.0 each add one migration; 0.8.0 adds one dependency) ([DEPLOYMENT → Upgrading](DEPLOYMENT.md)). Coming from 0.5.x, sign in once on the PC and the iPhone (0.6.0 session format). Then run `npm run food:coverage -- <barcodes from your kitchen>` to see how well Open Food Facts knows your products, log a day of food in Nutrition (set your own targets first), log a morning weight from Today and open Health → Weight, Monitor, Calendar and Timeline, and Training → Training plan on real data. Not done from the development PC: the production PC is not reachable from it.
 2. **Owner, about 5 min:** Tailscale admin console → DNS → enable **HTTPS Certificates** (consider a neutral machine name first: it appears in public certificate logs). Then `npm run configure -- tailscale` and [DEPLOYMENT → On the iPhone](DEPLOYMENT.md). Optional: `npm run service -- install` from an administrator terminal for start at boot.
 3. **From 2026-12-08:** review recovery and readiness against how you feel; compare three days with the Google Health app (`npm run verify:google -- 3 --show-values`). Next features: R7 results once enough journal days exist; R10–R12 are conditional ([ROADMAP](ROADMAP.md)).
 

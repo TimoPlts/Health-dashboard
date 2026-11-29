@@ -18,8 +18,8 @@ export default async function FoodsPage() {
       <LargeTitle back={{ href: "/nutrition", label: "Nutrition" }} eyebrow={`${foods.length} in your library`} title="Foods" />
       <div className="mb-4 grid grid-cols-3 gap-2">
         <NewFoodButton />
-        <Link href="/nutrition/recipes/new?kind=recipe" transitionTypes={["nav-forward"]} className="glass pressable flex flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold"><Icon name="food" size={20} />Recipe</Link>
-        <Link href="/nutrition/recipes/new?kind=meal" transitionTypes={["nav-forward"]} className="glass pressable flex flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold"><Icon name="copy" size={20} />Saved meal</Link>
+        <Link href="/nutrition/recipes/new?kind=recipe" transitionTypes={["nav-forward"]} className="surface pressable flex flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold"><Icon name="food" size={20} />Recipe</Link>
+        <Link href="/nutrition/recipes/new?kind=meal" transitionTypes={["nav-forward"]} className="surface pressable flex flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold"><Icon name="copy" size={20} />Saved meal</Link>
       </div>
       {foods.length ? <FoodLibrary foods={foods.map((f) => ({ id: f.id, name: f.name, brand: f.brand, kind: f.kind, basis: f.basis, kcal: f.nutrients.kcal, protein: f.nutrients.protein, favourite: f.favourite, complete: f.complete, barcodes: f.barcodes.map((b) => b.code), corrected: f.corrected.length > 0, verified: f.verified }))} />
         : <Glass className="p-4 text-[14px] text-ink-2">Your library is empty. Scan or search a product while logging, or create a food from its packaging. Saved foods are recognised instantly and work offline.</Glass>}

@@ -110,7 +110,7 @@ function DayPanel({ d }: { d: CalendarDay }) {
     { k: "Journal", v: d.journal.habits ? `${d.journal.logged} of ${d.journal.habits} logged` : "—", muted: !d.journal.logged },
   ];
   return (
-    <section aria-label={`Summary of ${longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}`} className="glass rise mt-4 overflow-hidden">
+    <section aria-label={`Summary of ${longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}`} className="surface rise mt-4 overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
         <h2 className="text-[17px] font-bold tracking-[-0.01em]">{longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}</h2>
         {d.planned && d.planned.kind !== "free" && <span className="rounded-full bg-[var(--fill-2)] px-2.5 py-1 text-[11px] font-bold text-ink-2">Plan · {planDayLabel(d.planned)}</span>}

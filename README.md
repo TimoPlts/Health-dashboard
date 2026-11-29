@@ -4,7 +4,7 @@ A private, single-user health, training and nutrition app. It shows **Fitbit Air
 
 > Current state, problems, decisions and next actions: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
-Version **0.9.0** (UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, daily timeline, training planner; [CHANGELOG](docs/CHANGELOG.md), [release audit](docs/RELEASE_AUDIT.md)).
+Version **0.9.1** (information architecture and UX overhaul; 0.9.0: UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, daily timeline, training planner; [CHANGELOG](docs/CHANGELOG.md), [release audit](docs/RELEASE_AUDIT.md)).
 
 ## Run it (Windows)
 Node 22 LTS or newer. No C++ build tools are needed (better-sqlite3 ships prebuilt binaries):
@@ -32,4 +32,4 @@ UI preview with fictional data: `npm run db:seed-demo`, then `$env:DEMO_MODE=1; 
 | `npm run configure -- tailscale` | private HTTPS for the iPhone via Tailscale Serve |
 
 ## Docs
-[Product](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [API research](docs/API_RESEARCH.md) · [Metrics](docs/METRIC_INVENTORY.md) · [Calculations](docs/CALCULATIONS.md) · [Nutrition data research](docs/NUTRITION_RESEARCH.md) · [Data model](docs/DATA_MODEL.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Security](docs/SECURITY.md) · [Deployment & iPhone](docs/DEPLOYMENT.md) · [Feature audit](docs/FEATURE_AUDIT.md) · [Testing](docs/TESTING.md) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md) · [Overview & status](docs/PROJECT_STATUS.md) · [ADRs](docs/adr/)
+[Product](docs/PRODUCT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [API research](docs/API_RESEARCH.md) · [Metrics](docs/METRIC_INVENTORY.md) · [Calculations](docs/CALCULATIONS.md) · [Nutrition data research](docs/NUTRITION_RESEARCH.md) · [Data model](docs/DATA_MODEL.md) · [Design system](docs/DESIGN_SYSTEM.md) · [UX architecture](docs/UX_ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Deployment & iPhone](docs/DEPLOYMENT.md) · [Feature audit](docs/FEATURE_AUDIT.md) · [Testing](docs/TESTING.md) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/ROADMAP.md) · [Overview & status](docs/PROJECT_STATUS.md) · [ADRs](docs/adr/)

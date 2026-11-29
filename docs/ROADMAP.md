@@ -23,6 +23,7 @@ Major features are frozen; the goal is a polished, free, private app that runs o
 |---|---|---|
 | A · v0.8.1 Stability & validation | every read model on stress databases, duplicate-source fix, data-quality report, real-data checklist ([VALIDATION](VALIDATION.md)) | ✅ tested on fictional data · **real-data run pending** (production PC not reachable) |
 | B · v0.9.0 UI & UX polish | consistency audit of every page at three iPhone sizes and both themes; morning-first Today; small-phone fixes; error / not-found states; 44 pt targets | ✅ tested (screenshots on demo data); **your review on the iPhone pending** |
+| B2 · v0.9.1 Information architecture & UX | five tabs (Progress hub, Sleep under Health), calmer Today, progressive disclosure, selective glass ([UX_ARCHITECTURE](UX_ARCHITECTURE.md)) | ✅ tested on demo data · **your review on the iPhone pending** |
 | C · Native architecture | migration inventory, shared-core guard, target architecture ([NATIVE_MIGRATION](NATIVE_MIGRATION.md)) | ✅ documented; code changes start in E |
 | D · Free iPhone feasibility v2 | new POC build (SQLCipher, Data Protection, OFF, native scanner, offline, sync timing) on branch `ios-feasibility-2` | ✅ **IPA built for free** (Actions run #3, Xcode 26.3); **device gates G1–G10 not run: they need your iPhone** |
 | E · Standalone app (`ios-native`) | async data port, screens, device adapter, native OAuth, scanner, offline logging, BG refresh, export / delete | after the gates pass |

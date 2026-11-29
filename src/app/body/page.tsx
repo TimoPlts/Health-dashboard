@@ -18,7 +18,7 @@ export default async function BodyPage() {
 
   return (
     <Page accent="body">
-      <LargeTitle back={{ href: "/health", label: "Health" }} title="Body & energy" trailing={<MethodSheet />} />
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} title="Body & energy" trailing={<MethodSheet />} />
 
       <Link href="/weight" transitionTypes={["nav-forward"]} className="glass glass-thick pressable rise flex items-center gap-4 p-5">
         <span className="grid size-11 shrink-0 place-items-center rounded-[13px] text-[var(--body)]" style={{ background: "color-mix(in oklab, var(--body) 16%, transparent)" }}><Icon name="body" size={22} strokeWidth={2.1} /></span>

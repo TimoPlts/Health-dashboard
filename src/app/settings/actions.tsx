@@ -156,7 +156,7 @@ export function DataControls({ lastBackupAt, backupCount, backupKeep, rawRetenti
       </div>
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <span><span className="block text-[15px] font-semibold">Daily summary</span><span className="text-[12px] text-ink-3">Every metric per day, as one CSV</span></span>
-        {disabled ? <span className={`${btn} shrink-0 bg-[var(--track)] text-ink opacity-50`}>Download</span>
+        {disabled ? <span aria-disabled="true" className={`${btn} shrink-0 bg-[var(--track)] text-ink-3`}>Download</span>
           : <a href="/api/data/daily-summary" download className={`${btn} shrink-0 bg-[var(--track)] text-ink`}>Download</a>}
       </div>
       <div className="px-4 py-3">

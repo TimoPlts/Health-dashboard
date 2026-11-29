@@ -18,7 +18,7 @@
   --ink: #0c0d11;
   --ink-2: rgba(12, 13, 17, 0.68);
   --ink-3: rgba(12, 13, 17, 0.64);
-  --ink-4: rgba(12, 13, 17, 0.3);
+  --ink-4: rgba(12, 13, 17, 0.58); /* ≥ 4.5:1 on surfaces (0.9.1: solid cards made the old 0.3 measurable at 2:1) */
   --hairline: rgba(12, 13, 17, 0.08);
   --fill: rgba(12, 13, 17, 0.05);
   --fill-2: rgba(12, 13, 17, 0.09);
@@ -32,6 +32,8 @@
   --glass-shadow: 0 1px 2px rgba(18, 22, 40, 0.04), 0 10px 30px -12px rgba(18, 22, 40, 0.16);
   --specular: rgba(255, 255, 255, 0.7);
   --scrim: rgba(10, 12, 20, 0.28);
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-line: rgba(12, 13, 17, 0.06);
 
   --recovery: #0f9d6c;
   --sleep: #5b5ff0;
@@ -45,8 +47,9 @@
   --protein: #d6336c;
   --carbs: #c98a00;
   --fat: #1c7ed6;
-  --warn: #b86e00;
-  --danger: #d1352b;
+  --warn: #9a5b00; /* text-safe on light surfaces (≥ 4.5:1) */
+  --banner: #d18a1f; /* demo banner behind black text */
+  --danger: #b8291f; /* ≥ 4.5:1 as text on fills */
   --ok: #0f9d6c;
 
   /* Sleep stages: ordinal ramp (REM → light → deep) + warm awake. Validated (dataviz validator, both modes). */
@@ -79,7 +82,7 @@
     --ink: #f4f5f7;
     --ink-2: rgba(244, 245, 247, 0.7);
     --ink-3: rgba(244, 245, 247, 0.6);
-    --ink-4: rgba(244, 245, 247, 0.28);
+    --ink-4: rgba(244, 245, 247, 0.52);
     --hairline: rgba(255, 255, 255, 0.08);
     --fill: rgba(255, 255, 255, 0.05);
     --fill-2: rgba(255, 255, 255, 0.1);
@@ -93,6 +96,8 @@
     --glass-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
     --specular: rgba(255, 255, 255, 0.07);
     --scrim: rgba(0, 0, 0, 0.5);
+    --surface: rgba(255, 255, 255, 0.045);
+    --surface-line: rgba(255, 255, 255, 0.07);
 
     --recovery: #34d399;
     --sleep: #8b8dff;
@@ -106,6 +111,7 @@
     --carbs: #c98f00;
     --fat: #3d95e6;
     --warn: #ffb02e;
+    --banner: #ffb02e;
     --danger: #ff6a5c;
     --ok: #34d399;
 
@@ -124,6 +130,8 @@
 
 :root[data-theme="dark"] {
   --bg: #060708;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-line: rgba(255, 255, 255, 0.07);
   --food: #8cc63f;
   --protein: #e8598a;
   --carbs: #c98f00;
@@ -230,6 +238,17 @@ body {
 }
 .glass-thick { background: var(--glass-thick); }
 .glass-pill { border-radius: 999px; }
+
+/* Secondary surface (v0.9.1): solid, hairline, soft shadow; no blur, rim or highlight. Glass is for the primary card,
+   the tab bar, pills and sheets only. */
+.surface {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--surface-line), 0 1px 2px rgba(18, 22, 40, 0.04);
+}
+details.disclosure > summary { border-radius: var(--radius-lg); }
+details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
 /* Grouped list (iOS settings style) */
 .list > * + * { border-top: 1px solid var(--hairline); }

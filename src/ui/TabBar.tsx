@@ -5,12 +5,15 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
 
+// Five tabs, one purpose each (docs/UX_ARCHITECTURE.md). Existing routes keep their URLs; only the highlight moves.
+const PROGRESS = ["/progress", "/weight", "/calendar", "/trends", "/reports", "/goals", "/journal", "/body"];
+const HEALTH = ["/health", "/sleep", "/metric", "/monitor", "/timeline"];
 const TABS: { href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
   { href: "/", label: "Today", icon: "today", match: (p) => p === "/" },
-  { href: "/sleep", label: "Sleep", icon: "sleep", match: (p) => p.startsWith("/sleep") },
-  { href: "/training", label: "Training", icon: "bolt", match: (p) => p.startsWith("/training") },
+  { href: "/health", label: "Health", icon: "heart", match: (p) => HEALTH.some((x) => p.startsWith(x)) },
+  { href: "/training", label: "Training", icon: "bolt", match: (p) => p.startsWith("/training") || p.startsWith("/cardio") },
   { href: "/nutrition", label: "Nutrition", icon: "food", match: (p) => p.startsWith("/nutrition") },
-  { href: "/health", label: "Health", icon: "grid", match: (p) => ["/health", "/metric", "/monitor", "/calendar", "/timeline", "/trends", "/reports", "/weight", "/body", "/cardio"].some((x) => p.startsWith(x)) },
+  { href: "/progress", label: "Progress", icon: "trends", match: (p) => PROGRESS.some((x) => p.startsWith(x)) },
 ];
 
 /** Floating Liquid-Glass capsule; the active lens glides between tabs (instant with reduced motion). */

@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { post } from "./shared";
 import type { Meal } from "@/lib/nutrition/settings";
 import type { NutritionDayView } from "@/server/analytics/nutrition";
 import { Sheet } from "../controls";
@@ -13,7 +16,7 @@ import { FoodLogger, type PickerData } from "./FoodLogger";
 type Card = { eaten: NutritionDayView["eaten"]; targets: NutritionDayView["targets"]; remainingKcal: number | null; complete: boolean; entries: number; picker: PickerData; meal: string };
 
 /** Today: what you have eaten against your targets, with Add food (meal chosen from the time of day) and Scan. */
-export function NutritionTodayCard({ n, date, today, meals }: { n: Card; date: string; today: string; meals: Meal[] }) {
+export function NutritionTodayCard({ n, date, today, meals, water }: { n: Card; date: string; today: string; meals: Meal[]; water?: NutritionDayView["water"] | null }) {
   const href = date === today ? "/nutrition" : `/nutrition?date=${date}`;
   return (
     <section aria-label="Nutrition">
@@ -30,8 +33,24 @@ export function NutritionTodayCard({ n, date, today, meals }: { n: Card; date: s
           </Sheet>
           <Link href={href} transitionTypes={["nav-forward"]} className="pressable inline-flex h-11 items-center rounded-full bg-[var(--fill-2)] px-4 text-[14px] font-semibold">Diary</Link>
         </div>
+        {water && <WaterRow date={date} today={today} water={water} />}
       </Glass>
     </section>
+  );
+}
+
+/** Water as one row of the Nutrition card (when the separate Water card is off): total, target and one quick add. */
+function WaterRow({ date, today, water }: { date: string; today: string; water: NutritionDayView["water"] }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const ml = water.quick[0] ?? 250;
+  const add = () => start(async () => { await post("/api/food/water", { action: "add", date, ml }); router.refresh(); });
+  return (
+    <div className="flex items-center gap-3 border-t border-hairline pt-3">
+      <Icon name="drop" size={18} className="text-[var(--vitals)]" />
+      <span className="min-w-0 flex-1 text-[14px]"><span className="num font-semibold">{(water.ml / 1000).toFixed(2)} L</span><span className="text-ink-3">{water.targetMl ? ` of ${(water.targetMl / 1000).toFixed(1)} L` : " water"}</span></span>
+      {date <= today && <button type="button" disabled={pending} onClick={add} aria-label={`Add ${ml} ml of water`} className="pressable h-9 rounded-full bg-[var(--fill-2)] px-3 text-[13px] font-semibold">+{ml} ml</button>}
+    </div>
   );
 }
 

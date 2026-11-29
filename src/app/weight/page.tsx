@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ctx } from "@/server/views";
 import { isWeightRange, weightView, type WeightView } from "@/server/analytics/weight";
 import { PHASE_LABEL } from "@/lib/metrics/weight-tracker";
-import { Badge, Glass, LargeTitle, Page, SectionHeader, Value, cx } from "@/ui/kit";
+import { Badge, Disclosure, Glass, LargeTitle, Page, SectionHeader, Value, cx } from "@/ui/kit";
 import { Segmented, Sheet } from "@/ui/controls";
 import { WeightChart } from "@/ui/charts/WeightChart";
 import { WeightQuickLog } from "@/ui/WeightQuickLog";
@@ -30,7 +30,7 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
 
   return (
     <Page accent="body">
-      <LargeTitle back={{ href: "/health", label: "Health" }} eyebrow="Body" title="Weight" trailing={<MethodSheet />} />
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} eyebrow="Body" title="Weight" trailing={<MethodSheet />} />
 
       <Glass thick className="rise p-5">
         <div className="flex items-start justify-between gap-3">
@@ -63,7 +63,8 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
           phases={v.phases.map((p) => ({ date: p.phase.startDate, label: p.phase.name }))} height={230} />
       </Glass>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <Disclosure title="More statistics" summary={`Lowest, highest, consistency · ${v.consistency.logged}/${v.consistency.days} days`}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
         <Stat k="Lowest" v={v.extremes ? `${kg(v.extremes.min.kg)} kg` : "—"} s={v.extremes ? d(v.extremes.min.date) : "in this period"} />
         <Stat k="Highest" v={v.extremes ? `${kg(v.extremes.max.kg)} kg` : "—"} s={v.extremes ? d(v.extremes.max.date) : "in this period"} />
         <Stat k="30-day trend change" v={v.month ? `${signed(v.month.kg)} kg` : "—"} s={v.month ? `${v.month.entries} weigh-ins` : "needs 4 weigh-ins over 30 days"} />
@@ -71,6 +72,7 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
         <Stat k="Starting weight" v={v.start ? `${kg(v.start.kg)} kg` : "—"} s={v.start ? d(v.start.date, true) : "first weigh-in"} />
         <Stat k="Total change" v={v.totalChange !== null ? `${signed(v.totalChange)} kg` : "—"} s="trend now vs first weigh-in" />
       </div>
+      </Disclosure>
 
       <SectionHeader action={<PhaseEditor phase={null} defaults={{ startDate: c.today, startKg: v.trendNow, today: c.today }}
         triggerClassName="inline-flex items-center gap-1 rounded-full bg-[var(--fill-2)] px-3 py-1.5 text-[13px] font-semibold" trigger={<>+ New phase</>} />}>Phase</SectionHeader>
@@ -91,8 +93,8 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
 
       {v.phases.filter((p) => !p.current).length > 0 && (
         <>
-          <SectionHeader>Past phases</SectionHeader>
-          <Glass className="list overflow-hidden">
+          <Disclosure title={`Past phases (${v.phases.filter((p) => !p.current).length})`} summary="Kept for history; tap one to edit">
+          <div className="list -mx-4">
             {v.phases.filter((p) => !p.current).map(({ phase, progress }) => (
               <PhaseEditor key={phase.id} phase={phase} defaults={{ startDate: phase.startDate, startKg: phase.startKg, today: c.today }} triggerClassName="hoverable block w-full text-left" trigger={
                 <div className="flex min-h-[58px] items-center gap-3 px-4 py-2.5">
@@ -105,10 +107,11 @@ export default async function WeightPage({ searchParams }: { searchParams: Promi
                 </div>
               } />
             ))}
-          </Glass>
+          </div>
+          </Disclosure>
         </>
       )}
-      <p className="mt-4 px-1 text-[12px] leading-snug text-ink-3">Daily weight moves with water, food and salt; a change of a few hundred grams from one day to the next is not fat gained or lost. Watch the trend and the weekly averages.</p>
+      <p className="mt-4 px-1 text-[12px] leading-snug text-ink-3">Day-to-day changes are mostly water, not fat. The trend shows the direction.</p>
     </Page>
   );
 }
@@ -117,7 +120,7 @@ function Mini({ k, v, sub }: { k: string; v: string; sub: string }) {
   return <div className="min-w-0"><div className="truncate text-[12px] font-semibold text-ink-3">{k}</div><div className={cx("num text-[19px] font-semibold", v === "—" && "text-ink-4")}>{v}{v !== "—" && <span className="ml-0.5 text-[11px] text-ink-3">kg</span>}</div><div className="truncate text-[11px] text-ink-3">{sub}</div></div>;
 }
 function Stat({ k, v, s }: { k: string; v: string; s: string }) {
-  return <Glass className="p-3"><div className="text-[12px] font-semibold text-ink-3">{k}</div><div className={cx("num mt-1 text-[17px] font-semibold", v === "—" && "text-ink-4")}>{v}</div><div className="mt-0.5 truncate text-[11px] text-ink-3">{s}</div></Glass>;
+  return <div><div className="text-[12px] font-semibold text-ink-3">{k}</div><div className={cx("num mt-1 text-[17px] font-semibold", v === "—" && "text-ink-4")}>{v}</div><div className="mt-0.5 truncate text-[11px] text-ink-3">{s}</div></div>;
 }
 
 function GoalBar({ g }: { g: NonNullable<WeightView["goal"]> }) {
@@ -182,6 +185,7 @@ function MethodSheet() {
         <p><strong className="text-ink">Trend</strong> is an estimate: it moves 10 % of the way toward each new weigh-in per day (Hacker&apos;s Diet smoothing), adjusted for gaps, and is held between weigh-ins. On the chart it is drawn only across gaps of up to 7 days.</p>
         <p><strong className="text-ink">Weekly change</strong> compares the average of the last 7 days with the 7 days before, each with at least 3 weigh-ins. The 30-day change uses the trend.</p>
         <p><strong className="text-ink">Phases</strong>: the observed rate is a straight-line fit through the phase&apos;s weigh-ins (at least 5 over 14 days). Goals, target rates and projections are yours; Baseline never prescribes a rate or a calorie deficit.</p>
+        <p><strong className="text-ink">Daily swings</strong>: weight moves with water, food and salt; a change of a few hundred grams from one day to the next is not fat gained or lost. Watch the trend and the weekly averages.</p>
         <p className="text-[12px] text-ink-3">docs/CALCULATIONS.md § WEIGHT</p>
       </div>
     </Sheet>

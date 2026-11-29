@@ -17,7 +17,7 @@ Single-user, local-first web app (installable PWA) with a server that owns crede
 ## Layers (and where they live)
 | Concern | Location | Notes |
 |---|---|---|
-| UI | `src/app/**/page.tsx`, `src/ui/*` | Server Components render read models; client components only for interaction (tab bar, charts, forms). |
+| UI | `src/app/**/page.tsx`, `src/ui/*` (navigation and hierarchy: [UX_ARCHITECTURE](UX_ARCHITECTURE.md)) | Server Components render read models; client components only for interaction (tab bar, charts, forms). |
 | Auth (app) | `src/proxy.ts`, `src/server/session.ts`, `guard.ts`, `/api/auth/login` | scrypt password hash in env; HMAC-signed cookie; same-origin check on mutations. |
 | Provider auth | `src/server/providers/google/oauth.ts`, `connections.ts` | OAuth code + PKCE; tokens AES-256-GCM encrypted in DB; auto refresh; `invalid_grant` → `reauth_required`. |
 | Provider clients | `src/server/providers/{google,hevy}/client.ts` | thin, typed, throttled, retrying (`http.ts`). |

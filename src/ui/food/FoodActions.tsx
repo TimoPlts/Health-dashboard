@@ -52,7 +52,7 @@ export function FoodDetailActions({ id, kind, initial, favourite, provider, corr
 
 export function NewFoodButton() {
   return (
-    <Sheet title="New food" triggerClassName="glass flex w-full flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold" trigger={<><Icon name="plus" size={20} strokeWidth={2.2} />Food</>}>
+    <Sheet title="New food" triggerClassName="surface flex w-full flex-col items-center gap-1 rounded-[var(--radius-md)] p-3 text-[13px] font-semibold" trigger={<><Icon name="plus" size={20} strokeWidth={2.2} />Food</>}>
       {(close) => <NewFoodSheet close={close} />}
     </Sheet>
   );

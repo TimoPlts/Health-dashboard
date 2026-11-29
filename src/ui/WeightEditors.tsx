@@ -90,7 +90,7 @@ export function EntryActions({ e, dateLabel }: { e: HistoryEntry; dateLabel: str
           <span className="num w-12 shrink-0 text-[13px] font-semibold text-ink-3">{e.time}</span>
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
-              <span className={cx("rounded-full px-1.5 py-px text-[10.5px] font-bold", e.manual ? "bg-[color-mix(in_oklab,var(--body)_16%,transparent)] text-[var(--body)]" : "bg-[var(--fill-2)] text-ink-2")}>{e.manual ? "Manual" : "Google"}</span>
+              <span className={cx("rounded-full px-1.5 py-px text-[10.5px] font-bold", e.manual ? "bg-[color-mix(in_oklab,var(--body)_16%,transparent)] text-[color-mix(in_oklab,var(--body)_62%,var(--ink))]" : "bg-[var(--fill-2)] text-ink-2")}>{e.manual ? "Manual" : "Google"}</span>
               {!e.manual && <span className="truncate font-medium text-ink-3">{e.source}</span>}
               {e.day && <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-bold text-ink-2"><Icon name="check" size={12} strokeWidth={2.8} />Day&apos;s weight</span>}
             </span>

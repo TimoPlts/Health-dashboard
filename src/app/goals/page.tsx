@@ -15,7 +15,7 @@ export default async function GoalsPage() {
   const goals = getSettings(c.db).goals;
   return (
     <Page accent="activity">
-      <LargeTitle back={{ href: "/", label: "Today" }} title="Goals" trailing={<GoalsEditor goals={goals} triggerText={v.set.length ? "Edit" : "Set goals"} />} />
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} title="Goals" trailing={<GoalsEditor goals={goals} triggerText={v.set.length ? "Edit" : "Set goals"} />} />
       {v.set.length === 0 ? (
         <Glass className="p-5 text-center">
           <p className="text-[16px] font-semibold">No goals yet</p>

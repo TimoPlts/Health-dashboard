@@ -37,7 +37,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
 
   return (
     <Page accent="recovery">
-      <LargeTitle back={{ href: "/trends", label: "Trends" }} eyebrow={kind === "week" ? "Weekly report" : "Monthly report"} title={title} />
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} eyebrow={kind === "week" ? "Weekly report" : "Monthly report"} title={title} />
       <Segmented param="kind" value={kind} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }]} />
       <div className="mt-3 mb-4 flex items-center justify-between px-1">
         <Link href={prevHref} scroll={false} className="glass glass-pill pressable inline-flex items-center gap-1 px-3 py-2 text-[13px] font-semibold text-ink-2"><Icon name="chevronLeft" size={15} strokeWidth={2.4} />Previous</Link>

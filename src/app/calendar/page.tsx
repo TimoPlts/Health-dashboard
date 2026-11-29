@@ -30,7 +30,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <Page accent="sleep">
-      <LargeTitle back={{ href: "/health", label: "Health" }} eyebrow="Health calendar" title={monthFmt.format(Date.parse(`${month}-01T12:00:00Z`))}
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} eyebrow="Health calendar" title={monthFmt.format(Date.parse(`${month}-01T12:00:00Z`))}
         trailing={
           <div className="glass glass-pill flex items-center gap-0.5 p-1">
             <Link aria-label="Previous month" href={href(shiftMonth(month, -1))} transitionTypes={["nav-back"]} scroll={false} className={navBtn}><Icon name="chevronLeft" size={18} strokeWidth={2.4} /></Link>

@@ -1,4 +1,4 @@
-# Release audit: Baseline v0.6.0 (with release checks up to v0.9.0)
+# Release audit: Baseline v0.6.0 (with release checks up to v0.9.1)
 
 _2026-11-27 · first release on `main` · audited branch `phase-0-foundation` (base `866acfc`) · all findings redacted: no secret or personal value appears in this document, the logs or the conversation it was produced in._
 
@@ -194,3 +194,23 @@ v0.9.0 is a UI and UX polish release: layout, states, focus and touch targets.
 | Secret scan · dependency audit | gitleaks 0 · production 0 |
 
 **Not verified:** your own review on the iPhone. Screenshots come from Chromium with iPhone device profiles, not Safari on a device.
+
+## 11. v0.9.1 release checks (2026-11-29)
+
+v0.9.1 reworks information architecture and UX: navigation, page structure, surfaces and colour tokens.
+- **Unchanged:** routes, APIs, calculations, migrations, settings format and security controls.
+- **New:** one new page, `/progress` (a hub of links plus a weight summary).
+- **Kept:** saved Today layouts.
+
+| Check | Result |
+|---|---|
+| TypeScript, unit + integration | clean · **358 / 358** |
+| E2E + axe (3 projects) | **42 / 42**. Solid surfaces exposed contrast that glass had hidden, so these colours were darkened: `--ink-4` (2.0 → ≥ 4.5:1), `--warn`, `--danger`, the demo banner, the Manual badge and a demo-only disabled button. Navigation and disclosure steps were updated in the tests |
+| Visual review | before/after screenshots on fictional data at 375, 393 and 430 pt, desktop, light and dark, populated and **empty** database |
+| Bug found in review | the Health hub said "All 12 within your normal" on an empty database. It now counts only measurements that have a range ("Normal ranges still calibrating"), with a smoke check |
+| Production build | passed |
+| Production smoke test | **116 / 116**, including /progress, /health and /sleep on an empty database |
+| Browser pass on the production build | 24 pages: no CSP violations or console errors (the check now waits for the login navigation to finish) |
+| Secret scan · dependency audit | gitleaks 0 · production 0 |
+
+**Not verified:** review on a physical iPhone in Safari.

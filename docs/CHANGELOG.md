@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.9.1 — 2026-11-29 (Information architecture and UX overhaul)
+Calmer and more logical: show what matters first, keep everything one tap away. No features were added or removed, and no calculation, data format or security control changed. Audit, sitemap and before/after page lengths: [UX_ARCHITECTURE](UX_ARCHITECTURE.md).
+
+### Navigation
+- **Five tabs with one purpose each:** Today · Health · Training · Nutrition · **Progress**.
+  - Sleep moved into Health.
+  - The new Progress hub gathers weight, calendar, trends, reports, weigh-in history, goals, journal and body & energy.
+  - Settings stays behind the gear on Today.
+- **All routes keep their URLs.** Back links lead to the right hub.
+
+### Today
+- **It answers "how am I doing" and "what do I do today":**
+  - overview (sleep time under its ring, readiness in one line with signals one tap away);
+  - **one-row morning weight** (one line once logged);
+  - nutrition with a water row;
+  - **today's training** (planned session + recorded workouts);
+  - journal.
+- Last night, goals, activity, vitals, favourites and a separate water card are optional, and off in the new default.
+- **Your saved layout is kept.** **Customise Today → Recommended layout** applies the new one.
+
+### Progressive disclosure
+- **Health:** a summary, 6 key vitals against your normal, and all 68 measurements behind one disclosure. Page length 6.2 → 1.3 screens.
+- **Sleep:** the overview and tonight's bedtime first. Stages, overnight charts, score breakdown, comparison, history, bed times and vitals during sleep are titled disclosures with a one-line summary. 5.1 → 1.8 screens.
+- **Training:** history comes first; plan and cardio as a grouped list; load and zones collapsed.
+- **Weight:** secondary statistics and past phases collapsed; the explanation moved into Method.
+- **Trends:** one disclosure per group. 5.2 → 1.7 screens.
+- **Nutrition diary:** Trends and Foods in the header; micronutrients collapsed; the "More" list removed.
+
+### Design system
+- **Glass is used selectively:** one primary card per page, the tab bar, pills and sheets.
+- **Calmer secondary cards:** everything else is a solid `surface`.
+- **New pieces:** a `Disclosure` component and documented rules for hierarchy, type, spacing, radii, colour, buttons and states ([DESIGN_SYSTEM](DESIGN_SYSTEM.md)).
+
 ## 0.9.0 — 2026-11-28 (UI and UX polish)
 A visual and usability pass over every page, from screenshots at three iPhone sizes (SE 375 pt, 15 Pro 393 pt, 15 Pro Max 430 pt) in both themes. Nothing was removed, and no working page was redesigned.
 

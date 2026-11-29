@@ -6,14 +6,14 @@ export const TODAY_CARDS = [
   { id: "hero", label: "Recovery, sleep & load", hint: "Score rings and readiness" },
   { id: "weight", label: "Weight", hint: "Quick morning weigh-in" },
   { id: "nutrition", label: "Nutrition", hint: "Calories and macros eaten, add food" },
-  { id: "water", label: "Water", hint: "Shown when you set a target or log water" },
+  { id: "water", label: "Water (separate card)", hint: "Otherwise water is a row in the Nutrition card" },
   { id: "goals", label: "Goals", hint: "Today's and this week's progress" },
   { id: "lastNight", label: "Last night", hint: "Time asleep and stages" },
   { id: "favorites", label: "Favourite metrics", hint: "The measurements you pick" },
   { id: "vitals", label: "Vitals", hint: "Resting HR, HRV, breathing, SpO₂, temperature" },
   { id: "activity", label: "Activity", hint: "Steps, energy, zone minutes" },
   { id: "journal", label: "Journal", hint: "Quick daily habit entry" },
-  { id: "workouts", label: "Workouts", hint: "Today's sessions" },
+  { id: "workouts", label: "Today's training", hint: "Planned session and recorded workouts" },
 ] as const;
 export type TodayCardId = (typeof TODAY_CARDS)[number]["id"];
 export const isTodayCard = (v: unknown): v is TodayCardId => typeof v === "string" && TODAY_CARDS.some((c) => c.id === v);
@@ -21,9 +21,13 @@ export const isTodayCard = (v: unknown): v is TodayCardId => typeof v === "strin
 export interface TodayLayout { order: TodayCardId[]; hidden: TodayCardId[]; favorites: string[] }
 export const DEFAULT_FAVORITES = ["steps", "sleep_asleep", "hrv", "resting_hr"];
 export const MAX_FAVORITES = 8;
-/** Default: the morning routine first (recovery, last night, weight, food, water); favourites hidden because they repeat vitals. */
-export const DEFAULT_ORDER: TodayCardId[] = ["hero", "lastNight", "weight", "nutrition", "water", "goals", "workouts", "activity", "vitals", "journal", "favorites"];
-export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["favorites"], favorites: DEFAULT_FAVORITES };
+/**
+ * Recommended layout (v0.9.1, docs/UX_ARCHITECTURE.md): answers "how am I doing" and "what do I do today" — overview,
+ * morning weight, food (with water), today's training, journal check-in. Detail cards are available but off by default,
+ * because Health and Progress show them. A saved layout is always kept.
+ */
+export const DEFAULT_ORDER: TodayCardId[] = ["hero", "weight", "nutrition", "workouts", "journal", "lastNight", "water", "goals", "activity", "vitals", "favorites"];
+export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["lastNight", "water", "goals", "activity", "vitals", "favorites"], favorites: DEFAULT_FAVORITES };
 
 /**
  * Resolve a saved layout: unknown ids are dropped, duplicates removed, and cards added in later versions are

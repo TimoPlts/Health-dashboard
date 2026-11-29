@@ -27,8 +27,31 @@ export function Page({ children, accent }: { children: ReactNode; accent?: Tone 
   );
 }
 
+/**
+ * Card container. `thick` = the page's primary surface (Liquid Glass: blur, rim, highlight). Without it the card is a
+ * calm solid surface (no blur, no highlight), so the one glass card per page leads the eye (UX_ARCHITECTURE §3).
+ */
 export function Glass({ children, className, thick, as: As = "section", style, tabIndex, "aria-label": ariaLabel }: { children: ReactNode; className?: string; thick?: boolean; as?: "section" | "div" | "article" | "li"; style?: CSSProperties; tabIndex?: number; "aria-label"?: string }) {
-  return <As className={cx("glass", thick && "glass-thick", className)} style={style} tabIndex={tabIndex} aria-label={ariaLabel}>{children}</As>;
+  return <As className={cx(thick ? "glass glass-thick" : "surface", className)} style={style} tabIndex={tabIndex} aria-label={ariaLabel}>{children}</As>;
+}
+
+/**
+ * Progressive disclosure: a titled section that is closed by default and keeps its content one tap away.
+ * Native <details>, so it works without JavaScript, with the keyboard and with VoiceOver.
+ */
+export function Disclosure({ title, summary, children, open, className }: { title: ReactNode; summary?: ReactNode; children: ReactNode; open?: boolean; className?: string }) {
+  return (
+    <details className={cx("disclosure group surface mt-3", className)} open={open}>
+      <summary className="pressable flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-semibold">{title}</span>
+          {summary && <span className="block truncate text-[12.5px] text-ink-3">{summary}</span>}
+        </span>
+        <Icon name="chevronRight" size={16} strokeWidth={2.4} className="shrink-0 text-ink-3 transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
+  );
 }
 
 /** iOS large title with optional eyebrow and trailing controls. */

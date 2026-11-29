@@ -90,3 +90,24 @@ Generic dashboard grids, neon/glow everywhere, random purple gradients, emoji ic
   - Empty states say what to do next.
 - **Partial totals:** "≥ value", plus a screen-reader explanation. Never a cryptic symbol.
 - **Today:** the default order follows the morning routine, and no card repeats another by default.
+
+## Hierarchy and surfaces (0.9.1, see UX_ARCHITECTURE.md)
+
+| Element | Rule |
+|---|---|
+| **Primary card** | `<Glass thick>`: Liquid Glass (blur, rim, highlight). At most one per page, holding the page's main answer (Today overview, Sleep score, Health summary, Progress weight) |
+| **Secondary card** | `<Glass>` renders `.surface`: solid, 1 px hairline ring, soft shadow, no blur or highlight |
+| **Glass elsewhere** | only the tab bar, header icon pills, date and sync pills, and sheets |
+| **Grouped list** | `<Glass className="list">` with `<Row>` items for navigation and short facts (Health, Progress, Training links, Today's training); preferred over separate cards |
+| **Disclosure** | `<Disclosure title summary>`: a native `<details>`, closed by default, with a one-line summary that carries the key number. Used for secondary statistics, history and methodology-heavy content |
+| **Page title** | Large title 34 pt bold; the optional eyebrow (date, phase) 13 pt caps; back link to the tab hub |
+| **Section heading** | 20 pt bold, with a chevron only when it links. No more than four sections visible before a disclosure |
+| **Numbers** | tabular figures. Hero values 44–56 pt, card values 20–28 pt, list values 15–17 pt with the unit at 11 pt in ink-3 |
+| **Body text** | 15 pt; secondary text 12–13 pt ink-3; no paragraph longer than two lines on the overview screens. Explanations go behind ⓘ / Method |
+| **Spacing** | 16 pt page gutter, 12 pt between cards in a group, 32 pt above section headings, 16 pt card padding (20 pt for primary) |
+| **Radii** | 30 pt primary and sheets, 24 pt cards and lists, 18 pt inner tiles, pills fully rounded |
+| **Colour** | domain accents identify data (rings, chart marks, row accents, macro dots) and status (ok / warn / danger with a label). Text stays in ink. Never two accent fills side by side for decoration |
+| **Icons** | the in-house 24 pt line set at a 1.75–2.2 stroke; tinted icon tiles only in list rows |
+| **Buttons** | primary = ink fill (one per card); secondary = fill-2; destructive = darkened danger text; at least 44 pt targets (`.hit` for small icons) |
+| **Sheets** | for editing and methodology; title, close button, focus returns to the trigger |
+| **States** | loading skeleton, empty (what to do next), error (no details), not found; calibration shown as "n/14" with a meter, never as 0 |

@@ -45,22 +45,27 @@ test("today, sleep, health, metric detail and trends render with demo data", asy
   await expect(page.getByRole("status").filter({ hasText: "DEMO MODE" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Recovery/ })).toBeVisible();
-  await expect(page.getByText("Last night")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Today.s training/ })).toBeVisible();
   await page.waitForTimeout(500);
   await shot(page, "today"); await axe(page); await noOverflow(page);
 
-  await page.getByRole("link", { name: "Sleep", exact: true }).click();
+  // v0.9.1: Sleep lives under Health.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Health" }).click();
+  await page.getByRole("link", { name: /^Sleep/ }).first().click();
   await expect(page.getByRole("heading", { name: "Sleep" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Sleep stages over the night" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Sleep score/ })).toBeVisible();
   await shot(page, "sleep"); await axe(page); await noOverflow(page);
-
+  // Details are one tap away (progressive disclosure).
+  await page.getByText("Sleep stages", { exact: true }).click();
+  await expect(page.getByRole("img", { name: "Sleep stages over the night" })).toBeVisible();
+  await page.getByText("Score breakdown", { exact: true }).click();
   await page.getByRole("button", { name: "Method", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "How the sleep score works" })).toBeVisible();
   await shot(page, "sheet");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Health", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Health" }).click();
   await expect(page.getByRole("heading", { name: "Health" })).toBeVisible();
   await shot(page, "health"); await axe(page); await noOverflow(page);
 
@@ -101,6 +106,7 @@ test("sleep detail, cardio and workout labels", async ({ page }) => {
   await login(page);
   await page.goto("/sleep");
   await expect(page.getByText("Tonight", { exact: true })).toBeVisible();
+  await page.getByText("Overnight heart rate, HRV and oxygen").click(); // details are one tap away
   await expect(page.getByRole("img", { name: "Heart rate during the night" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Blood oxygen during the night" })).toBeVisible();
   await expect(page.getByText("Compared with other nights")).toBeVisible();
@@ -166,7 +172,7 @@ test("goals, journal and customisable Today", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Journal/ }).first()).toBeVisible();
   await page.getByRole("button", { name: "Customise Today" }).click();
   const c = page.getByRole("dialog", { name: "Customise Today" });
-  await c.getByRole("switch", { name: "Show Workouts" }).click();
+  await c.getByRole("switch", { name: /Show Today.s training/ }).click();
   await c.getByRole("button", { name: "Move Journal up" }).click();
   await shot(page, "customise");
   await c.getByRole("button", { name: "Done" }).click();
@@ -174,9 +180,9 @@ test("goals, journal and customisable Today", async ({ page }) => {
   await expect(page.getByText("No workouts recorded on this day.")).toHaveCount(0);
   await axe(page); await noOverflow(page);
   await page.getByRole("button", { name: "Customise Today" }).click();
-  await page.getByRole("dialog", { name: "Customise Today" }).getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("dialog", { name: "Customise Today" }).getByRole("button", { name: "Recommended layout" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Workouts" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Today.s training/ })).toBeVisible();
 });
 
 test("weight, energy, reports and associations", async ({ page }) => {
@@ -188,8 +194,8 @@ test("weight, energy, reports and associations", async ({ page }) => {
   await page.waitForTimeout(400);
   await shot(page, "body"); await axe(page); await noOverflow(page);
 
-  await page.goto("/trends");
-  await page.getByRole("link", { name: "Weekly report" }).click();
+  await page.goto("/progress");
+  await page.getByRole("link", { name: /^Reports/ }).click();
   await expect(page.getByText("Weekly report")).toBeVisible();
   await expect(page.getByRole("heading", { name: /–/ })).toBeVisible();
   await page.waitForTimeout(400);
@@ -210,7 +216,7 @@ test("v0.7: health monitor, calendar, timeline and training planner", async ({ p
   await login(page);
 
   await page.goto("/health");
-  await page.getByRole("link", { name: /Monitor/ }).click();
+  await page.getByRole("link", { name: /monitor/i }).first().click();
   await expect(page.getByRole("heading", { name: "Health monitor" })).toBeVisible();
   const hrv = page.getByRole("region", { name: "Heart rate variability" });
   await expect(hrv.getByText("Normal range")).toBeVisible();
@@ -283,23 +289,28 @@ test("training plan API refuses unauthenticated requests", async ({ request }) =
 test("v0.7.1: weight logging, dashboard, phases, history and calendar", async ({ page }) => {
   await login(page);
   const log = page.getByRole("region", { name: "Weight" });
+  // v0.9.1 Today card: one row when not logged yet; one line + Edit once logged (an earlier project may have logged today).
+  const edit = log.getByRole("button", { name: "Edit" });
+  await expect(log.getByLabel("Weight in kilograms").or(edit)).toBeVisible();
+  if (await edit.isVisible()) await edit.click();
   await expect(log.getByLabel("Weight in kilograms")).not.toHaveValue("");
-  // Quick log from Today: step up 0.1 kg and save (or correct today's entry if an earlier project logged it).
   await expect(async () => {
     const before = Number(await log.getByLabel("Weight in kilograms").inputValue());
     await log.getByRole("button", { name: "Increase by 0.1 kg" }).click();
     await expect(log.getByLabel("Weight in kilograms")).toHaveValue((before + 0.1).toFixed(1), { timeout: 1000 });
   }).toPass({ timeout: 15_000 });
   await log.getByRole("button", { name: /^(Save|Update)$/ }).click();
-  await expect(log.getByRole("button", { name: /Saved|Updated/ })).toBeVisible();
-  await expect(log.getByText(/^Logged today · /)).toBeVisible();
+  await expect(log.getByText(/Logged (at|today)/).first()).toBeVisible();
   await shot(page, "today-weight");
 
-  await log.getByRole("link", { name: "Weight dashboard ›" }).click();
+  await page.goto("/progress");
+  await expect(page.getByRole("heading", { name: "Progress" })).toBeVisible();
+  await page.getByRole("link", { name: /Trend weight/ }).first().click();
   await expect(page.getByRole("heading", { name: "Weight", exact: true })).toBeVisible();
   await expect(page.getByText("7-day avg")).toBeVisible();
   await expect(page.getByRole("img", { name: /^Measured weight \(dots\) and smoothed trend/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Current phase Lean-out" })).toBeVisible();
+  await page.getByText(/^Past phases/).click(); // v0.9.1: history behind a disclosure
   await expect(page.getByText("Maintenance", { exact: false }).first()).toBeVisible();
   await page.getByRole("tab", { name: "1Y" }).click();
   await expect(page).toHaveURL(/range=1y/);

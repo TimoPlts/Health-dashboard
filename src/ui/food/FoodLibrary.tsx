@@ -27,7 +27,7 @@ export function FoodLibrary({ foods }: { foods: Row[] }) {
       <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Food types">
         {TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={chipCls(tab === k)} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      <ul className="glass list overflow-hidden rounded-[var(--radius-lg)]">
+      <ul className="surface list overflow-hidden rounded-[var(--radius-lg)]">
         {list.length === 0 && <li className="px-4 py-3 text-[13px] text-ink-3">No foods match.</li>}
         {list.map((f) => (
           <li key={f.id}>

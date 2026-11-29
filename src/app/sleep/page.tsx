@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ctx, parseDate, sleepView } from "@/server/views";
-import { Calibrating, Glass, Label, LargeTitle, Page, SectionHeader, Value, cx, toneVar } from "@/ui/kit";
+import { Calibrating, Disclosure, Glass, Label, LargeTitle, Page, SectionHeader, Value, cx, toneVar } from "@/ui/kit";
 import { Meter, Ring } from "@/ui/charts/Ring";
 import { Hypnogram, StageLegend } from "@/ui/charts/Hypnogram";
 import { Spark, TrendChart } from "@/ui/charts/TrendChart";
@@ -27,7 +27,7 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
 
   return (
     <Page accent="sleep">
-      <LargeTitle eyebrow={fmtDayLong(v.date)} title="Sleep" />
+      <LargeTitle back={{ href: "/health", label: "Health" }} eyebrow={fmtDayLong(v.date)} title="Sleep" />
       <div className="mb-4 px-1"><DateNav date={v.date} today={v.today} earliest={v.earliest} /></div>
 
       <Glass thick className="rise p-5">
@@ -87,8 +87,8 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
 
       {night && (
         <>
-          <SectionHeader>Stages</SectionHeader>
-          <Glass className="rise rise-1 p-4">
+          <SectionHeader>Details</SectionHeader>
+          <Disclosure title="Sleep stages" summary={[stageMin.DEEP != null ? `Deep ${fmtDuration(stageMin.DEEP, { compact: true })}` : null, stageMin.REM != null ? `REM ${fmtDuration(stageMin.REM, { compact: true })}` : null, x.interruptions ? `${x.interruptions.interruptions} wakings` : null].filter(Boolean).join(" · ") || "Stages and awakenings"}>
             <Hypnogram segments={v.stages} startMs={night.startMs} endMs={night.endMs} timeZone={v.tz} height={132} />
             <div className="mt-4"><StageLegend minutes={stageMin} /></div>
             <div className="mt-3 grid grid-cols-4 gap-2 text-[12px] text-ink-3 tabular">
@@ -105,18 +105,17 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
                 <p className="col-span-3 mt-1 text-[12px] text-ink-3">{x.interruptions.shortAwakenings} short awakenings flagged by Google (brief, inside a sleep stage, not counted as awake time).</p>
               </div>
             )}
-          </Glass>
+          </Disclosure>
 
           {x.overnight && (
-            <>
-              <SectionHeader>Overnight</SectionHeader>
-              <div className="flex flex-col gap-3">
+            <Disclosure title="Overnight heart rate, HRV and oxygen" summary="Minute-by-minute during the night">
+              <div className="flex flex-col gap-5">
                 {([
                   ["Heart rate", x.overnight.hr, "bpm", "var(--heart)", 10, 5, 0, "1-minute averages of 3-second samples"],
                   ["Heart rate variability", x.overnight.hrv, "ms", "var(--heart)", 10, 5, 0, "rMSSD per 5-minute window during sleep"],
                   ["Blood oxygen", x.overnight.spo2, "%", "var(--vitals)", 2, 0.5, 1, "Per-minute SpO₂ during sleep. Not a medical measurement"],
                 ] as const).map(([title, series, unit, color, step, pad, dec, note]) => (
-                  <Glass key={title} className="p-4">
+                  <div key={title}>
                     <div className="mb-2 flex items-baseline justify-between gap-2">
                       <span className="text-[14px] font-semibold">{title}</span>
                       <span className="num text-[12px] text-ink-3">{series.length ? `${rangeText(series.map((p) => p.bpm), dec)} ${unit}` : ""}</span>
@@ -124,15 +123,15 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
                     <HrChart samples={series} fromMs={x.overnight!.startMs} toMs={x.overnight!.endMs} timeZone={v.tz} height={120} unit={unit} color={color}
                       step={step} pad={pad} decimals={dec} label={`${title} during the night`} emptyText={`No ${title.toLowerCase()} recorded this night`} />
                     <p className="mt-1.5 text-[11px] text-ink-3">{note}</p>
-                  </Glass>
+                  </div>
                 ))}
               </div>
-            </>
+            </Disclosure>
           )}
 
           {sc && comp && (
-            <>
-              <SectionHeader action={
+            <Disclosure title="Score breakdown" summary="Duration, efficiency, deep and REM sleep">
+              <div className="-mt-1 mb-2 flex justify-end">
                 <Sheet title="How the sleep score works" triggerClassName="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[13px] font-semibold text-ink-2" trigger={<><Icon name="info" size={16} />Method</>}>
                   <div className="flex flex-col gap-3 text-[14px] leading-relaxed text-ink-2">
                     <p>Baseline&apos;s sleep score combines four parts of last night against published adult norms. It is <strong className="text-ink">not</strong> the Fitbit Sleep Score — Google does not share that through its API.</p>
@@ -144,40 +143,43 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
                     </ul>
                     <p className="text-[12px] text-ink-3">Version sleep-score@1 · docs/CALCULATIONS.md § SLP-SCORE</p>
                   </div>
-                </Sheet>}>Score breakdown</SectionHeader>
-              <Glass className="flex flex-col gap-3.5 p-4">
+                </Sheet>
+              </div>
+              <div className="flex flex-col gap-3.5">
                 {([["Duration", comp.duration, "50%"], ["Efficiency", comp.efficiency, "20%"], ["Deep sleep", comp.deep, "15%"], ["REM sleep", comp.rem, "15%"]] as const).map(([k, val, w]) => (
                   <div key={k} className="flex flex-col gap-1.5">
                     <div className="flex justify-between text-[13px]"><span className="font-semibold">{k} <span className="font-normal text-ink-3">· {w}</span></span><span className="num font-semibold text-ink-2">{val === null ? "—" : Math.round(val)}</span></div>
                     <Meter value={val} max={100} color={toneVar("sleep")} label={`${k} component`} />
                   </div>
                 ))}
-              </Glass>
-            </>
+              </div>
+            </Disclosure>
           )}
 
-          <SectionHeader>Compared with other nights</SectionHeader>
-          <Glass className="p-4"><NightCompare night={x.night} previous={x.previous} average={x.average} /></Glass>
+          <Disclosure title="Compared with other nights" summary="vs the night before and your 14-night average">
+            <NightCompare night={x.night} previous={x.previous} average={x.average} />
+          </Disclosure>
         </>
       )}
 
       {x.naps.length > 0 && (
         <>
-          <SectionHeader>Naps</SectionHeader>
-          <Glass className="list overflow-hidden">
+          <Disclosure title={`Naps (${x.naps.length})`} summary="Not part of the score, need or debt">
+          <div className="list -mx-4">
             {x.naps.map((n) => (
               <div key={n.startMs} className="flex items-center justify-between px-4 py-3 text-[14px]">
                 <span className="font-semibold">{fmtTime(n.startMs, v.tz)} – {fmtTime(n.endMs, v.tz)}</span>
                 <span className="num text-ink-2">{n.asleepMin !== null ? `${fmtDuration(n.asleepMin, { compact: true })} asleep` : "—"}</span>
               </div>
             ))}
-          </Glass>
-          <p className="mt-2 px-1 text-[12px] text-ink-3">Naps are listed separately. The sleep score, need and debt use the main sleep of each night only.</p>
+          </div>
+          <p className="mt-2 text-[12px] text-ink-3">Naps are listed separately. The sleep score, need and debt use the main sleep of each night only.</p>
+          </Disclosure>
         </>
       )}
 
-      <SectionHeader href="/metric/sleep_asleep">Last 14 nights</SectionHeader>
-      <Glass className="p-4">
+      <SectionHeader>History</SectionHeader>
+      <Disclosure title="Last 14 nights, debt and consistency" summary={[day.sleepDebtNights >= 3 && day.sleepDebtMin !== null ? `Debt ${fmtDuration(day.sleepDebtMin, { compact: true })}` : null, v.consistency.status === "ok" && v.consistency.sri ? `SRI ${Math.round(v.consistency.sri.sri)}` : null].filter(Boolean).join(" · ") || "Duration per night against your need"}>
         <TrendChart points={v.last14.map((n) => ({ date: n.date, value: n.asleepH }))} color={toneVar("sleep")} kind="bar" height={150} format="hours" target={{ value: v.needMin / 60, label: "Need" }} label="Hours asleep, last 14 nights" />
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-hairline pt-4">
           <div>
@@ -193,23 +195,20 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
               : <Calibrating have={v.consistency.status === "calibrating" ? v.consistency.have : 0} need={5} what="regularity" compact />}
           </div>
         </div>
-      </Glass>
-
-      <SectionHeader href="/metric/sleep_debt">Sleep debt · 30 days</SectionHeader>
-      <Glass className="p-4">
+        <div className="mt-5 text-[14px] font-semibold">Sleep debt · 30 days</div>
         <TrendChart points={x.debtHistory} color={toneVar("sleep")} kind="bar" height={120} format="hours" zero label="Seven-night sleep debt, last 30 days" />
         <p className="mt-2 text-[12px] text-ink-3">Each bar is the shortfall against your sleep need over the 7 nights up to that day. Shown once 3 of those nights are tracked.</p>
-      </Glass>
+        <div className="mt-3 flex gap-4 text-[13px] font-semibold"><Link href="/metric/sleep_asleep" className="text-ink-2">Time asleep ›</Link><Link href="/metric/sleep_debt" className="text-ink-2">Sleep debt ›</Link></div>
+      </Disclosure>
 
-      <SectionHeader>Bed &amp; wake times</SectionHeader>
-      <Glass className="p-4">
+      <Disclosure title="Bed and wake times" summary="The last 14 nights">
         <BedWake rows={v.last14} />
-      </Glass>
+      </Disclosure>
 
-      <SectionHeader href="/health">During sleep</SectionHeader>
+      <Disclosure title="Vitals during sleep" summary="HRV, heart rate, breathing, oxygen, temperature">
       <div className="grid grid-cols-2 gap-3">
         {v.vitals.map((x) => (
-          <Link key={x.def.id} href={`/metric/${x.def.id}`} transitionTypes={["nav-forward"]} className="glass pressable flex flex-col gap-2 p-3.5">
+          <Link key={x.def.id} href={`/metric/${x.def.id}`} transitionTypes={["nav-forward"]} className="surface pressable flex flex-col gap-2 p-3.5">
             <Label tone={x.def.tone}>{x.def.short ?? x.def.label}</Label>
             <div className="flex items-end justify-between">
               <Value value={x.value === null ? "—" : formatValue(x.value, "number", x.def.decimals)} unit={x.def.unit} size="sm" />
@@ -218,6 +217,7 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </div>
+      </Disclosure>
     </Page>
   );
 }

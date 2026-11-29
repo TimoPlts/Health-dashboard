@@ -29,7 +29,8 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
     <Page accent="food">
       <LargeTitle eyebrow={v.future ? "Planned" : v.isToday ? "Today" : "Diary"} title="Nutrition" trailing={
         <span className="flex items-center gap-2">
-          <Link href="/nutrition/foods" transitionTypes={["nav-forward"]} aria-label="Foods and recipes" className="pressable glass glass-pill grid size-10 place-items-center"><Icon name="food" size={20} /></Link>
+          <Link href="/nutrition/trends" transitionTypes={["nav-forward"]} aria-label="Nutrition trends" className="pressable glass glass-pill grid size-10 place-items-center"><Icon name="trends" size={20} /></Link>
+          <Link href="/nutrition/foods" transitionTypes={["nav-forward"]} aria-label="Foods, recipes and meals" className="pressable glass glass-pill grid size-10 place-items-center"><Icon name="food" size={20} /></Link>
           <TargetsSheet s={v.settings} />
         </span>
       } />
@@ -37,7 +38,12 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
 
       <Glass thick className="rise flex flex-col gap-3 p-4" aria-label="Day summary">
         <DaySummary eaten={v.eaten} planned={v.planned} targets={v.targets} remainingKcal={v.remainingKcal} expenditure={v.expenditure} />
-        <MicroRow totals={v.eaten} />
+        {v.eaten.count > 0 && (
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-1 text-[12.5px] font-semibold text-ink-3 [&::-webkit-details-marker]:hidden">Fibre, sugars, saturated fat and salt<Icon name="chevronRight" size={13} strokeWidth={2.4} className="transition-transform group-open:rotate-90" /></summary>
+            <div className="mt-3"><MicroRow totals={v.eaten} /></div>
+          </details>
+        )}
         {!v.targets.kcal && !v.targets.protein && <p className="text-[12px] text-ink-3">No targets set. Add your own under <span className="font-semibold">Targets &amp; meals</span> (gear icon); Baseline does not assume any.</p>}
       </Glass>
 
@@ -50,22 +56,8 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
       <SectionHeader>Water</SectionHeader>
       <Glass className="p-4"><WaterCard date={date} today={c.today} water={v.water} /></Glass>
 
-      <SectionHeader>More</SectionHeader>
-      <Glass className="list overflow-hidden">
-        <MoreRow href="/nutrition/trends" icon="trends" title="Trends & energy balance" sub="Intake history, averages, targets, weight trend" />
-        <MoreRow href="/nutrition/foods" icon="food" title="Foods, recipes & meals" sub="Your library, custom foods, recipes" />
-      </Glass>
       <p className="mt-4 px-1 text-[11px] leading-snug text-ink-3">Product data from Open Food Facts (openfoodfacts.org, Open Database Licence) where you scan or search; your diary stays on this server.</p>
     </Page>
   );
 }
 
-function MoreRow({ href, icon, title, sub }: { href: string; icon: "trends" | "food"; title: string; sub: string }) {
-  return (
-    <Link href={href} transitionTypes={["nav-forward"]} className="hoverable flex min-h-[58px] items-center gap-3 px-4 py-2.5">
-      <span className="grid size-8 place-items-center rounded-[10px] bg-[var(--fill-2)]"><Icon name={icon} size={18} /></span>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{title}</span><span className="block truncate text-[12px] text-ink-3">{sub}</span></span>
-      <Icon name="chevronRight" size={15} strokeWidth={2.4} className="text-ink-4" />
-    </Link>
-  );
-}

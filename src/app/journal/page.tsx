@@ -33,7 +33,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
 
   return (
     <Page accent="recovery">
-      <LargeTitle back={{ href: "/", label: "Today" }} eyebrow={fmtDayLong(date)} title="Journal" trailing={<HabitManager habits={habits} archived={archived} />} />
+      <LargeTitle back={{ href: "/progress", label: "Progress" }} eyebrow={fmtDayLong(date)} title="Journal" trailing={<HabitManager habits={habits} archived={archived} />} />
       <div className="mb-4 flex items-center justify-between gap-2 px-1">
         <DateNav date={date} today={c.today} />
         <span className="text-[13px] text-ink-3">{logged} of {habits.length} logged</span>
