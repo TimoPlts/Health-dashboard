@@ -494,3 +494,130 @@ export const waterEntries = sqliteTable(
   },
   (t) => [index("water_entries_date").on(t.date)],
 );
+
+// ---------------------------------------------------------------------------------------------------------------
+// 0.9.3: generic foods, daily routines, supplements
+
+/** Favourites among the built-in generic foods (`ref:ciqual:<code>`). The reference data itself is never modified. */
+export const genericFavourites = sqliteTable("generic_favourites", {
+  foodId: text("food_id").primaryKey(),
+  createdAt: integer("created_at").notNull(),
+});
+
+/**
+ * Daily routines: a named full day of food (and supplements) to apply to a date in one action. Items keep a value
+ * snapshot, like diary entries, so applying a routine is predictable and editing it never changes logged days.
+ * `weekdays`: 0 = Sunday … 6 = Saturday; a weekday belongs to at most one routine.
+ */
+export const routines = sqliteTable("routines", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  note: text("note"),
+  favourite: integer("favourite", { mode: "boolean" }).notNull().default(false),
+  weekdays: text("weekdays", { mode: "json" }).$type<number[]>().notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const routineItems = sqliteTable(
+  "routine_items",
+  {
+    routineId: text("routine_id").notNull(),
+    idx: integer("idx").notNull(),
+    meal: text("meal").notNull(),
+    foodId: text("food_id"),
+    kind: text("kind", { enum: ["food", "recipe", "quick"] }).notNull(),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    basis: text("basis", { enum: ["100g", "100ml", "serving"] }).notNull(),
+    per: text("per", { mode: "json" }).$type<NutrientJson>().notNull(),
+    quantity: real("quantity").notNull(),
+    unit: text("unit", { enum: ["g", "ml", "serving"] }).notNull(),
+    servingLabel: text("serving_label"),
+    servingAmount: real("serving_amount"),
+  },
+  (t) => [primaryKey({ columns: [t.routineId, t.idx] })],
+);
+
+export const routineSupplements = sqliteTable(
+  "routine_supplements",
+  {
+    routineId: text("routine_id").notNull(),
+    supplementId: text("supplement_id").notNull(),
+    idx: integer("idx").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.routineId, t.supplementId] })],
+);
+
+/**
+ * Each time a routine is applied to a date: which diary entries and supplement plans it created and which planned
+ * entries it replaced (kept as rows, so undo can restore them). Prevents applying the same routine twice by accident.
+ */
+export const routineApplications = sqliteTable(
+  "routine_applications",
+  {
+    id: text("id").primaryKey(),
+    routineId: text("routine_id").notNull(),
+    routineName: text("routine_name").notNull(),
+    date: text("date").notNull(),
+    status: text("status", { enum: ["eaten", "planned"] }).notNull(),
+    mode: text("mode", { enum: ["append", "replace"] }).notNull(),
+    entryIds: text("entry_ids", { mode: "json" }).$type<string[]>().notNull(),
+    replaced: text("replaced", { mode: "json" }).$type<Record<string, unknown>[]>().notNull(),
+    supplementIds: text("supplement_ids", { mode: "json" }).$type<string[]>().notNull(),
+    appliedAt: integer("applied_at").notNull(),
+    undoneAt: integer("undone_at"),
+  },
+  (t) => [index("routine_applications_date").on(t.date)],
+);
+
+/**
+ * Your supplements. Dose and unit are yours; Baseline never suggests a supplement or a dose. `weekdays` schedules it
+ * (empty = only when a routine or you add it). Optional nutrients per dose count towards intake only when
+ * `countNutrients` is on (avoids double counting a product that is also in the food diary); unknown stays null.
+ */
+export const supplements = sqliteTable("supplements", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  brand: text("brand"),
+  dose: real("dose").notNull(),
+  unit: text("unit").notNull(),
+  timeOfDay: text("time_of_day", { enum: ["morning", "midday", "evening", "night"] }),
+  note: text("note"),
+  weekdays: text("weekdays", { mode: "json" }).$type<number[]>().notNull(),
+  nutrients: text("nutrients", { mode: "json" }).$type<NutrientJson>(),
+  countNutrients: integer("count_nutrients", { mode: "boolean" }).notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  archivedAt: integer("archived_at"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+/** What happened on a day: taken (with the actual dose) or skipped. No row = not recorded (planned if scheduled). */
+export const supplementLogs = sqliteTable(
+  "supplement_logs",
+  {
+    id: text("id").primaryKey(),
+    supplementId: text("supplement_id").notNull(),
+    date: text("date").notNull(),
+    status: text("status", { enum: ["taken", "skipped"] }).notNull(),
+    dose: real("dose"),
+    unit: text("unit"),
+    tMs: integer("t_ms"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("supplement_logs_day").on(t.supplementId, t.date), index("supplement_logs_date").on(t.date)],
+);
+
+/** Supplements planned for a specific date beyond their weekday schedule (from an applied routine). */
+export const supplementPlans = sqliteTable(
+  "supplement_plans",
+  {
+    date: text("date").notNull(),
+    supplementId: text("supplement_id").notNull(),
+    applicationId: text("application_id"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.supplementId] })],
+);

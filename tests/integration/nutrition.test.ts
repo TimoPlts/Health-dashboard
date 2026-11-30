@@ -293,9 +293,11 @@ describe("data protection", () => {
     const src = path.join(process.cwd(), "src/server/db/migrations"), old = path.join(home, "migrations-0.7.1");
     cpSync(src, old, { recursive: true });
     const journal = JSON.parse(readFileSync(path.join(old, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] };
-    journal.entries = journal.entries.filter((e) => e.tag !== "0005_nutrition");
+    // a 0.7.1 database has every migration before 0005 and none after it
+    const later = journal.entries.filter((e) => e.tag >= "0005");
+    journal.entries = journal.entries.filter((e) => e.tag < "0005");
     writeFileSync(path.join(old, "meta/_journal.json"), JSON.stringify(journal));
-    rmSync(path.join(old, "0005_nutrition.sql"));
+    for (const e of later) rmSync(path.join(old, `${e.tag}.sql`));
     const file = path.join(home, "old.db");
     const raw = new Database(file);
     migrate(drizzle(raw), { migrationsFolder: old });
@@ -304,8 +306,30 @@ describe("data protection", () => {
     raw.close();
     const up = openDatabase(file);
     const after = (up.$client.prepare("select count(*) n from sqlite_master where type = 'table'").get() as { n: number }).n;
-    expect(after - before).toBe(8);
+    expect(after - before).toBe(16); // 0005 nutrition (8) + 0006 routines and supplements (8)
     expect(up.$client.prepare("select name from weight_phases").get()).toEqual({ name: "Cut" });
+    up.$client.close();
+  });
+  it("migration 0006 only adds tables to a 0.9.2 database and keeps its diary", async () => {
+    const Database = (await import("better-sqlite3")).default;
+    const { drizzle } = await import("drizzle-orm/better-sqlite3");
+    const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
+    const src = path.join(process.cwd(), "src/server/db/migrations"), old = path.join(home, "migrations-0.9.2");
+    cpSync(src, old, { recursive: true });
+    const journal = JSON.parse(readFileSync(path.join(old, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] };
+    journal.entries = journal.entries.filter((e) => e.tag < "0006");
+    writeFileSync(path.join(old, "meta/_journal.json"), JSON.stringify(journal));
+    rmSync(path.join(old, "0006_routines_supplements.sql"));
+    const file = path.join(home, "old-092.db");
+    const raw = new Database(file);
+    migrate(drizzle(raw), { migrationsFolder: old });
+    raw.prepare("insert into diary_entries (id, date, meal, sort, food_id, kind, name, basis, per, quantity, unit, status, created_at, updated_at) values ('e1', '2026-03-01', 'lunch', 0, null, 'quick', 'Fictional lunch', 'serving', '{\"kcal\":500}', 1, 'serving', 'eaten', 1, 1)").run();
+    const tablesBefore = new Set((raw.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map((r) => r.name));
+    raw.close();
+    const up = openDatabase(file);
+    const added = (up.$client.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map((r) => r.name).filter((n) => !tablesBefore.has(n)).sort();
+    expect(added).toEqual(["generic_favourites", "routine_applications", "routine_items", "routine_supplements", "routines", "supplement_logs", "supplement_plans", "supplements"]);
+    expect(up.$client.prepare("select name, quantity from diary_entries").get()).toEqual({ name: "Fictional lunch", quantity: 1 });
     up.$client.close();
   });
 });

@@ -6,7 +6,7 @@ import { Icon } from "../icons";
 import { cx } from "../kit";
 import { chipCls, kcalText } from "./shared";
 
-interface Row { id: string; name: string; brand: string | null; kind: "product" | "custom" | "recipe" | "meal"; basis: "100g" | "100ml" | "serving"; kcal: number | null; protein: number | null; favourite: boolean; complete: boolean; barcodes: string[]; corrected: boolean; verified: boolean }
+interface Row { id: string; name: string; brand: string | null; kind: "product" | "custom" | "recipe" | "meal" | "generic"; basis: "100g" | "100ml" | "serving"; kcal: number | null; protein: number | null; favourite: boolean; complete: boolean; barcodes: string[]; corrected: boolean; verified: boolean }
 const TABS = [["all", "All"], ["favourite", "Favourites"], ["product", "Products"], ["custom", "Custom"], ["recipe", "Recipes & meals"]] as const;
 
 /** Instant, local filter over your library by name, brand or barcode. */

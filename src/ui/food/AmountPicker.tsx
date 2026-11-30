@@ -9,7 +9,7 @@ import { cx } from "../kit";
 import { chipCls, fieldCls, gText, kcalText, parseNum, post, primaryBtn, secondaryBtn } from "./shared";
 
 export interface PickFood {
-  id: string; name: string; brand: string | null; kind: "product" | "custom" | "recipe" | "meal"; basis: Basis; nutrients: Nutrients;
+  id: string; name: string; brand: string | null; kind: "product" | "custom" | "recipe" | "meal" | "generic"; basis: Basis; nutrients: Nutrients;
   servings: { label: string; amount: number }[]; favourite: boolean; complete: boolean; energyFromKj?: boolean; verified?: boolean; corrected?: string[];
 }
 

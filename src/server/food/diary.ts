@@ -15,13 +15,13 @@ export interface Amount { quantity: number; unit: Unit; servingLabel?: string | 
 export type Status = "eaten" | "planned";
 type R = { ok: true; id?: string; ids?: string[] } | { ok: false; error: string };
 
-function resolveServing(food: Pick<Food, "basis" | "servings">, a: Amount): { servingLabel: string | null; servingAmount: number | null } | null {
+export function resolveServing(food: Pick<Food, "basis" | "servings">, a: Amount): { servingLabel: string | null; servingAmount: number | null } | null {
   if (a.unit !== "serving" || food.basis === "serving") return { servingLabel: a.unit === "serving" ? a.servingLabel ?? null : null, servingAmount: null };
   const s = food.servings.find((x) => x.label === a.servingLabel) ?? food.servings[0];
   return s ? { servingLabel: s.label, servingAmount: s.amount } : null;
 }
 
-const nextSort = (db: DB, date: string, meal: string) =>
+export const nextSort = (db: DB, date: string, meal: string) =>
   (db.select({ m: sql<number | null>`max(${t.diaryEntries.sort})` }).from(t.diaryEntries).where(and(eq(t.diaryEntries.date, date), eq(t.diaryEntries.meal, meal))).get()?.m ?? -1) + 1;
 
 /** Log a food or recipe from your library. */
@@ -187,7 +187,7 @@ export function duplicateRecipe(db: DB, id: string, now = Date.now()): R {
   const nid = crypto.randomUUID();
   const items = recipeItemsOf(db, id);
   db.transaction((tx) => {
-    tx.insert(t.foods).values({ id: nid, kind: cur.kind, name: `${cur.name} (copy)`.slice(0, 80), brand: null, basis: cur.basis, nutrients: cur.nutrients, servings: cur.servings, corrected: [], recipe: cur.recipe, note: cur.note, createdAt: now, updatedAt: now }).run();
+    tx.insert(t.foods).values({ id: nid, kind: cur.kind as "recipe" | "meal", name: `${cur.name} (copy)`.slice(0, 80), brand: null, basis: cur.basis, nutrients: cur.nutrients, servings: cur.servings, corrected: [], recipe: cur.recipe, note: cur.note, createdAt: now, updatedAt: now }).run();
     for (const it of items) tx.insert(t.recipeItems).values({ ...it, recipeId: nid }).run();
   });
   return { ok: true, id: nid };

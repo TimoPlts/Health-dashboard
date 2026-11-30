@@ -6,6 +6,7 @@ import { EMPTY_NUTRIENTS, NUTRIENT_KEYS, hasCoreNutrients, nutrientProblems, typ
 import type { ExternalProduct, Serving } from "@/lib/nutrition/off";
 import type { Basis } from "@/lib/nutrition/diary";
 import type { FoodProvider, ProviderError } from "./off-client";
+import { REFERENCE_SOURCE, isReferenceId, referenceFood, type ReferenceFood } from "@/lib/nutrition/reference";
 
 /**
  * Personal food library and the barcode lookup order (food-lookup@1):
@@ -18,14 +19,28 @@ import type { FoodProvider, ProviderError } from "./off-client";
 export const FOUND_TTL_MS = 30 * 86_400_000;
 export const NOT_FOUND_TTL_MS = 86_400_000;
 
-export type FoodKind = "product" | "custom" | "recipe" | "meal";
+/** `generic`: a read-only food from the built-in reference library (reference-foods@1), id `ref:ciqual:<code>`. */
+export type FoodKind = "product" | "custom" | "recipe" | "meal" | "generic";
 export interface Food {
   id: string; kind: FoodKind; name: string; brand: string | null; basis: Basis; nutrients: Nutrients; servings: Serving[];
   provider: string | null; providerCode: string | null; corrected: string[]; verified: boolean; energyFromKj: boolean;
   imageId: string | null; favourite: boolean; recipe: { cookedGrams: number | null; servings: number } | null; note: string | null;
   barcodes: { code: string; kind: "gtin" | "store_item"; weightEncoded: boolean }[];
   complete: boolean; problems: NutrientProblem[]; updatedAt: number;
+  /** Generic foods only: the other-language names, values below quantification, micronutrients. */
+  reference?: Pick<ReferenceFood, "names" | "below" | "micro" | "category" | "code">;
 }
+
+function genericFood(f: ReferenceFood, favourite: boolean): Food {
+  return {
+    id: f.id, kind: "generic", name: f.name, brand: null, basis: "100g", nutrients: f.nutrients, servings: [], provider: "ciqual", providerCode: String(f.code),
+    corrected: [], verified: false, energyFromKj: false, imageId: null, favourite, recipe: null, note: null, barcodes: [],
+    complete: hasCoreNutrients(f.nutrients), problems: [], updatedAt: 0,
+    reference: { names: f.names, below: f.below, micro: f.micro, category: f.category, code: f.code },
+  };
+}
+export const genericFavouriteIds = (db: DB) => new Set(db.select({ id: t.genericFavourites.foodId }).from(t.genericFavourites).all().map((r) => r.id));
+export const REFERENCE_NOTE = (f: { code: number }) => `Based on ${REFERENCE_SOURCE.name} ${REFERENCE_SOURCE.version}, food ${f.code}.`;
 
 const toFood = (r: typeof t.foods.$inferSelect, barcodes: Food["barcodes"]): Food => ({
   id: r.id, kind: r.kind, name: r.name, brand: r.brand, basis: r.basis, nutrients: { ...EMPTY_NUTRIENTS, ...r.nutrients }, servings: r.servings ?? [],
@@ -46,9 +61,13 @@ function barcodesFor(db: DB, ids: string[]) {
 
 export function foodsByIds(db: DB, ids: string[]): Food[] {
   if (!ids.length) return [];
-  const rows = db.select().from(t.foods).where(inArray(t.foods.id, ids)).all();
+  const refIds = ids.filter(isReferenceId), own = ids.filter((id) => !isReferenceId(id));
+  const favs = refIds.length ? genericFavouriteIds(db) : new Set<string>();
+  const generic = refIds.flatMap((id) => { const f = referenceFood(id); return f ? [genericFood(f, favs.has(id))] : []; });
+  if (!own.length) return generic;
+  const rows = db.select().from(t.foods).where(inArray(t.foods.id, own)).all();
   const bc = barcodesFor(db, rows.map((r) => r.id));
-  return rows.map((r) => toFood(r, bc.get(r.id) ?? []));
+  return [...rows.map((r) => toFood(r, bc.get(r.id) ?? [])), ...generic];
 }
 export const getFood = (db: DB, id: string): Food | null => foodsByIds(db, [id])[0] ?? null;
 
@@ -199,6 +218,7 @@ export function createCustomFood(db: DB, input: FoodInput, opts: { allowDuplicat
 /** Edit a food. For provider products, fields that now differ from the provider record are recorded as corrected. */
 export function updateFood(db: DB, id: string, input: FoodInput, now = Date.now()): SaveResult {
   const cur = getFood(db, id);
+  if (cur?.kind === "generic") return { ok: false, error: "Generic foods are reference data and cannot be changed. Make a personal copy instead." };
   if (!cur || cur.kind === "recipe" || cur.kind === "meal") return { ok: false, error: "Food not found." };
   let corrected = cur.corrected;
   if (cur.kind === "product" && cur.providerCode) {
@@ -266,12 +286,29 @@ export function resetCorrections(db: DB, id: string, now = Date.now()) {
   return true;
 }
 
-export function setFavourite(db: DB, id: string, favourite: boolean) {
+export function setFavourite(db: DB, id: string, favourite: boolean, now = Date.now()) {
+  if (isReferenceId(id)) {
+    if (!referenceFood(id)) return false;
+    if (favourite) db.insert(t.genericFavourites).values({ foodId: id, createdAt: now }).onConflictDoNothing().run();
+    else db.delete(t.genericFavourites).where(eq(t.genericFavourites.foodId, id)).run();
+    return true;
+  }
   return db.update(t.foods).set({ favourite }).where(eq(t.foods.id, id)).run().changes > 0;
+}
+
+/**
+ * A personal, editable copy of a generic food (the reference data stays unchanged). The copy is a custom food with
+ * the same values and a note naming the source; diary entries of the generic food are not affected.
+ */
+export function copyGenericFood(db: DB, id: string, now = Date.now()): SaveResult {
+  const f = referenceFood(id);
+  if (!f) return { ok: false, error: "Food not found." };
+  return createCustomFood(db, { name: `${f.name} (mine)`.slice(0, 80), brand: null, basis: "100g", nutrients: f.nutrients, servings: [], note: REFERENCE_NOTE(f), verified: false }, { allowDuplicate: true, now });
 }
 
 /** Delete a food and its barcodes. Diary entries keep their own snapshot; recipes keep their ingredient snapshot. */
 export function deleteFood(db: DB, id: string) {
+  if (isReferenceId(id)) return false; // reference data cannot be deleted
   let n = 0;
   db.transaction((tx) => {
     n = tx.delete(t.foods).where(eq(t.foods.id, id)).run().changes;
@@ -320,7 +357,8 @@ export function searchCache(db: DB, q: string, limit = 15): ExternalProduct[] {
 export function favouriteFoods(db: DB, limit = 30): Food[] {
   const rows = db.select().from(t.foods).where(and(eq(t.foods.favourite, true), isNull(t.foods.archivedAt))).orderBy(t.foods.name).limit(limit).all();
   const bc = barcodesFor(db, rows.map((r) => r.id));
-  return rows.map((r) => toFood(r, bc.get(r.id) ?? []));
+  const generic = foodsByIds(db, [...genericFavouriteIds(db)]);
+  return [...rows.map((r) => toFood(r, bc.get(r.id) ?? [])), ...generic].sort((a, b) => a.name.localeCompare(b.name)).slice(0, limit);
 }
 
 export interface UsedFood { food: Food; lastQuantity: number; lastUnit: "g" | "ml" | "serving"; lastServingLabel: string | null; lastMeal: string; count: number; lastDate: string }
@@ -345,7 +383,7 @@ export function usedFoods(db: DB, today: string, opts: { order: "recent" | "freq
   return out;
 }
 
-export function libraryFoods(db: DB, kinds: FoodKind[] = ["product", "custom"], limit = 300): Food[] {
+export function libraryFoods(db: DB, kinds: Exclude<FoodKind, "generic">[] = ["product", "custom"], limit = 300): Food[] {
   const rows = db.select().from(t.foods).where(and(inArray(t.foods.kind, kinds), isNull(t.foods.archivedAt))).orderBy(t.foods.name).limit(limit).all();
   const bc = barcodesFor(db, rows.map((r) => r.id));
   return rows.map((r) => toFood(r, bc.get(r.id) ?? []));

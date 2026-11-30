@@ -20,6 +20,7 @@ export const EXPORT_TABLES = [
   "heart_rate_samples", "observations", "daily_metrics", "sleep_sessions", "sleep_stages", "exercise_sessions",
   "exercise_exclusions", "workout_annotations", "habits", "habit_entries", "weight_day_choice", "weight_phases",
   "foods", "food_barcodes", "recipe_items", "diary_entries", "diary_days", "water_entries", "food_cache", "derived_daily", "sources", "settings", "sync_runs", "sync_state",
+  "generic_favourites", "routines", "routine_items", "routine_supplements", "routine_applications", "supplements", "supplement_logs", "supplement_plans",
   "hevy_workouts", "hevy_exercises", "hevy_sets", "hevy_exercise_templates",
 ] as const;
 

@@ -2,6 +2,7 @@ import type { DB } from "../db/client";
 import { getSettings } from "../settings";
 import { completeDays, entriesBetween, entriesFor, nutrientsOf, waterBetween, waterFor, type EntryRow } from "../food/diary";
 import { favouriteFoods, libraryFoods, usedFoods } from "../food/library";
+import { supplementNutrients } from "../supplements";
 import { weightData, listPhases } from "../weight";
 import { METRIC_BY_ID } from "./registry";
 import { metricSeries } from "./values";
@@ -29,14 +30,20 @@ function entryView(e: EntryRow, tf: Intl.DateTimeFormat) {
 }
 export type DiaryEntryView = ReturnType<typeof entryView>;
 
-/** Day summaries from stored entries: eaten entries only (planned entries never count as intake). */
+/**
+ * Day summaries from stored entries: eaten entries only (planned entries never count as intake), plus taken
+ * supplements whose nutrients you chose to count (supplements@1).
+ */
 function summaries(db: DB, from: string, to: string): Map<string, DaySummary> {
   const rows = entriesBetween(db, from, to).filter((e) => e.status === "eaten");
   const complete = completeDays(db, from, to);
+  const sup = supplementNutrients(db, from, to);
   const by = new Map<string, EntryRow[]>();
   for (const r of rows) by.set(r.date, [...(by.get(r.date) ?? []), r]);
   const out = new Map<string, DaySummary>();
-  for (const d of new Set([...by.keys(), ...complete])) out.set(d, { date: d, complete: complete.has(d), totals: sumNutrients((by.get(d) ?? []).map(nutrientsOf)) });
+  for (const d of new Set([...by.keys(), ...complete, ...sup.keys()])) {
+    out.set(d, { date: d, complete: complete.has(d), totals: sumNutrients([...(by.get(d) ?? []).map(nutrientsOf), ...(sup.get(d) ?? []).map((x) => x.nutrients)]) });
+  }
   return out;
 }
 
@@ -56,7 +63,8 @@ export function nutritionDay(db: DB, date: string, today: string, tz: string, fb
       planned: plain(sumNutrients(list.filter((e) => e.status === "planned").map(nutrientsOf))),
     };
   });
-  const eaten = sumNutrients(entries.filter((e) => e.status === "eaten").map(nutrientsOf));
+  const supplements = supplementNutrients(db, date, date).get(date) ?? [];
+  const eaten = sumNutrients([...entries.filter((e) => e.status === "eaten").map(nutrientsOf), ...supplements.map((x) => x.nutrients)]);
   const planned = sumNutrients(entries.filter((e) => e.status === "planned").map(nutrientsOf));
   const complete = completeDays(db, date, date).has(date);
   const total = metricSeries(db, METRIC_BY_ID.get("total_kcal")!, date, date, fb).get(date) ?? null;
@@ -65,6 +73,8 @@ export function nutritionDay(db: DB, date: string, today: string, tz: string, fb
   return {
     date, today, isToday: date === today, future: date > today, complete,
     meals: mealViews, eaten: plain(eaten), planned: plain(planned),
+    /** Taken supplements counted in the totals above (only those with "count in nutrition" on). */
+    supplements: supplements.map((x) => ({ name: x.name, kcal: x.nutrients.kcal })),
     targets: t,
     remainingKcal: t.kcal !== null && eaten.values.kcal !== null ? t.kcal - eaten.values.kcal : t.kcal,
     split: macroSplit(eaten.values),
