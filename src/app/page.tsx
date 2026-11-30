@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { fromToday } from "@/lib/nav";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { hasAnyData } from "@/server/queries";
@@ -154,14 +155,14 @@ function GoalsCard({ v }: { v: View }) {
   if (v.date !== v.today) return null;
   return (
     <section>
-      <SectionHeader href="/goals">Goals</SectionHeader>
+      <SectionHeader href={fromToday("/goals")}>Goals</SectionHeader>
       {v.goals.length ? (
         <Glass className="rise grid grid-cols-2 gap-x-3 gap-y-4 p-4 sm:grid-cols-4">
           {v.goals.map((g) => {
             const clock = g.def.kind !== "atLeast";
             const frac = !clock && g.current.value !== null ? Math.min(1, g.current.value / g.target) : null;
             return (
-              <Link key={g.def.id} href="/goals" transitionTypes={["nav-forward"]} className="pressable flex items-center gap-2.5">
+              <Link key={g.def.id} href={fromToday("/goals")} transitionTypes={["nav-forward"]} className="pressable flex items-center gap-2.5">
                 <Ring value={clock ? (g.current.status === "met" ? 1 : null) : frac} max={1} color={toneVar(GOAL_TONE[g.def.id])} size={44} stroke={5}
                   label={`${g.def.label}: ${STATUS_TEXT[g.current.status]}`}><span className="text-[10px] font-bold">{clock ? (g.current.status === "met" ? "✓" : "") : frac !== null ? `${Math.round(frac * 100)}` : ""}</span></Ring>
                 <span className="min-w-0">
@@ -173,7 +174,7 @@ function GoalsCard({ v }: { v: View }) {
           })}
         </Glass>
       ) : (
-        <Link href="/goals" transitionTypes={["nav-forward"]} className="surface pressable flex items-center justify-between p-4 text-[14px]">
+        <Link href={fromToday("/goals")} transitionTypes={["nav-forward"]} className="surface pressable flex items-center justify-between p-4 text-[14px]">
           <span><span className="block font-semibold">Set your goals</span><span className="text-[12px] text-ink-3">Steps, sleep, bedtime, Zone 2, Active Zone Minutes…</span></span>
           <span className="text-ink-4"><Icon name="chevronRight" size={15} strokeWidth={2.4} /></span>
         </Link>
@@ -252,8 +253,8 @@ function JournalCard({ v }: { v: View }) {
   const j = v.journal;
   return (
     <section>
-      <SectionHeader href={`/journal${v.date !== v.today ? `?date=${v.date}` : ""}`}>Journal</SectionHeader>
-      <Link href={`/journal${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["nav-forward"]} className="surface pressable rise flex items-center gap-3 p-4">
+      <SectionHeader href={fromToday("/journal", { date: v.date !== v.today ? v.date : undefined })}>Journal</SectionHeader>
+      <Link href={fromToday("/journal", { date: v.date !== v.today ? v.date : undefined })} transitionTypes={["nav-forward"]} className="surface pressable rise flex items-center gap-3 p-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--recovery)_18%,transparent)] text-recovery"><Icon name="check" size={18} strokeWidth={2.4} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">{j.logged === 0 ? (v.date === v.today ? "Log today's habits" : "Log habits for this day") : `${j.logged} of ${j.habits} logged`}</span>

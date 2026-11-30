@@ -183,6 +183,22 @@ test("goals, journal and customisable Today", async ({ page }) => {
   await page.getByRole("dialog", { name: "Customise Today" }).getByRole("button", { name: "Recommended layout" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Today.s training/ })).toBeVisible();
+
+  // v0.9.2: a page opened from a Today card goes back to Today (as before v0.9.1); from Progress it goes back to Progress.
+  await page.locator('main a[href^="/journal"]').last().click();
+  await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+  await page.getByRole("link", { name: "Next day" }).or(page.getByRole("link", { name: "Previous day" })).first().click();
+  await expect(page).toHaveURL(/from=today/);
+  await page.locator("main").getByRole("link", { name: "Today", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto("/progress");
+  await page.locator('main a[href="/journal"]').click();
+  await expect(page.getByRole("heading", { name: "Journal" })).toBeVisible();
+  await expect(page.locator('main a[href="/progress"]').first()).toBeVisible();
+  await page.goto("/goals?from=today");
+  await expect(page.locator('main a[href="/"]').first()).toContainText("Today");
+  await page.goto("/goals?from=elsewhere");
+  await expect(page.locator('main a[href="/progress"]').first()).toContainText("Progress");
 });
 
 test("weight, energy, reports and associations", async ({ page }) => {

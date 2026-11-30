@@ -4,18 +4,20 @@ import { getSettings } from "@/server/settings";
 import { Glass, LargeTitle, Page, SectionHeader, cx, toneVar } from "@/ui/kit";
 import { Ring } from "@/ui/charts/Ring";
 import { GoalsEditor } from "@/ui/GoalsEditor";
+import { backTo } from "@/lib/nav";
 import { GOAL_TONE as TONE, STATUS_TEXT, formatGoalValue, formatTarget } from "@/ui/goal-format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Goals · Baseline" };
 
-export default async function GoalsPage() {
+export default async function GoalsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   const c = ctx();
   const v = goalsView(c.db, c.today, c.fb, c.tz);
   const goals = getSettings(c.db).goals;
   return (
     <Page accent="activity">
-      <LargeTitle back={{ href: "/progress", label: "Progress" }} title="Goals" trailing={<GoalsEditor goals={goals} triggerText={v.set.length ? "Edit" : "Set goals"} />} />
+      <LargeTitle back={backTo(sp.from, { href: "/progress", label: "Progress" })} title="Goals" trailing={<GoalsEditor goals={goals} triggerText={v.set.length ? "Edit" : "Set goals"} />} />
       {v.set.length === 0 ? (
         <Glass className="p-5 text-center">
           <p className="text-[16px] font-semibold">No goals yet</p>

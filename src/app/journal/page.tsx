@@ -12,6 +12,7 @@ import { MIN_PAIRS, MIN_PER_GROUP, type Association } from "@/lib/metrics/associ
 import type { MetricDef } from "@/server/analytics/registry";
 import { Sheet } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
+import { backTo } from "@/lib/nav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Journal · Baseline" };
@@ -33,7 +34,7 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
 
   return (
     <Page accent="recovery">
-      <LargeTitle back={{ href: "/progress", label: "Progress" }} eyebrow={fmtDayLong(date)} title="Journal" trailing={<HabitManager habits={habits} archived={archived} />} />
+      <LargeTitle back={backTo(sp.from, { href: "/progress", label: "Progress" })} eyebrow={fmtDayLong(date)} title="Journal" trailing={<HabitManager habits={habits} archived={archived} />} />
       <div className="mb-4 flex items-center justify-between gap-2 px-1">
         <DateNav date={date} today={c.today} />
         <span className="text-[13px] text-ink-3">{logged} of {habits.length} logged</span>
