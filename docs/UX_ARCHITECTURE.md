@@ -140,3 +140,36 @@ Every existing route stays where it is. Only the tab highlight and the back link
 - The Monitor, Training plan, Cardio, Reports and Weight history pages are detail pages and stay long by nature. Their content is already grouped.
 - Disclosures do not remember being open between visits. This is deliberate, so each visit starts calm.
 - These are desktop Chromium screenshots with iPhone profiles, not Safari on your device. A review on the phone is still needed.
+
+## 5. Regression review (v0.9.2)
+
+_2026-11-30. Fictional demo data only._ Question: did v0.9.1 make anything harder to find?
+
+**Method.** The production builds of v0.9.0 and v0.9.1 were crawled from Today (every internal link, logged in, demo
+database). A tap costs 1, plus 1 for each closed section (`<details>`) around the link. Result: the cheapest number
+of taps from Today to each route.
+
+| Route | v0.9.0 | v0.9.1 | |
+|---|---|---|---|
+| Health, Sleep, Training, Nutrition, Settings, Weight, Journal, Calendar, Timeline, metric detail | 1 | 1 | same |
+| Progress | — | 1 | new hub |
+| Training plan | 2 | 1 | easier |
+| Body, Cardio, Monitor, Trends, Reports, Weight history, Foods, Nutrition trends, workout detail | 2 | 2 | same |
+| Food and recipe detail | 3 | 3 | same |
+| **Goals** | **1** | **2** | Today card is off by default; Progress → Goals |
+
+Every page reached in v0.9.0 is still reached (25 routes; Hevy workout detail needs a Hevy connection in both).
+
+**Other checks:**
+- **Saved Today layouts.** A saved layout is stored in full (order, hidden cards, favourites), so a v0.9.0 layout keeps
+  every card it showed, including Goals and Last night. Only owners who never customised Today get the new default.
+  The Water card cannot appear twice: Nutrition shows its water row only when the Water card is hidden.
+- **Back navigation.** Detail pages go back to their hub. In v0.9.0, Journal and Goals went back to Today; v0.9.1
+  sent them to Progress even when opened from a Today card. **Fixed in v0.9.2:** links from Today cards carry
+  `from=today` and those two pages go back to Today again (kept across day changes in the Journal). From Progress they
+  still go back to Progress.
+- **Weight, Nutrition diary, Health and Sleep:** same tap counts. Rendered markup is unchanged by v0.9.2 except the
+  Journal and Goals links on Today.
+
+**Accepted:** Goals is one tap further for owners on the default layout. It stays off by default (calmer Today), is
+one switch away in *Customise Today*, and is listed on Progress with today's status ("2 of 3 met today").

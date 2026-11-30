@@ -1,6 +1,6 @@
 # Native iPhone app: migration inventory and shared architecture
 
-_0.8.1 · 2026-11-28 · Milestone C of the road to v1.0. Supersedes the code-structure sections of `IOS_NATIVE_PLAN.md` on the `ios-feasibility` branch. That branch is kept unchanged as the record of the first proof of concept._
+_0.8.1 · 2026-11-28 · Milestone C of the road to v1.0. Reviewed against v0.9.1 and updated with the v0.9.2 proof of concept (§2a) on 2026-11-30._ Supersedes the code-structure sections of `IOS_NATIVE_PLAN.md` on the `ios-feasibility` branch. That branch is kept unchanged as the record of the first proof of concept.
 
 **Goal:** Baseline as a standalone app on one iPhone.
 - **Runs on the phone:** local SQLite, Google Health sync from the phone, Open Food Facts lookups, native barcode scanning, and everything offline.
@@ -32,7 +32,7 @@ _0.8.1 · 2026-11-28 · Milestone C of the road to v1.0. Supersedes the code-str
 iPhone app (Capacitor 8, WKWebView, bundle id fixed forever so updates keep data)
 ├─ Screens (React, same components and design)          ← src/ui, src/screens (new; from src/app pages)
 │    └─ useData(port.todayView, …)  loading / offline / error states
-├─ DataPort (interface)                                  ← src/core/port.ts (new)
+├─ DataPort (interface)                                  ← src/lib/port.ts (v0.9.2 PoC: weight)
 │    ├─ web adapter: Next.js route handlers → server read models (today's code)
 │    └─ device adapter: read models on the device, over async SQLite
 ├─ Core (pure TypeScript, shared)                        ← src/lib (already portable, CI-guarded)
@@ -56,6 +56,45 @@ iPhone app (Capacitor 8, WKWebView, bundle id fixed forever so updates keep data
   - the **screen** is a pure component with data passed in, shared;
   - the **route** loads data: the server on the web, `useData()` on the phone.
 - **Next.js static export** (`output: "export"`) builds the screens for the app bundle. Dynamic routes become query parameters.
+
+## 2a. Proof of concept in v0.9.2 (web only, verified)
+
+**Review against v0.9.1.** The plan still holds. v0.9.1 only changed screens and navigation: no new tables, no new
+server dependencies. Page and API counts in §3 are from 0.8.1; v0.9.1 added `/progress` (26 pages) and moved no data
+access. The DataPort location changed from `src/core/port.ts` to **`src/lib/port.ts`**, so the existing portability
+guard (`tests/unit/portability.test.ts`) covers it with no new rule.
+
+**What was built (one read screen, one write):**
+
+| Part | File | Runs on |
+|---|---|---|
+| Interface: `weight.history()`, `weight.logMorning()` (async, plain data) | `src/lib/port.ts` | both |
+| Pure projection (rows → history), moved verbatim from the server query | `src/lib/weight-history.ts` | both |
+| Server adapter over the existing synchronous functions | `src/server/port.ts` | web server |
+| Client commands over the existing HTTP API, plus an optional `PortProvider` for a future device adapter | `src/ui/port.tsx` | browser / WebView |
+| Pure screen, data passed in | `src/screens/WeightHistoryScreen.tsx` | both |
+| Route = loader only: `<WeightHistoryScreen h={await serverPort().weight.history()} />` | `src/app/weight/history/page.tsx` | web server |
+
+The API route (`POST /api/weight`, morning mode) and the page both call the same server adapter, so validation and
+messages cannot drift. `WeightQuickLog` calls `useWeightCommands()`: today that is the HTTP adapter; in the app, a
+`PortProvider` with a device adapter replaces it without touching the component.
+
+**Verified identical:** rendered HTML of `/weight/history` (before and after a weigh-in), `/weight` and seven other
+pages on the fictional demo database, byte for byte after removing build hashes; the four API responses of the
+weigh-in (created, updated, future date, out of range); `tests/integration/data-port.test.ts` compares the new
+projection with a verbatim copy of the v0.9.1 query on mixed fixtures.
+
+**Decisions:**
+- **The port is per feature, at read-model level** (`weight.history`), not a generic `Db`. Screens never see SQL. The
+  async `Db` interface in §2 is still needed, but *inside* the device adapter, not in the screens.
+- **No `Db` rewrite yet.** The server adapter wraps the synchronous functions in `async`. This costs nothing on the
+  web and keeps the async boundary where the phone needs it.
+- **No Capacitor dependency.** Nothing in the web build imports a native plugin; the device adapter does not exist yet.
+- **Extending it:** one feature at a time (food diary, Today), each with the same identity check
+  (`scripts/perf/snapshot.ts` for read models, HTML comparison for screens).
+
+**What it does not prove:** async SQLite on a device, static export, offline behaviour. Those remain the device
+gates in §6 and wait for the physical iPhone results.
 
 ## 3. Inventory
 
@@ -152,7 +191,7 @@ The SQL is standard SQLite. `json_extract` is available in the iOS SQLite / SQLC
 1. **Async `Db` interface** on the web.
    - Convert read models and writes to `async`. Tests stay green, and the web behaves the same.
    - Large but mechanical: about 60 files. Done area by area, each behind CI.
-2. **DataPort plus screens:** move page JSX into `src/screens/*`, with web routes as thin loaders.
+2. **DataPort plus screens:** move page JSX into `src/screens/*`, with web routes as thin loaders. Pattern proven in v0.9.2 for weight (§2a).
 3. **Device adapter:** Capacitor SQLite (SQLCipher), migrations at start, the sync engine with CapacitorHttp, Keychain tokens, native OAuth.
 4. **Static export inside Capacitor:** router shim for `Link` / search params, offline and loading states, safe areas.
 5. **Device services:** native scanner, Files export / backup / restore, delete-all, BGAppRefreshTask.

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.2 — 2026-11-30 (Performance and architecture preparation)
+Measured, not assumed: fictional stress databases of 30 days, 90 days, 1 year and 3 years (up to 32 million heart-rate samples), before and after each change. Every optimisation returns exactly the same results; the proofs are listed with each item. No feature, calculation, data format or security control changed. Measurements: [PERFORMANCE](PERFORMANCE.md).
+
+### Faster and lighter
+- **Sync writes no longer grow memory.** Each heart-rate sample, observation and daily value prepared a new SQLite statement whose native memory lingered (about 5.5 KB per row: 1.1 GB after writing 30 days of heart rate). They now reuse one statement per row shape: **18× faster** and flat memory. Proof: `tests/integration/store-upsert.test.ts` against the previous upserts.
+- **After each sync, no full heart-rate scan.** Finding days that still need derived values read the date of every sample (seconds at a year of data, blocking the server). It now checks only days without derived values, using the index. Proof: `tests/integration/derive-dates.test.ts`, `scripts/perf/derive-dates-check.ts`.
+- **Health page:** the latest value of each measurement is read from the last 14 days first, and from 90 days only when needed: 458 → 104 SQL statements per page.
+- **Health monitor and sleep metrics:** sleep-time vitals are read with one query instead of one per night (103 → 14 statements), and a page that needs the same nights several times loads them once.
+- **Today and Sleep:** the earliest-date lookup uses the indexes instead of scanning.
+- Output identity: `scripts/perf/snapshot.ts` compares every read model before and after on the stress databases. Identical except the removed, unused `days` field of the Health index.
+
+### Navigation
+- **Journal and Goals opened from a Today card go back to Today again**, as in v0.9.0. From Progress they still go back to Progress. Found by the v0.9.1 regression review ([UX_ARCHITECTURE §5](UX_ARCHITECTURE.md)): no page became unreachable; Goals is one tap further on the default layout (accepted).
+
+### Architecture (preparation for the iPhone app)
+- **DataPort proof of concept:** a small async interface (`src/lib/port.ts`) with a server adapter and a client adapter, used by the weight history screen (read) and the morning weigh-in (write). The screen is a pure component (`src/screens`). Rendered pages and API responses are byte-identical before and after. No Capacitor or native dependency in the web app. Details and decisions: [NATIVE_MIGRATION §2a](NATIVE_MIGRATION.md).
+
+### Tooling
+- `scripts/perf/*`: stress databases (`SEED_STRESS=1`), read-model profiler, HTTP and browser benchmarks (iPhone profile, 4× CPU throttle, network blocked), bundle size, write benchmark, output snapshots. See [TESTING](TESTING.md).
+
 ## 0.9.1 — 2026-11-29 (Information architecture and UX overhaul)
 Calmer and more logical: show what matters first, keep everything one tap away. No features were added or removed, and no calculation, data format or security control changed. Audit, sitemap and before/after page lengths: [UX_ARCHITECTURE](UX_ARCHITECTURE.md).
 

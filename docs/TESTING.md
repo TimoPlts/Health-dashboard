@@ -21,8 +21,17 @@ npm ci --ignore-scripts && npm rebuild esbuild
 ```
 esbuild is the only dependency with a real install script. Node 22 LTS is what CI uses.
 
-## Release checks (0.6.0, repeated for 0.7.0, 0.7.1 and 0.8.0)
-`npm run lint` · `npm test` · `npm run db:seed-demo && npm run test:e2e` · `npm run build` · gitleaks over the full history · `npm audit` · a production smoke test (`next start` with an isolated home and throwaway secrets: headers/CSP, login, CSRF, logout revocation, tailnet gate, login brake across a restart) and a browser pass over every page of the production build checking for CSP violations. Results: [RELEASE_AUDIT](RELEASE_AUDIT.md).
+## Release checks (0.6.0, repeated for every release since)
+`npm run lint` · `npm test` · `npm run db:seed-demo && npm run test:e2e` · `npm run build` · gitleaks over the full history · `npm audit` · a production smoke test (`next start` with an isolated home and throwaway secrets: headers/CSP, login, CSRF, logout revocation, tailnet gate, login brake across a restart) and a browser pass over every page of the production build checking for CSP violations. Since 0.9.2 the last two are scripts: `npx tsx scripts/release/smoke.ts` and `npx tsx scripts/release/browser-pass.ts` (after `npm run build` and `npm run db:seed-demo`). Results: [RELEASE_AUDIT](RELEASE_AUDIT.md).
+
+## Performance tools (0.9.2)
+All on FICTIONAL data, in an isolated temporary home, with every outbound connection refused (`scripts/perf/block-network.cjs`). Results: [PERFORMANCE](PERFORMANCE.md).
+- Stress databases: `SEED_STRESS=1 SEED_DAYS=365 SEED_HR_STEP_S=3 SEED_FILE=<path> npx tsx scripts/seed-demo.ts` (health and nutrition history, 1,500 custom foods). Write them outside the repo.
+- `scripts/perf/readmodels.ts --db <db>`: every page's read model, cold and warm, SQL statements per model.
+- `scripts/perf/http-bench.ts --db <db>` and `browser-bench.ts --db <db>`: production server (`npm run build` first): page and API latency, startup, memory; browser on an iPhone profile with 4× CPU throttling.
+- `scripts/perf/bundle-size.ts`: client JavaScript, raw and gzip.
+- `scripts/perf/snapshot.ts`: canonical output of every read model; run on the old and new code and `--compare` to prove an optimisation changes nothing.
+- `scripts/perf/derive-dates-check.ts`: post-sync derive scan, previous vs current, on a stress database.
 
 `tests/unit/runtime-home.test.ts` covers the storage-safety guard (OneDrive/repo rejection, home resolution, config parsing).
 

@@ -214,3 +214,22 @@ v0.9.1 reworks information architecture and UX: navigation, page structure, surf
 | Secret scan · dependency audit | gitleaks 0 · production 0 |
 
 **Not verified:** review on a physical iPhone in Safari.
+
+## 12. v0.9.2 release checks (2026-11-30)
+
+v0.9.2 is performance and architecture preparation. **Unchanged:** routes, APIs, calculations, migrations (none
+added), settings format, dependencies and security controls. **Changed:** query and write paths with proven identical
+output, Journal/Goals back links from Today, and the weight DataPort proof of concept.
+
+| Check | Result |
+|---|---|
+| TypeScript, unit + integration | clean · **373 / 373** (new: store-upsert, derive-dates, data-port, nav) |
+| E2E + axe (3 projects) | **42 / 42**, incl. back navigation from Today and from Progress |
+| Output identity | all 27 read models identical before/after on 30-day, 90-day, 1-year and 3-year fictional databases (except the removed, unused `days` field); HTML of 9 pages identical on the demo database except the intended Journal links; weigh-in API responses identical |
+| Production build | passed (the file-tracing warnings for `auth-state.ts` predate this release) |
+| Production smoke test | **113 / 113**, now a script (`scripts/release/smoke.ts`): headers and CSP, no-store, tailnet gate (Funnel, proxy without identity, forwarded host), login gate on 22 pages, 2 GET and 9 POST endpoints incl. delete-all and export, login, cookie flags, a crawl of every page from Today (131 pages demo, 93 empty), same-origin checks, logout revocation, login brake across a restart |
+| Browser pass on the production build | `scripts/release/browser-pass.ts`: 131 pages, **0** CSP violations, page errors, console errors or external requests (detector verified with a deliberately blocked image) |
+| Secret scan · dependency audit | gitleaks 8.30.1 (checksum-verified): full history of all refs and the staged release **0 findings** · `npm audit --omit=dev` **0** |
+| Data used | fictional only: demo database and generated stress databases in a temporary folder outside the repo; the measurement servers refused every outbound connection |
+
+**Not verified:** real-data timings on the production PC; a physical iPhone.

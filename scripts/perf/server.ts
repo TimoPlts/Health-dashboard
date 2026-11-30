@@ -10,21 +10,23 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { hashPassword } from "../../src/server/crypto";
 
-export interface PerfServer { base: string; dbPath: string; startupMs: number; child: ChildProcess; login(): Promise<string>; rssMb(): number | null; stop(): Promise<void> }
+export interface PerfServer { base: string; home: string; dbPath: string; password: string; startupMs: number; child: ChildProcess; login(): Promise<string>; rssMb(): number | null; stop(): Promise<void> }
+/** reuse: start again on the home (and password) of a stopped server, e.g. to test state that survives a restart. srcDb null = empty database. */
+export interface PerfOptions { reuse?: { home: string; password: string }; keepHome?: boolean; env?: Record<string, string> }
 
-export async function startPerfServer(srcDb: string, port: number): Promise<PerfServer> {
+export async function startPerfServer(srcDb: string | null, port: number, opts: PerfOptions = {}): Promise<PerfServer> {
   const base = `http://127.0.0.1:${port}`;
-  const home = mkdtempSync(path.join(os.tmpdir(), "baseline-perf-"));
+  const home = opts.reuse?.home ?? mkdtempSync(path.join(os.tmpdir(), "baseline-perf-"));
   const dbPath = path.join(home, "perf.db");
-  copyFileSync(srcDb, dbPath);
-  const password = randomBytes(12).toString("hex");
+  if (!opts.reuse && srcDb) copyFileSync(srcDb, dbPath);
+  const password = opts.reuse?.password ?? randomBytes(12).toString("hex");
   const t0 = performance.now();
   const child = spawn(process.execPath, [path.join("node_modules", "next", "dist", "bin", "next"), "start", "-H", "127.0.0.1", "-p", String(port)], {
     env: {
       ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "1", BASELINE_HOME: home, DATABASE_PATH: dbPath,
       APP_PASSWORD_HASH: hashPassword(password), SESSION_SECRET: randomBytes(32).toString("base64"), ENCRYPTION_KEY: randomBytes(32).toString("base64"),
       APP_BASE_URL: base, HOME_TIME_ZONE: "Europe/Brussels", BASELINE_DISABLE_SCHEDULER: "1", DEMO_MODE: "",
-      NODE_OPTIONS: `--require ${path.resolve("scripts/perf/block-network.cjs")}`,
+      NODE_OPTIONS: `--require ${path.resolve("scripts/perf/block-network.cjs")}`, ...opts.env,
     },
     stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
   });
@@ -39,11 +41,11 @@ export async function startPerfServer(srcDb: string, port: number): Promise<Perf
     if (process.platform === "win32") { try { execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" }); } catch { /* gone */ } }
     else child.kill("SIGTERM");
     await new Promise((r) => setTimeout(r, 500));
-    rmSync(home, { recursive: true, force: true });
+    if (!opts.keepHome) rmSync(home, { recursive: true, force: true });
   };
   if (startupMs < 0) { await stop(); throw new Error(`server did not start:\n${log.slice(-2000)}`); }
   return {
-    base, dbPath, startupMs, child, stop,
+    base, home, dbPath, password, startupMs, child, stop,
     async login() {
       const fd = new FormData(); fd.set("password", password);
       const r = await fetch(`${base}/api/auth/login`, { method: "POST", body: fd, headers: { origin: base } });

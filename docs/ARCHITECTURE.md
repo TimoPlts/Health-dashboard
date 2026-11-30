@@ -28,6 +28,7 @@ Single-user, local-first web app (installable PWA) with a server that owns crede
 | Calculated metrics | `src/lib/metrics/*` | pure, versioned, tested. |
 | Analytics | `src/server/analytics/*` | `series.ts` (per-day series from normalized tables), `derive.ts` (`derived_daily` cache: TRIMP, zones, worn time; rebuilt after each sync), `scores.ts` (recovery, readiness, sleep score/debt, ACWR, flags; computed on read), `registry.ts` (every metric: source, unit, explanation, method), `values.ts` (metric detail), `workouts.ts` (Google sessions → workouts). |
 | Page read models | `src/server/views.ts` | one function per page, plain data to Server Components. |
+| Data access port (0.9.2 PoC) | `src/lib/port.ts` (interface), `src/server/port.ts` (server adapter), `src/ui/port.tsx` (client commands + provider), `src/screens/*` (pure screens) | Async, per-feature interface for the future iPhone app. Only weight history and the morning weigh-in use it so far; see [NATIVE_MIGRATION §2a](NATIVE_MIGRATION.md). |
 | Scheduler | `src/instrumentation.ts` → `src/server/sync/scheduler.ts` | in-process timer (Settings interval, default 30 min), backoff on failure, cross-process lock file in BASELINE_HOME. |
 | Nutrition (0.8.0) | `src/lib/nutrition/*` (pure: barcodes, OFF normalisation, nutrients, diary, recipes, energy balance), `src/server/food/*` (library, lookup order, cache, image proxy, OFF client, demo provider), `src/server/analytics/nutrition.ts`, `/api/food/*`, `src/ui/food/*` (scanner, logger, forms) | See [ADR-0006](adr/0006-food-data.md). Lookup: library → cache → Open Food Facts → manual. Diary entries store value snapshots. |
 | Settings | `settings` table, `src/server/settings.ts`, `/api/settings` | sleep need, HRmax override, auto-sync interval, Google profile age. |
@@ -57,7 +58,10 @@ Hevy: templates full refresh → workouts full backfill once → afterwards `/v1
 - Workout ↔ HR matching: samples with `startMs ≤ t < endMs` (stats). The chart shows −5/+10 min context. With multiple HR sources, the source with the most samples in the window wins (no merging).
 
 ## Future native client
-The UI talks only to its own server. A future Expo/Swift client (for live BLE HR or HealthKit) would call the same server through JSON endpoints. Read models in `queries.ts` are already plain-JSON shaped.
+The planned iPhone app (Capacitor, local SQLite) reuses the screens and `src/lib` and swaps the data source behind the DataPort: see [NATIVE_MIGRATION](NATIVE_MIGRATION.md). The web app does not depend on it.
+
+## Performance
+Measured on fictional stress databases up to several years: [PERFORMANCE](PERFORMANCE.md). Tools: `scripts/perf/*`; read-model output identity before/after a change: `scripts/perf/snapshot.ts`.
 
 ## Nutrition (0.8.0)
 - **Outbound:** the server alone talks to Open Food Facts (`world.openfoodfacts.org` product API, `search.openfoodfacts.org` search, `images.openfoodfacts.org` images). The browser keeps `connect-src 'self'` and `img-src 'self'`.
