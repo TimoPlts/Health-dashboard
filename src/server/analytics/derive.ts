@@ -42,7 +42,25 @@ export function computeDerived(db: DB, dates: string[], timeZone: string): { day
 /** Dates to (re)derive after a sync: the last `recentDays` days plus any day with HR samples but no derived row. */
 export function datesNeedingDerive(db: DB, today: string, recentDays: number, fbOffsetS: number): string[] {
   const have = new Set((db.all(sql`select distinct date from derived_daily where metric = 'hr_worn_min'`) as { date: string }[]).map((r) => r.date));
-  const withHr = (db.all(sql.raw(`select distinct date((t_ms + coalesce(utc_offset_s, ${fbOffsetS}) * 1000) / 1000, 'unixepoch') as date from heart_rate_samples`)) as { date: string }[]).map((r) => r.date);
   const recent = dateRange(shiftDate(today, -recentDays + 1), today);
-  return [...new Set([...withHr.filter((d) => !have.has(d)), ...recent])].sort();
+  // Days with heart rate but no derived row (derive-dates@2). Same answer as reading the civil date of every sample,
+  // which scanned the whole table after each sync (3.7 s at 90 days, growing with history, blocking the server).
+  // Now: the time span comes from the t_ms index, and only days WITHOUT a derived row are checked, each with one
+  // bounded EXISTS on the same civil-date expression (the window is padded by the widest UTC offset, ±14 h).
+  // Two scalar subqueries: SQLite answers a lone min() or max() from the index, but scans the table for both at once.
+  const span = db.get(sql`select (select min(t_ms) from heart_rate_samples) as lo, (select max(t_ms) from heart_rate_samples) as hi`) as { lo: number | null; hi: number | null } | undefined;
+  const missing: string[] = [];
+  if (span?.lo != null && span.hi != null) {
+    const PAD = 14 * 3_600_000, fb = Math.trunc(fbOffsetS);
+    // "civil date of t is D" ⇔ t + offset ∈ [D 00:00, D+1 00:00) — plain arithmetic instead of date() per row.
+    const hasHr = db.$client.prepare(`select 1 from heart_rate_samples where t_ms >= ? and t_ms < ?
+      and t_ms + coalesce(utc_offset_s, ${fb}) * 1000 >= ? and t_ms + coalesce(utc_offset_s, ${fb}) * 1000 < ? limit 1`);
+    for (const d of dateRange(new Date(span.lo - PAD).toISOString().slice(0, 10), new Date(span.hi + PAD).toISOString().slice(0, 10))) {
+      if (have.has(d)) continue;
+      const t0 = Date.parse(`${d}T00:00:00Z`), t1 = t0 + 86_400_000;
+      // Probe the window of the home offset first (usually a hit on the first row), then the padded window.
+      if (hasHr.get(t0 - fb * 1000, t1 - fb * 1000, t0, t1) || hasHr.get(t0 - PAD, t1 + PAD, t0, t1)) missing.push(d);
+    }
+  }
+  return [...new Set([...missing, ...recent])].sort();
 }

@@ -34,10 +34,16 @@ export function parseRange(v: string | string[] | undefined, fallback: RangeKey 
 }
 
 export function earliestDataDate(db: DB, fb: number): string | null {
-  const r = db.get(sql.raw(`select min(d) as d from (
-    select min(date) as d from daily_metrics union all
-    select date((min(t_ms) + ${fb} * 1000) / 1000, 'unixepoch') from heart_rate_samples union all
-    select date((min(start_ms) + ${fb} * 1000) / 1000, 'unixepoch') from observations)`)) as { d: string | null } | undefined;
+  // Each min() is a bare scalar subquery, so SQLite answers it from an index instead of scanning the table (wrapping
+  // min() in date() disabled that: 166 ms at 90 days). observations is indexed by (data_type, start_ms), so its
+  // minimum is the smallest per-type minimum, found by skipping from type to type. Same result as before.
+  const r = db.get(sql.raw(`with recursive types(dt) as (
+      select (select min(data_type) from observations)
+      union all select (select min(data_type) from observations where data_type > types.dt) from types where types.dt is not null)
+    select min(d) as d from (
+      select (select min(date) from daily_metrics) as d union all
+      select date(((select min(t_ms) from heart_rate_samples) + ${fb} * 1000) / 1000, 'unixepoch') union all
+      select date(((select min((select min(start_ms) from observations where data_type = types.dt)) from types where dt is not null) + ${fb} * 1000) / 1000, 'unixepoch'))`)) as { d: string | null } | undefined;
   return r?.d ?? null;
 }
 
@@ -127,11 +133,16 @@ export function sleepView(date: string, c: Ctx = ctx()) {
 export function healthIndex(end: string, c: Pick<Ctx, "db" | "fb"> = ctx()) {
   const { db, fb } = c;
   const scores = computeScores(db, shiftDate(end, -13), end, fb);
+  const sparkFrom = shiftDate(end, -13);
   return METRICS.map((def) => {
-    const s = metricSeries(db, def, shiftDate(end, -89), end, fb, def.series.kind === "score" ? scores : undefined);
+    const sc = def.series.kind === "score" ? scores : undefined;
+    // Latest value within 90 days. Most metrics have data in the last 14 days, and then the latest value is there, so
+    // the 90-day query only runs for sparse ones (e.g. an occasional weigh-in): same result, a fraction of the rows.
+    let s = metricSeries(db, def, sparkFrom, end, fb, sc);
+    if (s.size === 0) s = metricSeries(db, def, shiftDate(end, -89), end, fb, sc);
     const dates = [...s.keys()].sort();
     const last = dates.at(-1);
-    return { def, latest: last ? { date: last, value: s.get(last)! } : null, spark: dateRange(shiftDate(end, -13), end).map((d) => s.get(d) ?? null), days: s.size };
+    return { def, latest: last ? { date: last, value: s.get(last)! } : null, spark: dateRange(sparkFrom, end).map((d) => s.get(d) ?? null) };
   });
 }
 

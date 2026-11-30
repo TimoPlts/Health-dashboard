@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { sql } from "drizzle-orm";
 import type { DB } from "../db/client";
 
@@ -100,9 +101,19 @@ export function nightSampleSeries(db: DB, dataType: string, from: string, to: st
   const { nights } = nightSeries(db, from, to, fbOffsetS);
   const col = attr ? sql`json_extract(attrs, ${"$." + attr})` : sql`value`;
   const out: DaySeries = new Map();
+  if (!nights.size) return out;
+  // One query for the whole span (was one per night), then each night takes the samples inside its own interval,
+  // with the same inclusive bounds as before (night-samples@2: same results, ~N fewer statements).
+  const list = [...nights.values()];
+  const lo = Math.min(...list.map((n) => n.startMs)), hi = Math.max(...list.map((n) => n.endMs));
+  const rows = db.all(sql`select start_ms as t, ${col} as v from observations where data_type = ${dataType} and start_ms >= ${lo} and start_ms <= ${hi} order by start_ms`) as { t: number; v: number | null }[];
+  const firstAtOrAfter = (ms: number) => { let a = 0, b = rows.length; while (a < b) { const m = (a + b) >> 1; if (rows[m]!.t < ms) a = m + 1; else b = m; } return a; };
   for (const [date, n] of nights) {
-    const vals = (db.all(sql`select ${col} as v from observations where data_type = ${dataType} and start_ms >= ${n.startMs} and start_ms <= ${n.endMs}`) as { v: number | null }[])
-      .map((r) => r.v).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    const vals: number[] = [];
+    for (let i = firstAtOrAfter(n.startMs); i < rows.length && rows[i]!.t <= n.endMs; i++) {
+      const v = rows[i]!.v;
+      if (typeof v === "number" && Number.isFinite(v)) vals.push(v);
+    }
     if (!vals.length) continue;
     out.set(date, agg === "min" ? Math.min(...vals) : agg === "max" ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0) / vals.length);
   }
@@ -122,8 +133,15 @@ export interface NightRow {
   stages: Record<string, number>;
 }
 
-/** Main sleep per wake date (longest session if `mainSleep` is missing). Naps are returned separately. */
-export function nightSeries(db: DB, from: string, to: string, fbOffsetS: number): { nights: Map<string, NightRow>; naps: NightRow[] } {
+/**
+ * Main sleep per wake date (longest session if `mainSleep` is missing). Naps are returned separately.
+ * Memoised per server render with React `cache` (a pass-through everywhere else, e.g. API routes, scripts, tests):
+ * one page asks for the same nights once per sleep metric, so this ran up to 14 times per render. Callers treat the
+ * result as read-only.
+ */
+export const nightSeries = cache((db: DB, from: string, to: string, fbOffsetS: number) => loadNights(db, from, to, fbOffsetS));
+
+function loadNights(db: DB, from: string, to: string, fbOffsetS: number): { nights: Map<string, NightRow>; naps: NightRow[] } {
   const d = civil("s.end_ms", "s.end_offset_s", fbOffsetS);
   const rows = db.all(sql`
     select ${d} as date, s.id, s.start_ms as startMs, s.end_ms as endMs, s.start_offset_s as startOffsetS, s.end_offset_s as endOffsetS,
