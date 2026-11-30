@@ -38,6 +38,31 @@ export function resolveSourceId(db: DB, s: SourceDescriptor, cache = new Map<str
   return id;
 }
 
+/**
+ * Reusable upsert for the high-volume tables (store-upsert@2). Drizzle prepares a new statement for every query, and
+ * each one holds native SQLite memory until V8 collects its small wrapper, which rarely happens: writing one day of
+ * heart rate at a time kept ~5.5 KB per row (1.1 GB after 30 days at 15 s). This prepares each statement once per
+ * connection. Same semantics as the Drizzle call it replaces: an `undefined` field is neither inserted (column
+ * default) nor updated (old value kept); `null` is written as NULL; JSON columns are stringified.
+ */
+type Row = Record<string, unknown>;
+const upsertCache = new WeakMap<object, Map<string, { run(...p: unknown[]): unknown }>>();
+function upsert(db: DB, table: string, row: Row, conflict: readonly string[], update: readonly string[], json: readonly string[] = []) {
+  const cols = Object.keys(row).filter((k) => row[k] !== undefined);
+  const set = update.filter((k) => row[k] !== undefined);
+  const key = `${table}|${cols.join(",")}|${set.join(",")}`;
+  const client = db.$client;
+  let cache = upsertCache.get(client);
+  if (!cache) upsertCache.set(client, (cache = new Map()));
+  let st = cache.get(key);
+  if (!st) {
+    const q = (c: string) => `"${c}"`;
+    st = client.prepare(`insert into ${q(table)} (${cols.map(q).join(", ")}) values (${cols.map(() => "?").join(", ")}) on conflict (${conflict.map(q).join(", ")}) do ${set.length ? `update set ${set.map((c) => `${q(c)} = excluded.${q(c)}`).join(", ")}` : "nothing"}`);
+    cache.set(key, st);
+  }
+  st.run(...cols.map((c) => (json.includes(c) && row[c] !== null ? JSON.stringify(row[c]) : row[c])));
+}
+
 export interface WriteStats { hr: number; obs: number; daily: number; sleep: number; exercise: number; deleted: number }
 
 /**
@@ -55,23 +80,20 @@ export function writeBatch(
   db.transaction((tx) => {
     const d = tx as unknown as DB;
     for (const r of batch.hr) {
-      d.insert(t.heartRateSamples).values({ sourceId: resolveSourceId(d, r.source, cache), tMs: r.tMs, utcOffsetS: r.utcOffsetS, bpm: r.bpm, motion: r.motion, rawPageId })
-        .onConflictDoUpdate({ target: [t.heartRateSamples.sourceId, t.heartRateSamples.tMs], set: { bpm: r.bpm, motion: r.motion, utcOffsetS: r.utcOffsetS, rawPageId } }).run();
+      upsert(db, "heart_rate_samples", { source_id: resolveSourceId(d, r.source, cache), t_ms: r.tMs, utc_offset_s: r.utcOffsetS, bpm: r.bpm, motion: r.motion, raw_page_id: rawPageId },
+        ["source_id", "t_ms"], ["bpm", "motion", "utc_offset_s", "raw_page_id"]);
       stats.hr++;
     }
     for (const r of batch.obs) {
       const sourceId = resolveSourceId(d, r.source, cache);
-      d.insert(t.observations).values({ dataType: r.dataType, sourceId, startMs: r.startMs, endMs: r.endMs, variant: r.variant, utcOffsetS: r.utcOffsetS, value: r.value, unit: r.unit, attrs: r.attrs, recordName: r.recordName, rawPageId })
-        .onConflictDoUpdate({
-          target: [t.observations.dataType, t.observations.sourceId, t.observations.startMs, t.observations.endMs, t.observations.variant],
-          set: { value: r.value, unit: r.unit, attrs: r.attrs, utcOffsetS: r.utcOffsetS, recordName: r.recordName, rawPageId },
-        }).run();
+      upsert(db, "observations", { data_type: r.dataType, source_id: sourceId, start_ms: r.startMs, end_ms: r.endMs, variant: r.variant, utc_offset_s: r.utcOffsetS, value: r.value, unit: r.unit, attrs: r.attrs, record_name: r.recordName, raw_page_id: rawPageId },
+        ["data_type", "source_id", "start_ms", "end_ms", "variant"], ["value", "unit", "attrs", "utc_offset_s", "record_name", "raw_page_id"], ["attrs"]);
       stats.obs++;
     }
     for (const r of batch.daily) {
       const sourceId = resolveSourceId(d, r.source, cache);
-      d.insert(t.dailyMetrics).values({ metric: r.metric, date: r.date, sourceId, value: r.value, unit: r.unit, attrs: r.attrs, rawPageId })
-        .onConflictDoUpdate({ target: [t.dailyMetrics.metric, t.dailyMetrics.date, t.dailyMetrics.sourceId], set: { value: r.value, unit: r.unit, attrs: r.attrs, rawPageId } }).run();
+      upsert(db, "daily_metrics", { metric: r.metric, date: r.date, source_id: sourceId, value: r.value, unit: r.unit, attrs: r.attrs, raw_page_id: rawPageId },
+        ["metric", "date", "source_id"], ["value", "unit", "attrs", "raw_page_id"], ["attrs"]);
       stats.daily++;
     }
     if (replace?.kind === "sleep") {
