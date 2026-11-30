@@ -72,7 +72,8 @@ export function PhaseEditor({ phase, defaults, trigger, triggerClassName, curren
   );
 }
 
-export interface HistoryEntry { key: string; tMs: number; sourceId: number; time: string; kg: number; manual: boolean; source: string; note: string | null; day: boolean }
+export type { WeightHistoryEntry as HistoryEntry } from "@/lib/weight-history";
+import type { WeightHistoryEntry as HistoryEntry } from "@/lib/weight-history";
 
 /** Edit / delete a manual weigh-in, or make any weigh-in the day's morning weigh-in. Google entries are read-only. */
 export function EntryActions({ e, dateLabel }: { e: HistoryEntry; dateLabel: string }) {

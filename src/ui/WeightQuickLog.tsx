@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import type { QuickLogData } from "@/server/analytics/weight";
 import { Icon } from "./icons";
 import { cx } from "./kit";
+import { useWeightCommands } from "./port";
 
 const shift = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
@@ -19,6 +20,7 @@ const parse = (s: string) => { const n = Number(s.replace(",", ".").trim()); ret
  */
 export function WeightQuickLog({ q, compact, showLink = true }: { q: QuickLogData; compact?: boolean; showLink?: boolean }) {
   const router = useRouter();
+  const commands = useWeightCommands();
   const reduce = useReducedMotion();
   const [date, setDate] = useState(q.today);
   const existing = q.recent[date];
@@ -38,10 +40,9 @@ export function WeightQuickLog({ q, compact, showLink = true }: { q: QuickLogDat
   };
   const step = (delta: number) => { const base = Number.isFinite(kg) ? kg : q.lastKg ?? 70; setValue(fmt1(Math.round((base + delta) * 10) / 10)); setMsg(null); };
   const save = () => start(async () => {
-    const r = await fetch("/api/weight", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "morning", date, kg: Math.round(kg * 100) / 100, note: note.trim() || null }) });
-    const j = (await r.json().catch(() => ({}))) as { action?: string; error?: string };
-    if (!r.ok) { setMsg({ ok: false, text: j.error ?? "Could not save" }); return; }
-    setMsg({ ok: true, text: j.action === "updated" ? "Updated" : j.action === "linked" ? "Matched your scale reading" : "Saved" });
+    const r = await commands.logMorning({ date, kg: Math.round(kg * 100) / 100, note: note.trim() || null });
+    if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
+    setMsg({ ok: true, text: r.action === "updated" ? "Updated" : r.action === "linked" ? "Matched your scale reading" : "Saved" });
     router.refresh();
   });
 

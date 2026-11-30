@@ -2,6 +2,7 @@ import type { DB } from "../db/client";
 import { getSettings } from "../settings";
 import { listPhases, weightData, type WeightEntryLocal } from "../weight";
 import { trendAt, weightChange, weightGoalProgress } from "@/lib/metrics/weight";
+import { projectWeightHistory } from "@/lib/weight-history";
 import { addDays, consistency, extremes, phaseOn, phaseProgress, weekOverWeek, type DailyWeight } from "@/lib/metrics/weight-tracker";
 
 export const WEIGHT_RANGES = { "7d": 7, "30d": 30, "90d": 90, "6m": 182, "1y": 365, all: 0 } as const;
@@ -79,17 +80,5 @@ export type WeightView = ReturnType<typeof weightView>;
 
 /** Chronological weigh-in history (newest first), grouped by day, with the day's chosen weigh-in marked. */
 export function weightHistory(db: DB, fbOffsetS: number, tz: string, limitDays = 120) {
-  const { daily, entries } = weightData(db, fbOffsetS);
-  const tf = timeFmt(tz);
-  const chosen = new Map(daily.map((d) => [d.date, d]));
-  const byDate = new Map<string, WeightEntryLocal[]>();
-  for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
-  const dates = [...byDate.keys()].sort().reverse();
-  return {
-    totalDays: dates.length, totalEntries: entries.length,
-    days: dates.slice(0, limitDays).map((date) => ({
-      date, basis: chosen.get(date)!.basis,
-      entries: byDate.get(date)!.map((e) => ({ key: e.key, tMs: e.tMs, sourceId: e.sourceId, time: tf.format(e.tMs), kg: e.kg, manual: e.manual, source: e.source, note: e.note, day: e.key === chosen.get(date)!.key })),
-    })),
-  };
+  return projectWeightHistory(weightData(db, fbOffsetS), tz, limitDays);
 }
