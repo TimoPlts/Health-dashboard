@@ -3,6 +3,11 @@
  * The app shows a permanent "DEMO MODE" banner when DEMO_MODE=1. Covers every Google stream Baseline uses, 60 days,
  * so baselines, recovery and ACWR are calibrated, plus the last 2 days with a deliberately poor night.
  *   npm run db:seed-demo
+ *
+ * Stress databases for performance measurements (docs/PERFORMANCE.md), also FICTIONAL:
+ *   SEED_STRESS=1 SEED_DAYS=365 SEED_HR_STEP_S=3 SEED_FILE=<path outside the repo> npm run db:seed-demo
+ * Stress mode extends the journal, weigh-ins and nutrition diary to the whole span and adds a large food library.
+ * Without these variables the demo database is generated exactly as before.
  */
 import { rmSync } from "node:fs";
 import { openDatabase } from "../src/server/db/client";
@@ -20,7 +25,8 @@ import { DEMO_CODES, DEMO_PRODUCTS } from "../src/server/food/demo-provider";
 import { EMPTY_NUTRIENTS } from "../src/lib/nutrition/nutrients";
 import { DEFAULT_MEALS } from "../src/lib/nutrition/settings";
 
-const FILE = "./data/demo.db";
+const STRESS = process.env.SEED_STRESS === "1";
+const FILE = process.env.SEED_FILE || "./data/demo.db";
 for (const f of [FILE, `${FILE}-wal`, `${FILE}-shm`]) rmSync(f, { force: true });
 const db = openDatabase(FILE);
 
@@ -32,7 +38,10 @@ const band: SourceDescriptor = { provider: "google", platform: "FITBIT", recordi
 const rec: SourceDescriptor = { provider: "google", platform: "RECONCILED" };
 const rollup: SourceDescriptor = { provider: "google", platform: "ROLLUP" };
 const hk: SourceDescriptor = { provider: "google", platform: "HEALTH_KIT", recordingMethod: "UNKNOWN", appPackage: "com.hevyapp.hevy" };
-const TZ = "Europe/Brussels", OFF = 3600, AGE = 32, HRMAX = 220 - AGE, DAYS = 60;
+const TZ = "Europe/Brussels", OFF = 3600, AGE = 32, HRMAX = 220 - AGE, DAYS = Number(process.env.SEED_DAYS) || 60;
+const HR_STEP_MS = (Number(process.env.SEED_HR_STEP_S) || 15) * 1000;
+/** Day-of-cycle 0..6, identical to the original `(o + 60) % 7` for o ≥ −60 and still correct further back. */
+const cyc = (o: number) => (((o + 60) % 7) + 7) % 7;
 setSetting(db, "profileAge", AGE);
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 const dayStr = (o: number) => new Date(Date.parse(`${today}T00:00:00Z`) + o * 86_400_000).toISOString().slice(0, 10);
@@ -43,7 +52,7 @@ for (let o = -(DAYS - 1); o <= 0; o++) {
   const [d0] = civilDayBounds(date, TZ);
   const b: NormalizedBatch = emptyBatch();
   const poor = o === 0; // last night short and restless
-  const trainingDay = (o + 60) % 7 === 1 || (o + 60) % 7 === 3 || (o + 60) % 7 === 5;
+  const trainingDay = cyc(o) === 1 || cyc(o) === 3 || cyc(o) === 5;
   const fitness = (o + DAYS) / DAYS; // slow improvement over the period
 
   // ---- Sleep (ends this morning) ----
@@ -102,7 +111,7 @@ for (let o = -(DAYS - 1); o <= 0; o++) {
   const hr = emptyBatch();
   const workoutStart = d0 + (17.5 + gauss() * 0.4) * 3_600_000, workoutEnd = workoutStart + (52 + rnd() * 18) * 60_000;
   let bpm = rhr + 5, steps = 0, active = 0, azm = 0;
-  for (let ts = bed; ts < d0 + 86_400_000 && ts < now; ts += 15_000) {
+  for (let ts = bed; ts < d0 + 86_400_000 && ts < now; ts += HR_STEP_MS) {
     if (ts > d0 + 12.2 * 3.6e6 && ts < d0 + 12.6 * 3.6e6) continue; // off-wrist gap (charging)
     const sleeping = ts < wake;
     const inW = trainingDay && ts >= workoutStart && ts <= workoutEnd;
@@ -138,7 +147,7 @@ for (let o = -(DAYS - 1); o <= 0; o++) {
     b.exercise.push({ source: hk, id: `demo-ex-hevy-${date}`, startMs: workoutStart, endMs: workoutEnd, startOffsetS: OFF, exerciseType: "STRENGTH_TRAINING", displayName: "Strength Training",
       activeDurationS: (workoutEnd - workoutStart) / 1000, metrics: { caloriesKcal: 240 + rnd() * 40 } });
   }
-  if ((o + 60) % 7 === 6 && d0 + 10 * 3.6e6 < now) {
+  if (cyc(o) === 6 && d0 + 10 * 3.6e6 < now) {
     const s = d0 + 10 * 3.6e6, e = s + 42 * 60_000;
     b.exercise.push({ source: band, id: `demo-ex-walk-${date}`, startMs: s, endMs: e, startOffsetS: OFF, exerciseType: "WALKING", displayName: "Walk",
       activeDurationS: 2520, metrics: { caloriesKcal: 180, steps: "4300", distanceMillimeters: "3300000", averageHeartRateBeatsPerMinute: "104" } });
@@ -156,7 +165,7 @@ computeDerived(db, dateRange(dayStr(-(DAYS - 1)), today), TZ);
 setSetting(db, "goals", { ...EMPTY_GOALS, stepsDaily: 9000, sleepMin: 450, bedtimeMin: 23 * 60, wakeMin: 7 * 60, azmWeekly: 150, zone2WeeklyMin: 120, cardioSessionsWeekly: 3 });
 ensureDefaultHabits(db);
 for (const [hi, h] of listHabits(db).entries()) {
-  for (let o = -27; o <= -1; o++) {
+  for (let o = STRESS ? -(DAYS - 1) : -27; o <= -1; o++) {
     if ((o + hi) % 3 === 0) continue;
     const v = h.kind === "boolean" ? ((o + hi) % 2 === 0 ? 1 : 0) : h.kind === "scale" ? 1 + (Math.abs(o * 7 + hi) % 5) : Math.abs(o + hi) % 4;
     setEntry(db, h.id, dayStr(o), v);
@@ -169,7 +178,7 @@ for (const [hi, h] of listHabits(db).entries()) {
 {
   const wb = emptyBatch();
   const scale: SourceDescriptor = { provider: "google", platform: "FITBIT", deviceName: "Smart scale (demo)" };
-  for (let o = -58; o <= -2; o++) {
+  for (let o = STRESS ? -(DAYS - 2) : -58; o <= -2; o++) {
     if (o % 9 === 0 || o === -17 || o === -16) continue; // missed mornings
     const [d0] = civilDayBounds(dayStr(o), TZ);
     const base = o < -30 ? 79.6 : 79.6 - (o + 30) * 0.045; // cut from day −30 (≈ −0.3 kg/week)
@@ -227,7 +236,15 @@ if (lastStrength) {
   setFavourite(db, P[DEMO_CODES.skyr]!, true);
   setFavourite(db, prep, true);
   setSetting(db, "nutrition", { targets: { kcal: 2200, protein: 150, carbs: 230, fat: 70, fibre: 30 }, meals: DEFAULT_MEALS, waterTargetMl: 2500, waterQuickMl: [250, 330, 500], searchScope: "belgium", offContact: null });
-  for (let o = -34; o <= 1; o++) {
+  if (STRESS) {
+    // A large fictional library so food search is measured against a realistic size.
+    const words = ["oat", "rice", "bean", "apple", "pear", "yoghurt", "cheese", "bread", "pasta", "tomato", "chicken", "tofu", "lentil", "salmon", "almond"];
+    for (let i = 0; i < 1500; i++) {
+      id(createCustomFood(db, { name: `Fictional ${words[i % words.length]} ${words[(i * 7) % words.length]} ${i}`, brand: i % 3 ? "Demo brand (fictional)" : null, basis: "100g",
+        nutrients: n({ kcal: 50 + (i % 400), protein: i % 30, carbs: i % 60, fat: i % 25 }), servings: [], note: null }));
+    }
+  }
+  for (let o = STRESS ? -(DAYS - 1) : -34; o <= 1; o++) {
     const date = dayStr(o), t0 = now + o * 86_400_000;
     if (o < 0 && (o % 9 === -4 || o === -20)) continue; // unlogged days: missing, never zero
     const status = o > 0 ? "planned" as const : "eaten" as const;
@@ -256,4 +273,4 @@ const rb = emptyBatch();
 for (const r of rows) rb.daily.push({ source: rollup, metric: "hr_day_min", date: r.d, value: r.mn, unit: "bpm" }, { source: rollup, metric: "hr_day_avg", date: r.d, value: r.av, unit: "bpm" }, { source: rollup, metric: "hr_day_max", date: r.d, value: r.mx, unit: "bpm" });
 writeBatch(db, rb, null);
 db.$client.prepare(`insert into sync_state (provider, stream, synced_through_ms, last_success_at, rows_total) values ('google', 'heart-rate', ?, ?, ?)`).run(now, now, rows.length);
-console.log(`Seeded FICTIONAL demo data (${DAYS} days) into ${FILE}. Run with DEMO_MODE=1.`);
+console.log(`Seeded FICTIONAL ${STRESS ? "stress" : "demo"} data (${DAYS} days, heart rate every ${HR_STEP_MS / 1000} s) into ${FILE}.${STRESS ? "" : " Run with DEMO_MODE=1."}`);
