@@ -65,8 +65,8 @@ export function Segmented({ param, options, value }: { param: string; options: {
 /**
  * Native-feeling bottom sheet: scrim, spring-in, drag-down to dismiss, Escape to close, focus moved into the sheet.
  */
-export function Sheet({ trigger, title, children, triggerClassName, dragToDismiss = true, triggerLabel }: { trigger: ReactNode; title: string; children: ReactNode | ((close: () => void) => ReactNode); triggerClassName?: string; dragToDismiss?: boolean; triggerLabel?: string }) {
-  const [open, setOpen] = useState(false);
+export function Sheet({ trigger, title, children, triggerClassName, dragToDismiss = true, triggerLabel, defaultOpen = false }: { trigger: ReactNode; title: string; children: ReactNode | ((close: () => void) => ReactNode); triggerClassName?: string; dragToDismiss?: boolean; triggerLabel?: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const [mounted, setMounted] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);

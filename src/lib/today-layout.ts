@@ -7,6 +7,7 @@ export const TODAY_CARDS = [
   { id: "weight", label: "Weight", hint: "Quick morning weigh-in" },
   { id: "nutrition", label: "Nutrition", hint: "Calories and macros eaten, add food" },
   { id: "water", label: "Water (separate card)", hint: "Otherwise water is a row in the Nutrition card" },
+  { id: "supplements", label: "Supplements", hint: "Today's checklist; shown only when something is scheduled" },
   { id: "goals", label: "Goals", hint: "Today's and this week's progress" },
   { id: "lastNight", label: "Last night", hint: "Time asleep and stages" },
   { id: "favorites", label: "Favourite metrics", hint: "The measurements you pick" },
@@ -26,7 +27,7 @@ export const MAX_FAVORITES = 8;
  * morning weight, food (with water), today's training, journal check-in. Detail cards are available but off by default,
  * because Health and Progress show them. A saved layout is always kept.
  */
-export const DEFAULT_ORDER: TodayCardId[] = ["hero", "weight", "nutrition", "workouts", "journal", "lastNight", "water", "goals", "activity", "vitals", "favorites"];
+export const DEFAULT_ORDER: TodayCardId[] = ["hero", "weight", "nutrition", "supplements", "workouts", "journal", "lastNight", "water", "goals", "activity", "vitals", "favorites"];
 export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["lastNight", "water", "goals", "activity", "vitals", "favorites"], favorites: DEFAULT_FAVORITES };
 
 /**

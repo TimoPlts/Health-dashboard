@@ -22,6 +22,8 @@ import { WeightQuickLog } from "@/ui/WeightQuickLog";
 import { WeightTodayCard } from "@/ui/WeightTodayCard";
 import { planDayLabel, plannedFor } from "@/lib/metrics/training-plan";
 import { NutritionTodayCard, WaterTodayCard } from "@/ui/food/TodayCards";
+import { SupplementChecklist } from "@/ui/Supplements";
+import { routineContext, supplementDay } from "@/server/analytics/daily-plan";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today · Baseline" };
@@ -38,7 +40,9 @@ type Vital = View["vitals"][number];
 export default async function Today({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   if (!hasAnyData(db())) redirect("/settings?welcome=1");
-  const v = todayView(parseDate(sp.date, ctx().today));
+  const c = ctx();
+  const v = todayView(parseDate(sp.date, c.today));
+  const sd = supplementDay(c.db, v.date, c.tz);
   const cards: Record<TodayCardId, ReactNode> = {
     hero: <Hero v={v} />,
     weight: (
@@ -47,7 +51,13 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
         <Glass className="rise p-4">{v.date === v.today ? <WeightTodayCard q={v.weight} /> : <WeightQuickLog q={v.weight} compact />}</Glass>
       </section>
     ),
-    nutrition: <NutritionTodayCard n={v.nutrition} date={v.date} today={v.today} meals={v.settings.nutrition.meals} water={v.layout.hidden.includes("water") ? v.nutrition.water : null} />,
+    nutrition: <NutritionTodayCard n={v.nutrition} date={v.date} today={v.today} meals={v.settings.nutrition.meals} water={v.layout.hidden.includes("water") ? v.nutrition.water : null} routine={routineContext(c.db, v.date)} />,
+    supplements: sd.scheduled > 0 ? (
+      <section aria-label="Supplements">
+        <SectionHeader href={`/nutrition/supplements${v.date !== v.today ? `?date=${v.date}` : ""}`}>Supplements</SectionHeader>
+        <SupplementChecklist rows={sd.rows.filter((r) => r.scheduled)} date={v.date} today={v.today} compact />
+      </section>
+    ) : null,
     water: v.nutrition.water.targetMl || v.nutrition.water.ml > 0 ? <WaterTodayCard date={v.date} today={v.today} water={v.nutrition.water} /> : null,
     goals: <GoalsCard v={v} />,
     lastNight: <LastNight v={v} />,

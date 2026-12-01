@@ -11,12 +11,17 @@ import { Icon } from "../icons";
 import { Glass, SectionHeader } from "../kit";
 import { DaySummary } from "./Summary";
 import { WaterCard } from "./Diary";
+import { RoutineRow, type RoutineSummary } from "./Routines";
 import { FoodLogger, type PickerData } from "./FoodLogger";
 
 type Card = { eaten: NutritionDayView["eaten"]; targets: NutritionDayView["targets"]; remainingKcal: number | null; complete: boolean; entries: number; picker: PickerData; meal: string };
 
 /** Today: what you have eaten against your targets, with Add food (meal chosen from the time of day) and Scan. */
-export function NutritionTodayCard({ n, date, today, meals, water }: { n: Card; date: string; today: string; meals: Meal[]; water?: NutritionDayView["water"] | null }) {
+export function NutritionTodayCard({ n, date, today, meals, water, routine }: {
+  n: Card; date: string; today: string; meals: Meal[]; water?: NutritionDayView["water"] | null;
+  /** The routine assigned to this weekday, offered until it (or another) is applied. */
+  routine?: { routines: RoutineSummary[]; assigned: RoutineSummary | null; applied: { name: string }[] } | null;
+}) {
   const href = date === today ? "/nutrition" : `/nutrition?date=${date}`;
   return (
     <section aria-label="Nutrition">
@@ -33,6 +38,7 @@ export function NutritionTodayCard({ n, date, today, meals, water }: { n: Card; 
           </Sheet>
           <Link href={href} transitionTypes={["nav-forward"]} className="pressable inline-flex h-11 items-center rounded-full bg-[var(--fill-2)] px-4 text-[14px] font-semibold">Diary</Link>
         </div>
+        {routine?.assigned && !routine.applied.length && <div className="-mx-4 -mb-1 border-t border-hairline"><RoutineRow routines={routine.routines} date={date} today={today} assigned={routine.assigned} applied={routine.applied} /></div>}
         {water && <WaterRow date={date} today={today} water={water} />}
       </Glass>
     </section>

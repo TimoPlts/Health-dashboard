@@ -3,11 +3,11 @@ import { z } from "zod";
 import { guardMutation } from "@/server/guard";
 import { db } from "@/server/db/client";
 import {
-  applyProviderUpdate, cachedProduct, createCustomFood, deleteFood, getFood, refetchProduct, removeBarcode, resetCorrections, saveProduct, setFavourite, updateFood,
+  applyProviderUpdate, cachedProduct, copyGenericFood, createCustomFood, deleteFood, getFood, refetchProduct, removeBarcode, resetCorrections, saveProduct, setFavourite, updateFood,
 } from "@/server/food/library";
 import { fetchProductImage } from "@/server/food/images";
 import { foodProvider, providerUserAgent } from "@/server/food/provider";
-import { firstError, FoodInput, Id } from "@/server/food/validation";
+import { firstError, FoodId, FoodInput, Id } from "@/server/food/validation";
 import { isDemoMode } from "@/server/env";
 import { parseBarcode } from "@/lib/nutrition/barcode";
 
@@ -15,9 +15,10 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("saveProduct"), code: z.string().max(20), overrides: FoodInput.optional(), favourite: z.boolean().optional() }),
   z.object({ action: z.literal("create"), food: FoodInput, allowDuplicate: z.boolean().optional(), favourite: z.boolean().optional() }),
   z.object({ action: z.literal("update"), id: Id, food: FoodInput }),
-  z.object({ action: z.literal("get"), id: Id }),
+  z.object({ action: z.literal("get"), id: FoodId }),
   z.object({ action: z.literal("delete"), id: Id }),
-  z.object({ action: z.literal("favourite"), id: Id, favourite: z.boolean() }),
+  z.object({ action: z.literal("favourite"), id: FoodId, favourite: z.boolean() }),
+  z.object({ action: z.literal("copyGeneric"), id: FoodId }),
   z.object({ action: z.literal("resetCorrections"), id: Id }),
   z.object({ action: z.literal("refresh"), id: Id }),
   z.object({ action: z.literal("removeBarcode"), id: Id, code: z.string().regex(/^\d{7,14}$/) }),
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
     case "get": { const f = getFood(d, b.id); return f ? NextResponse.json({ food: f }) : err("Food not found.", 404); }
     case "delete": return deleteFood(d, b.id) ? NextResponse.json({ ok: true }) : err("Food not found.", 404);
     case "favourite": return setFavourite(d, b.id, b.favourite) ? NextResponse.json({ ok: true }) : err("Food not found.", 404);
+    case "copyGeneric": { const r = copyGenericFood(d, b.id); return r.ok ? NextResponse.json(r) : err(r.error, 404); }
     case "resetCorrections": return resetCorrections(d, b.id) ? NextResponse.json({ ok: true }) : err("The original product record is not available.", 404);
     case "removeBarcode": return removeBarcode(d, b.id, b.code) ? NextResponse.json({ ok: true }) : err("Barcode not found.", 404);
     case "refresh": {

@@ -196,5 +196,5 @@ describe("historical database migrations", () => {
       expect(r.filter((x) => x.error).map((x) => `${tags[k]} → ${x.name}: ${x.error}`)).toEqual([]);
       up.$client.close();
     }
-  });
+  }, 30_000); // grows with every release: one database per historical schema version, every read model on each
 });

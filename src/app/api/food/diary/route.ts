@@ -3,14 +3,14 @@ import { z } from "zod";
 import { guardMutation } from "@/server/guard";
 import { ctx } from "@/server/views";
 import { copyEntries, deleteEntries, entriesFor, logFood, logQuick, setDayComplete, updateEntry } from "@/server/food/diary";
-import { Amount, DateStr, firstError, Id, MealId, NutrientsServing, Text } from "@/server/food/validation";
+import { Amount, DateStr, firstError, FoodId, Id, MealId, NutrientsServing, Text } from "@/server/food/validation";
 import { EMPTY_NUTRIENTS } from "@/lib/nutrition/nutrients";
 import { zonedInstant } from "@/lib/time";
 
 const Status = z.enum(["eaten", "planned"]);
 const Time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional();
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("log"), date: DateStr, meal: MealId, foodId: Id, amount: Amount, status: Status.optional(), time: Time }),
+  z.object({ action: z.literal("log"), date: DateStr, meal: MealId, foodId: FoodId, amount: Amount, status: Status.optional(), time: Time }),
   z.object({ action: z.literal("quick"), date: DateStr, meal: MealId, name: Text(60).nullable(), values: NutrientsServing.partial(), status: Status.optional(), time: Time }),
   z.object({ action: z.literal("update"), id: Id, amount: Amount.optional(), meal: MealId.optional(), date: DateStr.optional(), status: Status.optional(), time: Time, values: NutrientsServing.partial().optional(), name: Text(60).optional() }),
   z.object({ action: z.literal("delete"), ids: z.array(Id).min(1).max(200) }),

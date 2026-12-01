@@ -7,6 +7,8 @@ import { Icon } from "@/ui/icons";
 import { DaySummary, MicroRow } from "@/ui/food/Summary";
 import { DayActions, MealSection, WaterCard } from "@/ui/food/Diary";
 import { TargetsSheet } from "@/ui/food/TargetsEditor";
+import { RoutineRow } from "@/ui/food/Routines";
+import { routineContext, supplementDay } from "@/server/analytics/daily-plan";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Nutrition · Baseline" };
@@ -24,6 +26,8 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   const v = nutritionDay(c.db, date, c.today, c.tz, c.fb);
   const picker = foodPicker(c.db, c.today);
   const empty = v.meals.every((m) => m.entries.length === 0);
+  const rc = routineContext(c.db, date);
+  const sd = supplementDay(c.db, date, c.tz);
 
   return (
     <Page accent="food">
@@ -46,6 +50,20 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         )}
         {!v.targets.kcal && !v.targets.protein && <p className="text-[12px] text-ink-3">No targets set. Add your own under <span className="font-semibold">Targets &amp; meals</span> (gear icon); Baseline does not assume any.</p>}
       </Glass>
+
+      <ul className="list surface rise mt-4 overflow-hidden rounded-[var(--radius-lg)]" aria-label="Routines and supplements">
+        <li><RoutineRow routines={rc.routines} date={date} today={c.today} assigned={rc.assigned} applied={rc.applied} autoOpen={typeof sp.apply === "string"} /></li>
+        <li>
+          <Link href={`/nutrition/supplements${date !== c.today ? `?date=${date}` : ""}`} transitionTypes={["nav-forward"]} className="hoverable flex min-h-[56px] items-center gap-3 px-4 py-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--vitals)_18%,transparent)] text-vitals"><Icon name="pill" size={17} strokeWidth={2.2} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold">Supplements</span>
+              <span className="num block truncate text-[12px] text-ink-3">{sd.scheduled ? `${sd.taken} of ${sd.scheduled} taken` : sd.any ? "Nothing scheduled on this day" : "Track what you take, your own doses"}</span>
+            </span>
+            <Icon name="chevronRight" size={15} strokeWidth={2.4} className="text-ink-4" />
+          </Link>
+        </li>
+      </ul>
 
       <div className="mt-4 flex flex-col gap-3">
         {v.meals.map((m) => <MealSection key={m.id} m={m} date={date} today={c.today} meals={v.settings.meals} picker={picker} />)}

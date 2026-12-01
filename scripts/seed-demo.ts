@@ -24,6 +24,8 @@ import { addWater, logFood, logQuick, saveRecipe, setDayComplete } from "../src/
 import { DEMO_CODES, DEMO_PRODUCTS } from "../src/server/food/demo-provider";
 import { EMPTY_NUTRIENTS } from "../src/lib/nutrition/nutrients";
 import { DEFAULT_MEALS } from "../src/lib/nutrition/settings";
+import { createSupplement, recordSupplement } from "../src/server/supplements";
+import { routineFromDay, updateRoutine } from "../src/server/food/routines";
 
 const STRESS = process.env.SEED_STRESS === "1";
 const FILE = process.env.SEED_FILE || "./data/demo.db";
@@ -265,6 +267,31 @@ if (lastStrength) {
     if (o < 0 && o % 8 !== -3) setDayComplete(db, date, true); // some logged days left incomplete on purpose
     if (o <= 0) for (const ml of o === 0 ? [500, 330] : [500, 500, 330, 250 + (o % 3) * 250]) addWater(db, date, ml, at(9));
   }
+
+  // ---- 0.9.3: fictional supplements (your own doses in real use; nothing here is a recommendation) and routines
+  const sup = (name: string, dose: number, unit: string, timeOfDay: "morning" | "evening", weekdays: number[]) => {
+    const r = createSupplement(db, { name, brand: null, dose, unit, timeOfDay, note: null, weekdays, nutrients: null, countNutrients: false }, now - 40 * 86_400_000);
+    if (!r.ok) throw new Error(r.error);
+    return r.id;
+  };
+  const s1 = sup("Supplement A (demo)", 5, "g", "morning", [0, 1, 2, 3, 4, 5, 6]);
+  const s2 = sup("Supplement B (demo)", 1, "capsule", "morning", [0, 1, 2, 3, 4, 5, 6]);
+  const s3 = sup("Supplement C (demo)", 2, "softgel", "evening", [1, 3, 5]);
+  for (let o = -27; o <= -1; o++) {
+    const date = dayStr(o);
+    if (o % 6 === -2) continue; // a day without records
+    for (const [id, skipEvery] of [[s1, 9], [s2, 5], [s3, 4]] as const) {
+      const wd = new Date(`${date}T12:00:00Z`).getUTCDay();
+      if (id === s3 && ![1, 3, 5].includes(wd)) continue;
+      recordSupplement(db, { supplementId: id, date, status: o % skipEvery === 0 ? "skipped" : "taken" }, TZ, now + o * 86_400_000);
+    }
+  }
+  recordSupplement(db, { supplementId: s1, date: today, status: "taken" }, TZ, now);
+  const training = routineFromDay(db, dayStr(-1), "Training day (demo)", {}, now);
+  const rest = routineFromDay(db, dayStr(-2), "Rest day (demo)", { includeSupplements: false }, now);
+  if (training.ok) updateRoutine(db, training.id, { weekdays: [1, 3, 5], favourite: true, supplementIds: [s1, s2, s3] }, now);
+  if (rest.ok) updateRoutine(db, rest.id, { weekdays: [0, 2, 4, 6], supplementIds: [s1, s2] }, now);
+  setFavourite(db, "ref:ciqual:9104", true); // a generic food among the favourites
 }
 
 // Google's own daily HR summary, consistent with the samples above.

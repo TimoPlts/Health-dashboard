@@ -43,6 +43,7 @@ const paths = {
   camera: <><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.25L9.5 4.75h5L16.25 7h2.25A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" /><circle cx="12" cy="12.75" r="3.25" /></>,
   edit: <><path d="M4.5 19.5h4l10-10a2.83 2.83 0 0 0-4-4l-10 10Z" /><path d="m13.5 6.5 4 4" /></>,
   stopwatch: <><circle cx="12" cy="13.5" r="7.25" /><path d="M12 13.5V9.75M9.75 2.75h4.5M18.5 6.75l1.25-1.25" /></>,
+  pill: <g transform="rotate(-45 12 12)"><rect x="3.5" y="8.5" width="17" height="7" rx="3.5" /><path d="M12 8.5v7" /></g>,
 } as const;
 
 export type IconName = keyof typeof paths;

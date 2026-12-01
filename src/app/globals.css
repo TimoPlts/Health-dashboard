@@ -160,6 +160,7 @@
   --color-activity: var(--activity);
   --color-vitals: var(--vitals);
   --color-body: var(--body);
+  --color-food: var(--food);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-ok: var(--ok);

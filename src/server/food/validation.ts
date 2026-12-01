@@ -5,6 +5,8 @@ import { MAX_PER_100 } from "@/lib/nutrition/nutrients";
 export const DateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const MealId = z.string().regex(/^[a-z0-9-]{1,40}$/);
 export const Id = z.string().uuid();
+/** A library food (uuid) or a built-in generic food (`ref:ciqual:<code>`). */
+export const FoodId = z.union([Id, z.string().regex(/^ref:ciqual:\d{1,6}$/)]);
 const opt = (max: number) => z.number().min(0).max(max).nullable();
 /** Per 100 g / ml: bounded by what is physically possible. */
 export const Nutrients100 = z.object({

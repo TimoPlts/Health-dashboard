@@ -11,12 +11,13 @@
  *   "count in nutrition" on, scaled by the actual dose when the unit is the same.
  */
 import { EMPTY_NUTRIENTS, type Nutrients } from "./nutrition/nutrients";
-import { weekdayOf } from "./nutrition/routines";
+import { weekdayOf, weekdaysText } from "./nutrition/routines";
 
 export const SUPPLEMENT_UNITS = ["g", "mg", "µg", "IU", "ml", "capsule", "tablet", "softgel", "scoop", "drop"] as const;
 export const TIMES_OF_DAY = ["morning", "midday", "evening", "night"] as const;
 export type TimeOfDay = (typeof TIMES_OF_DAY)[number];
 export const TIME_LABEL: Record<TimeOfDay, string> = { morning: "Morning", midday: "Midday", evening: "Evening", night: "Night" };
+export const scheduleText = (w: readonly number[]) => (w.length === 0 ? "Not scheduled (routines or by hand)" : weekdaysText(w));
 
 export interface SupplementDef {
   id: string; name: string; brand: string | null; dose: number; unit: string; timeOfDay: TimeOfDay | null; weekdays: number[];

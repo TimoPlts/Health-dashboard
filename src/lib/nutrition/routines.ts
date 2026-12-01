@@ -28,6 +28,8 @@ export const weekdayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCD
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 /** Monday-first order for display. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+/** "Mon · Wed · Fri", or "Every day". */
+export const weekdaysText = (w: readonly number[]) => (w.length === 7 ? "Every day" : WEEK_ORDER.filter((d) => w.includes(d)).map((d) => WEEKDAY_SHORT[d]).join(" · "));
 
 /** The routine assigned to the weekday of `date`, if any. */
 export function assignedRoutine<R extends { weekdays: readonly number[] }>(routines: readonly R[], date: string): R | null {
