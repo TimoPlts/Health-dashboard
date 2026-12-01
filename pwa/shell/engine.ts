@@ -8,7 +8,10 @@ declare const WORKER_URL: string;
 const worker = new Worker(new URL(WORKER_URL, document.baseURI), { type: "module" });
 let seq = 0;
 const waiting = new Map<number, { res: (v: unknown) => void; rej: (e: Error) => void }>();
-worker.onmessage = (e: MessageEvent<{ id: number; ok: boolean; result?: unknown; error?: string; code?: string | null }>) => {
+/** Sync progress lines from the worker (no health values). */
+export const syncProgress = new EventTarget();
+worker.onmessage = (e: MessageEvent<{ id: number; ok: boolean; result?: unknown; error?: string; code?: string | null; type?: string; line?: string }>) => {
+  if (e.data.type === "sync-progress") { syncProgress.dispatchEvent(new CustomEvent("line", { detail: e.data.line })); return; }
   const w = waiting.get(e.data.id); if (!w) return; waiting.delete(e.data.id);
   if (e.data.ok) w.res(e.data.result); else w.rej(Object.assign(new Error(e.data.error), { code: e.data.code ?? null }));
 };

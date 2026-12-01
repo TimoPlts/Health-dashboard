@@ -9,16 +9,31 @@ import { call } from "./engine";
 import { build } from "./wire";
 import { nav, useLocationPath, useRefreshTick } from "./router";
 import { TabBar } from "../../src/ui/TabBar";
+import { startUpdates, updates, restartIntoUpdate } from "./updates";
+import { useSyncExternalStore } from "react";
 import type { Wire } from "../engine/rsc";
 
 declare const APP_VERSION: string;
 type Opened = { engine: string; fallbackReason: string | null; created: boolean; version: string; sqlite: string };
 type PageResult = { wire?: Wire; title?: string; redirect?: string; notFound?: true };
 
+/** Shown on every page once a new version is installed: Restart closes the database first, then reloads. */
+function UpdateBanner() {
+  const u = useSyncExternalStore(updates.subscribe, updates.get);
+  if (u.phase !== "ready") return null;
+  return (
+    <div role="status" className="sticky top-0 z-[60] flex items-center justify-between gap-3 bg-[var(--fill-2)] px-4 pb-2 pt-[max(env(safe-area-inset-top),8px)] text-[14px] backdrop-blur">
+      <span>{u.message}</span>
+      <button type="button" className="pressable h-9 shrink-0 rounded-full bg-ink px-4 font-semibold text-[var(--bg)]" onClick={() => void restartIntoUpdate()}>Restart</button>
+    </div>
+  );
+}
+
 function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="ambient" aria-hidden="true" />
+      <UpdateBanner />
       <main className="safe-bottom-pad mx-auto w-full max-w-[560px] px-4 lg:max-w-[980px] lg:px-8">{children}</main>
       <TabBar />
     </>
@@ -68,4 +83,5 @@ function App() {
 }
 
 document.documentElement.dataset.version = APP_VERSION;
+void startUpdates();
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

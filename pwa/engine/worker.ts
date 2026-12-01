@@ -16,6 +16,8 @@ import { setEnv } from "./platform/env";
 import { RedirectSignal, NotFoundSignal } from "./platform/next";
 import { render } from "./rsc";
 import { PAGES, APIS, match } from "./routes.gen";
+import { setGoogleToken, googleTokenValid, forgetGoogleToken, getGoogleAccessToken } from "./platform/connections";
+import { onSyncProgress } from "./platform/sync-run";
 
 declare const APP_VERSION: string;
 type Sqlite = ReturnType<typeof sqliteApi>;
@@ -143,10 +145,32 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
   page: (a) => page(String(a.url)),
   api: (a) => api(a as never),
   restore: (a) => restore(a.bytes as Uint8Array),
+  /** The whole database file, for an encrypted backup (made on the page). Consistent: no command is running. */
+  exportDb: () => {
+    const d = db();
+    return pool ? pool.exportFile(FILE) : sqliteApi().capi.sqlite3_js_db_export((d.$client as unknown as { wasm: never }).wasm);
+  },
+  setMeta: (a) => { db().$client.prepare("INSERT INTO pwa_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(a.key), String(a.value)); return true; },
+  /** Delete everything Baseline stores (only after the explicit confirmation in Settings), then start empty. */
+  deleteAll: () => {
+    forgetGoogleToken();
+    db().$client.close(); setDb(null);
+    if (pool) { pool.unlink(FILE); setDb(wrap(new pool.OpfsSAHPoolDb(FILE), PWA_MIGRATIONS)); }
+    else setDb(wrap(new (sqliteApi().oo1.DB)(":memory:", "c"), PWA_MIGRATIONS));
+    return true;
+  },
+  /** Google access token from the page's sign-in: kept in memory only (platform/connections). */
+  googleToken: (a) => { setGoogleToken(db(), a as { accessToken: string; expiresInS: number; scope: string }); return true; },
+  googleTokenValid: () => googleTokenValid(),
+  googleTokenForRevoke: async () => (googleTokenValid() ? getGoogleAccessToken(db()) : null),
+  googleForget: () => { forgetGoogleToken(); return true; },
   info: () => ({ engine, fallbackReason, bytes: Number(db().$client.pragma("page_count", { simple: true })) * Number(db().$client.pragma("page_size", { simple: true })) }),
   /** Before an update or a restore: every earlier command has finished; close so nothing is written meanwhile. */
   close: () => { try { db().$client.close(); } catch { /* not open */ } setDb(null); lockRelease?.(); return true; },
 };
+
+// Sync progress lines (stream names, counts, errors; never values) go to the page as they happen.
+onSyncProgress((line) => (self as unknown as Worker).postMessage({ type: "sync-progress", line }));
 
 let queue: Promise<unknown> = Promise.resolve();
 self.onmessage = (ev: MessageEvent<Req>) => {

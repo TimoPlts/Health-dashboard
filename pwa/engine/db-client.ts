@@ -7,12 +7,16 @@
  * `pwa_migrations` (the Windows app records them in drizzle's own table; the iPhone export writes both).
  */
 import sqlite3InitModule, { type Database as WasmDb, type Sqlite3Static } from "@sqlite.org/sqlite-wasm";
-import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
 import * as schema from "../../src/server/db/schema";
 import { Database } from "./sqlite";
 import { MIGRATIONS } from "#migrations";
 
-export type DB = BetterSQLite3Database<typeof schema> & { $client: Database };
+/**
+ * The same type as on Windows (src/server/db/client): the shared server code is typed against it. At runtime $client is
+ * the better-sqlite3-compatible facade (./sqlite), which provides every call the shared code makes (parity tests).
+ */
+export type DB = import("../../src/server/db/client").DB;
 export type Migration = { tag: string; sql: string };
 
 /**
@@ -44,9 +48,9 @@ export function wrap(wasm: WasmDb, extra: readonly Migration[] = []): DB {
   const client = new Database(wasm);
   client.pragma("foreign_keys = ON");
   migrate(client, [...MIGRATIONS, ...extra]);
-  const d = drizzle(client as never, { schema }) as unknown as DB;
-  (d as { $client: Database }).$client = client;
-  return d;
+  const d = drizzle(client as never, { schema });
+  (d as unknown as { $client: Database }).$client = client;
+  return d as unknown as DB;
 }
 
 /** `":memory:"` only (tests); the app opens its OPFS database in the worker and calls `setDb`. */
