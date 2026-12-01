@@ -74,8 +74,10 @@ async function open(): Promise<{ engine: string; fallbackReason: string | null; 
 }
 
 function settingsEnv() {
-  // The home time zone stays the device's unless Settings says otherwise; nothing else is configured on the phone.
-  setEnv({ APP_BASE_URL: self.location.origin });
+  // The home time zone stays the device's; the first Google import goes back `backfillDays` (Settings; default 365).
+  let backfill = 365;
+  try { backfill = Number(db().$client.prepare("SELECT value FROM pwa_meta WHERE key = 'backfillDays'").pluck().get()) || 365; } catch { /* default */ }
+  setEnv({ APP_BASE_URL: self.location.origin, BACKFILL_DAYS: Math.min(3650, Math.max(1, backfill)) });
 }
 
 /** Renders a page of Baseline (src/app/**​/page.tsx, unchanged) for the app shell. */
@@ -150,7 +152,7 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     const d = db();
     return pool ? pool.exportFile(FILE) : sqliteApi().capi.sqlite3_js_db_export((d.$client as unknown as { wasm: never }).wasm);
   },
-  setMeta: (a) => { db().$client.prepare("INSERT INTO pwa_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(a.key), String(a.value)); return true; },
+  setMeta: (a) => { db().$client.prepare("INSERT INTO pwa_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(a.key), String(a.value)); settingsEnv(); return true; },
   /** Delete everything Baseline stores (only after the explicit confirmation in Settings), then start empty. */
   deleteAll: () => {
     forgetGoogleToken();
