@@ -21,6 +21,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT = path.resolve(ROOT, arg("out") ?? "pwa/dist-app");
 /** The path the app is served under (GitHub Pages project site: "/<repo>/"). Deep links need it as <base href>. */
 const BASE = (arg("base") ?? "/").replace(/\/?$/, "/");
+/** Test builds only: a different variant gives a different version (to test updates between two builds). */
+const VARIANT = arg("variant") ?? "";
 const r = (...p: string[]) => path.join(ROOT, ...p);
 const rel = (p: string) => path.relative(ROOT, p).replace(/\\/g, "/");
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
@@ -40,7 +42,7 @@ function routes(dir: string, file: "page.tsx" | "route.ts", prefix: string) {
     const segs = posix(path.relative(dir, path.dirname(f))).split("/").filter(Boolean);
     const route = `${prefix}/${segs.join("/")}`.replace(/\/$/, "") || "/";
     const keys: string[] = [];
-    const re = "^" + (segs.length ? segs.map((s) => { const m = /^\[(\w+)\]$/.exec(s); if (m) { keys.push(m[1]!); return "/([^/]+)"; } return `/${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`; }).join("") : "/") + "/?$";
+    const re = "^" + prefix + (segs.length ? segs.map((s) => { const m = /^\[(\w+)\]$/.exec(s); if (m) { keys.push(m[1]!); return "/([^/]+)"; } return `/${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`; }).join("") : "/") + "/?$";
     return { route, re, keys, file: f, dynamic: keys.length };
   }).filter((x) => !NOT_IN_PWA.some((n) => n.test(x.route)) && !isClient(x.file)).sort((a, b) => a.dynamic - b.dynamic || b.route.length - a.route.length);
 }
@@ -81,7 +83,7 @@ ${clientFiles.map((f, i) => `  ${JSON.stringify(rel(f))}: c${i},`).join("\n")}
 
 const inputs = [...files(r("src")), ...files(r("pwa/engine")), ...files(r("pwa/shell")), ...files(r("pwa/public")), r("pwa/src/sw.ts"), r("pwa/build-app.ts"), r("package-lock.json")].filter((f) => !f.endsWith(".gen.ts")).sort();
 const pkg = JSON.parse(readFileSync(r("package.json"), "utf8")) as { version: string };
-const VERSION = `${pkg.version}-app.${sha(inputs.map((f) => `${rel(f)}\0${sha(readFileSync(f, "utf8").replace(/\r\n/g, "\n"))}`).join("\n") + BASE).slice(0, 10)}`;
+const VERSION = `${pkg.version}-app.${sha(inputs.map((f) => `${rel(f)}\0${sha(readFileSync(f, "utf8").replace(/\r\n/g, "\n"))}`).join("\n") + BASE + VARIANT).slice(0, 10)}`;
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

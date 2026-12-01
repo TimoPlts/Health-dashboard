@@ -22,7 +22,7 @@ createServer((req, res) => {
   const u = new URL(req.url ?? "/", "http://x");
   if (req.method === "POST" && u.pathname === "/__serve") {
     const name = u.searchParams.get("dir") ?? "";
-    if (!/^dist(-[a-z])?$/.test(name)) { res.writeHead(400).end(); return; }
+    if (!/^dist(-[a-z]+)*$/.test(name)) { res.writeHead(400).end(); return; }
     dir = path.resolve(ROOT, "pwa", name); res.writeHead(204).end(); return;
   }
   if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }

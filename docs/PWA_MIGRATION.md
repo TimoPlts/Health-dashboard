@@ -65,6 +65,42 @@ Status:
 
 ## 4. Milestones and status
 
+### Progress (2026-12-01)
+
+**Done (milestone A):**
+- **No page rewrites needed.** Baseline's own pages, API route handlers and server modules run unchanged in the browser's database worker:
+  - a `better-sqlite3`-compatible adapter on SQLite WASM + OPFS;
+  - a minimal server-component renderer;
+  - browser versions of the Node-only modules.
+- **Parity gate:** `npm run test:pwa-parity` runs the existing integration tests against SQLite WASM. 407 pass; 6 Windows-only file tests are skipped.
+- **App shell:** the same layout and tab bar, a router with a base path, and `/api` calls answered by the worker.
+- **Pages:** all 24 main pages render on fictional data (`pwa/dev-check.ts`), including a phone Settings page:
+  - Google sign-in from a tap;
+  - updates;
+  - storage;
+  - encrypted backup and restore;
+  - CSV export;
+  - delete-all.
+- **Sync:** the shared engine with an in-memory Google token. The Sync pill distinguishes offline, connect, reconnect, syncing, failed, partial, interrupted and last sync.
+
+**Next:**
+- an end-to-end suite (`pwa/app.playwright.config.ts`): Windows data via Settings, logging, offline, updates, backups, mocked sync;
+- automatic sync while the app is open;
+- product images from the database;
+- the origin decision (§5);
+- deployment.
+
+### Verification matrix
+
+| Level | What | Status |
+|---|---|---|
+| Automated (Node) | Windows suite 423/423; parity on SQLite WASM 407 + 6 skipped | ✅ |
+| Desktop browser (Chromium) | dev check: 24 pages on fictional data | ✅; E2E suite in progress |
+| WebKit (Playwright, Windows) | not representative: OPFS fails there with a "transient" error | ✗ not usable as evidence |
+| Physical iPhone | feasibility builds only (see PWA_DEVICE_CHECKLIST) | ⏳ full app pending |
+| Real data | none yet (blocked on origin isolation, §5) | ⏳ |
+
+
 - **A. Shared architecture:**
   - worker engine (`better-sqlite3` adapter, platform modules);
   - route dispatch;
