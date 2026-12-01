@@ -173,3 +173,24 @@ Every page reached in v0.9.0 is still reached (25 routes; Hevy workout detail ne
 
 **Accepted:** Goals is one tap further for owners on the default layout. It stays off by default (calmer Today), is
 one switch away in *Customise Today*, and is listed on Progress with today's status ("2 of 3 met today").
+
+## 6. Nutrition convenience (v0.9.3)
+
+_2026-12-01. Fictional demo data._ Goal: on a normal day, apply your usual routine, adjust what changed, tick off
+supplements. Taps counted from the Nutrition tab, typing not counted, sheet closing not counted.
+
+| Action | v0.9.2 | v0.9.3 | How |
+|---|---|---|---|
+| Fill a usual day (4 meals, about 9 foods) | 1 if the day is empty **and** identical to yesterday; otherwise 4 × "Same as yesterday" or about 18 (2 per food) | **2**: Apply → Apply | routine of the weekday offered on Today and Nutrition; planned by default |
+| Log a food you often eat, found by search | 3 + typing the amount (results opened at 100 g) | **2** (➕ on the result logs your usual amount) | unified search with usage |
+| Log a generic food (e.g. cooked rice) | 5 + network ("Search Open Food Facts" → product → Choose amount → amount → Add), brand product only | **3** (result → amount → Add), **offline** | CIQUAL library |
+| Undo an accidental add | 2–3 (close the sheet, entry → Delete) | **1** (Undo in the sheet) | undo toast for 6 s |
+| Tick off one supplement | — (only the journal's yes/no, 2 taps, no per-supplement record) | **1** on Today (Supplements card) | checklist; journal habit filled automatically |
+| Tick off all supplements | — | **2** (Mark all → confirm) | |
+| Change an amount in the diary | 2 + typing | 2 + typing (unchanged) | tap entry → amount → Save |
+| Recent food with last amount | 2 | 2 (unchanged) | ➕ in Recent / Frequent |
+
+**Calm by design:**
+- Nutrition gains one grouped list with two rows: the routine of the day (one Apply button) and Supplements (x of y taken).
+- Routines and supplements have their own pages, one tap away. Today gains no new card by default: the routine is one row inside the Nutrition card (only when a routine is assigned to the weekday and not yet applied), and the Supplements card appears only when something is scheduled. Both can be turned off in *Customise Today*. Still five tabs.
+- The add-food sheet keeps one list. A small label on each result says what it is (Generic, Mine, Product, Recipe, Meal, Open Food Facts), and near-duplicates are shown once.

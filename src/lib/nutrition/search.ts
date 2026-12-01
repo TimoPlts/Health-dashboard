@@ -75,12 +75,19 @@ export function wordScore(q: string, w: string): number {
 }
 
 interface Prepared { name: string[]; aliases: string[][]; brand: string[]; fullName: string; fullBrand: string }
-const cache = new WeakMap<Candidate, Prepared>();
+/**
+ * Normalised words per candidate text. Keyed by the text (candidate objects are rebuilt for every search), and bounded:
+ * a library plus the generic foods is a few thousand entries; past the cap the cache simply starts again.
+ */
+const cache = new Map<string, Prepared>();
+const CACHE_MAX = 20_000;
 function prepare(c: Candidate): Prepared {
-  let p = cache.get(c);
+  const key = `${c.name}${c.brand ?? ""}${(c.aliases ?? []).join("")}`;
+  let p = cache.get(key);
   if (!p) {
     p = { name: words(c.name), aliases: (c.aliases ?? []).map(words), brand: words(c.brand ?? ""), fullName: normalise(c.name), fullBrand: normalise(c.brand ?? "") };
-    cache.set(c, p);
+    if (cache.size >= CACHE_MAX) cache.clear();
+    cache.set(key, p);
   }
   return p;
 }

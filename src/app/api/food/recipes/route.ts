@@ -4,12 +4,12 @@ import { guardMutation } from "@/server/guard";
 import { db } from "@/server/db/client";
 import { duplicateRecipe, saveRecipe } from "@/server/food/diary";
 import { deleteFood, getFood } from "@/server/food/library";
-import { Amount, firstError, Id, Text } from "@/server/food/validation";
+import { Amount, firstError, FoodId, Id, Text } from "@/server/food/validation";
 
 const Recipe = z.object({
   kind: z.enum(["recipe", "meal"]), name: Text(80).min(1), note: Text(500).nullable(),
   cookedGrams: z.number().positive().max(50000).nullable(), servings: z.number().min(1).max(100),
-  items: z.array(z.object({ foodId: Id, amount: Amount })).min(1).max(60),
+  items: z.array(z.object({ foodId: FoodId, amount: Amount })).min(1).max(60),
 });
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), recipe: Recipe }),

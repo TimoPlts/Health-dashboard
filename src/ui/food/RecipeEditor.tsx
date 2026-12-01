@@ -138,7 +138,7 @@ function IngredientPicker({ onAdd }: { onAdd: (f: IngredientFood) => void }) {
   useEffect(() => {
     const s = q.trim();
     if (!s) { setHits([]); return; }
-    const t = setTimeout(async () => { const r = await post<{ library: IngredientFood[] }>("/api/food/search", { q: s }); if (r.ok) setHits(r.data.library.filter((f) => (f as unknown as { kind: string }).kind !== "meal")); }, 180);
+    const t = setTimeout(async () => { const r = await post<{ results: { kind: string; food: IngredientFood | null }[] }>("/api/food/search", { q: s }); if (r.ok) setHits(r.data.results.flatMap((x) => (x.food && x.kind !== "meal" ? [x.food] : []))); }, 180);
     return () => clearTimeout(t);
   }, [q]);
   const fromCode = async (code: string, close: () => void) => {

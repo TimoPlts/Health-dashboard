@@ -41,7 +41,16 @@ Schema source of truth: `src/server/db/schema.ts`. Migrations: `src/server/db/mi
 | `diary_days` | date | you marked the day's log complete |
 | `water_entries` | id | water you logged (ml) |
 
-Nutrition tables were added in migration `0005_nutrition` (new tables only). Nutrition preferences (targets, meal names, water target, search scope) are the `nutrition` key in `settings`.
+| `generic_favourites` | food_id | generic foods (`ref:ciqual:<code>`) you starred; the generic library itself is read-only JSON in the code ([FOOD_REFERENCE](FOOD_REFERENCE.md)) |
+| `routines` | id | daily routines: name, note, favourite, weekdays (0 = Sunday … 6; each weekday in at most one routine) |
+| `routine_items` | (routine_id, idx) | a routine's foods: meal, food id, **snapshot** of values, quantity + unit (like diary entries) |
+| `routine_supplements` | (routine_id, supplement_id) | supplements a routine plans |
+| `routine_applications` | id | each time a routine was applied: date, planned/eaten, append/replace, ids of the entries it created, the planned rows it replaced (for undo), undone time |
+| `supplements` | id | your supplements: name, brand, dose + unit, time of day, weekdays, optional nutrients per dose and "count in intake", stopped (archived) |
+| `supplement_logs` | id; unique (supplement_id, date) | taken (with the actual dose) or skipped; no row = planned if scheduled |
+| `supplement_plans` | (date, supplement_id) | supplements planned for a date by an applied routine |
+
+Nutrition tables were added in migration `0005_nutrition` (new tables only); routines, supplements and generic favourites in `0006_routines_supplements` (new tables only). Diary entries may reference a generic food (`food_id = ref:ciqual:<code>`); they keep their own snapshot as always. Nutrition preferences (targets, meal names, water target, search scope) are the `nutrition` key in `settings`.
 
 Manual weigh-ins are rows in `observations` (`data_type = weight`, source `baseline/MANUAL`); an optional note is stored in that row's `attrs.note`. Added in migration `0004_weight_tracking` (new tables only; no existing table changed).
 

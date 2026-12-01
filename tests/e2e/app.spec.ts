@@ -253,7 +253,7 @@ test("v0.7: health monitor, calendar, timeline and training planner", async ({ p
   await page.goto("/calendar?show=sleep");
   await expect(page.getByRole("grid", { name: "Sleep score calendar" })).toBeVisible();
   const days = page.getByRole("grid").getByRole("button", { disabled: false });
-  await days.nth(2).click();
+  await days.first().click(); // the 1st of the month is always a past day (on the 1st it is the only one)
   await expect(page.getByRole("region", { name: /^Summary of / }).getByText("Time asleep")).toBeVisible();
   await page.waitForTimeout(300);
   await shot(page, "calendar"); await axe(page); await noOverflow(page);
@@ -510,4 +510,101 @@ test("nutrition API refuses unauthenticated requests", async ({ request }) => {
   expect((await request.post("/api/food/diary", { data: { action: "complete", date: "2026-01-01", complete: true } })).status()).toBe(401);
   expect((await request.post("/api/food/foods", { data: { action: "delete", id: crypto.randomUUID() } })).status()).toBe(401);
   expect((await request.get(`/api/food/image/${"0".repeat(32)}`)).status()).toBe(401);
+});
+
+test("v0.9.3: generic foods, unified search with undo, daily routines, supplements", async ({ page }) => {
+  await login(page);
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  // The projects share one demo database: each applies its routine to its own future day.
+  const own = 2 + ["iphone-dark", "iphone-light", "desktop"].indexOf(test.info().project.name);
+  // `next dev` compiles a route on first use and may reload the page while doing so; compile the new routes first.
+  for (const [url, data] of [["/api/food/search", { q: "rijst" }], ["/api/food/routines", {}], ["/api/supplements", {}]] as const) await page.request.post(url, { data });
+  await page.goto("/nutrition");
+  await expect(page.getByRole("list", { name: "Routines and supplements" })).toBeVisible();
+
+  // Generic food from the offline library: Dutch query, kind label, CIQUAL source, log, then undo.
+  const dinner = page.getByRole("region", { name: "Dinner" });
+  await expect(async () => {
+    await dinner.getByRole("button", { name: "Add food" }).click();
+    await expect(page.getByRole("dialog", { name: "Add to Dinner" })).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
+  const add = page.getByRole("dialog", { name: "Add to Dinner" });
+  await add.getByLabel("Search foods").fill("rijst gekookt");
+  const rice = add.getByRole("button", { name: /Witte rijst, gekookt/ }).first();
+  await expect(rice).toBeVisible();
+  await expect(rice).toContainText("Generic");
+  await rice.click();
+  await add.getByText("Per 100 g, source and more nutrients").click();
+  await expect(add).toContainText("ANSES-CIQUAL");
+  await add.getByLabel("Amount in g").fill("180");
+  await add.getByRole("button", { name: "Add to diary" }).click();
+  await expect(add.getByRole("status")).toContainText("Added Witte rijst, gekookt");
+  await add.getByRole("button", { name: "Undo" }).click();
+  await expect(add.getByRole("status")).toContainText("Removed again");
+  // typo and English
+  await add.getByLabel("Search foods").fill("brocolli");
+  await expect(add.getByRole("button", { name: /Broccoli/ }).first()).toBeVisible();
+  await add.getByLabel("Search foods").fill("chicken breast");
+  await expect(add.getByRole("button", { name: /Kipfilet/ }).first()).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Apply the routine of a future day: planned by default; a second routine asks before changing the day; undo.
+  await page.goto(`/nutrition?date=${day(own)}`);
+  await page.getByRole("button", { name: "Apply a routine" }).click();
+  const apply = page.getByRole("dialog", { name: /Apply a routine/ });
+  await expect(apply.getByRole("button", { name: "Already eaten" })).toHaveCount(0); // a future day can only be planned
+  await apply.getByRole("button", { name: /^Apply / }).click();
+  await expect(apply.getByRole("status")).toContainText("planned");
+  await shot(page, "routine-applied");
+  await apply.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("region", { name: "Lunch" })).toContainText("Planned");
+  await page.getByRole("button", { name: "Apply a routine" }).click();
+  const again = page.getByRole("dialog", { name: /Apply a routine/ });
+  await again.getByRole("radio", { checked: false }).first().click(); // the other routine
+  await again.getByRole("button", { name: /^Apply / }).click();
+  await expect(again.getByRole("alert")).toContainText("already has food");
+  await again.getByRole("button", { name: /Replace the \d+ planned/ }).click();
+  await expect(again.getByRole("status")).toContainText("planned replaced");
+  await again.getByRole("button", { name: "Undo" }).click();
+  await page.keyboard.press("Escape");
+
+  // Routines page and editor.
+  await page.goto("/nutrition/routines");
+  await expect(page.getByRole("heading", { name: "Daily routines" })).toBeVisible();
+  await page.waitForTimeout(300);
+  await shot(page, "routines"); await axe(page); await noOverflow(page);
+  await page.locator('main a[href^="/nutrition/routines/"]').first().click();
+  await expect(page.getByLabel("Routine name")).toBeVisible();
+  const amount = page.getByLabel(/^Amount of /).first();
+  const value = String(120 + own); // own value per project (shared database)
+  await amount.fill(value);
+  await page.getByRole("button", { name: /Save 1 changed amount/ }).click();
+  await expect(page.locator("main").getByRole("status")).toContainText("Amounts saved");
+  await expect(page.getByLabel(/^Amount of /).first()).toHaveValue(value);
+  await page.waitForTimeout(300);
+  await shot(page, "routine-editor"); await axe(page); await noOverflow(page);
+
+  // Supplements: tick one off, undo, history.
+  await page.goto("/nutrition/supplements");
+  await expect(page.getByRole("heading", { name: "Supplements" })).toBeVisible();
+  const b = page.getByRole("button", { name: "Mark Supplement B (demo) as taken" });
+  await b.click();
+  await expect(page.getByRole("button", { name: "Undo Supplement B (demo) taken" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Undo Supplement B (demo) taken" }).click();
+  await expect(page.getByRole("button", { name: "Mark Supplement B (demo) as taken" })).toBeVisible();
+  await expect(page.getByText("Last 4 weeks")).toBeVisible();
+  await page.waitForTimeout(300);
+  await shot(page, "supplements"); await axe(page); await noOverflow(page);
+
+  // Generic foods in the library.
+  await page.goto("/nutrition/foods");
+  await page.getByText("Rice, pasta and grains").click();
+  await expect(page.getByRole("button", { name: /Witte rijst, gekookt from favourites|Witte rijst, gekookt to favourites/ })).toBeVisible();
+  await expect(page.getByText(/ANSES-CIQUAL/)).toBeVisible();
+  await axe(page); await noOverflow(page);
+});
+
+test("routines and supplements APIs refuse unauthenticated requests", async ({ request }) => {
+  expect((await request.post("/api/food/routines", { data: { action: "delete", id: crypto.randomUUID() } })).status()).toBe(401);
+  expect((await request.post("/api/supplements", { data: { action: "takeAll", date: "2026-01-01", confirm: true } })).status()).toBe(401);
 });

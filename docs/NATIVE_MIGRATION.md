@@ -57,6 +57,16 @@ iPhone app (Capacitor 8, WKWebView, bundle id fixed forever so updates keep data
   - the **route** loads data: the server on the web, `useData()` on the phone.
 - **Next.js static export** (`output: "export"`) builds the screens for the app bundle. Dynamic routes become query parameters.
 
+## 2b. Added in v0.9.3 (portable by construction)
+
+The new nutrition features follow the same split, so they move to the phone without redesign:
+- **Pure, shared:** `src/lib/nutrition/reference.ts` + `reference/ciqual.json` (the generic food library, 151 KB, works
+  offline), `search.ts` (ranking), `routines.ts` (apply rules, weekdays), `src/lib/supplements.ts` (schedule,
+  adherence, habit value). All under the portability guard.
+- **Server-only, to be ported to the device adapter:** `src/server/food/{search,routines}.ts`, `src/server/supplements.ts`
+  (synchronous SQLite today), eight additive tables (`0006`). They touch the database only through simple queries, so the
+  async `Db` interface of §2 covers them.
+
 ## 2a. Proof of concept in v0.9.2 (web only, verified)
 
 **Review against v0.9.1.** The plan still holds. v0.9.1 only changed screens and navigation: no new tables, no new

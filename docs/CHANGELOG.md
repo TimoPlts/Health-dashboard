@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.9.3 — 2026-12-01 (Nutrition: generic foods, faster logging, daily routines, supplements)
+On a normal day: apply your usual routine, adjust what changed, tick off supplements. No AI, no subscription, no new paid service; everything personal stays local. Tap counts before/after: [UX_ARCHITECTURE §6](UX_ARCHITECTURE.md).
+
+### Offline generic foods
+- **359 everyday foods** (meat, fish, eggs, dairy, grains, bread, potatoes, legumes, vegetables, fruit, nuts, oils, cooking basics) from the **ANSES-CIQUAL 2025** French food composition table. Licence checked: Licence Ouverte 2.0, reuse with attribution. The Dutch (NEVO) and Belgian (NUBEL) tables were not usable under their terms. Details: [FOOD_REFERENCE](FOOD_REFERENCE.md).
+- Raw, cooked and prepared are separate foods. Values are copied unchanged per 100 g; "not analysed" stays unknown; "traces" and "< x" are marked. Micronutrients and the source are shown in the food's detail.
+- Generic foods are read-only: favourite them, log them like any food, use them as recipe ingredients, or make your own editable copy.
+
+### Search and logging
+- **One search for everything local:** your foods, generic foods, recipes, saved meals and products seen before, ranked by relevance, your own usage, recency and favourites. Each result is labelled. Dutch, English and French names; accents, case and small typos don't matter; partial words and barcodes work. Open Food Facts still only on request.
+- **➕ on a result logs the amount you use most**; the amount picker offers *Usual* and *Last*.
+- **Undo** right after adding.
+
+### Daily routines
+- Save a day (or build one) as a routine: all meals, foods, amounts, units and supplements. Rename, edit amounts, duplicate, delete, favourite, see totals.
+- **Weekdays:** e.g. Training day on Mon/Wed/Fri, Rest day on the other days. Today and Nutrition offer the routine of the day with one Apply.
+- **Applying is safe:** planned food by default (eaten only on request, never for a future day); a day with food asks first (add, replace planned, cancel); the same routine twice asks for confirmation; undo; the day is never marked complete. Editing a routine never changes logged days, and vice versa.
+
+### Supplements
+- Your own supplements: dose and unit (g, mg, µg, IU, capsule, tablet, scoop …), time of day, weekdays, note. Nothing is suggested.
+- Daily checklist: taken (with the actual dose), skipped, undo, mark all as taken (with confirmation). 4-week adherence.
+- The journal's "Supplements" habit fills itself in. Optional calories and macros per dose count in your intake only if you switch that on (avoids double counting).
+
+### Data and privacy
+- Migration `0006_routines_supplements` adds eight tables only; existing data is untouched (tested upgrading a 0.9.2 database). Backup, restore, export and delete-all include them.
+
+### Testing
+- New: search ranking and generic library (unit), routines, supplements, generic foods, export/delete (integration), the 0.9.2→0.9.3 upgrade, and an E2E walk-through with accessibility checks. Search latency (`scripts/perf/search-bench.ts`, fictional 1-year database with 1,512 foods + 359 generic): **14–25 ms median, ≤ 33 ms p95** per query, barcode under 2 ms ([PERFORMANCE](PERFORMANCE.md)).
+- Fixed during testing: recipe ingredient search showed no results after the search change; it now uses the unified search (generic foods included).
+
 ## 0.9.2 — 2026-11-30 (Performance and architecture preparation)
 Measured, not assumed: fictional stress databases of 30 days, 90 days, 1 year and 3 years (up to 32 million heart-rate samples), before and after each change. Every optimisation returns exactly the same results; the proofs are listed with each item. No feature, calculation, data format or security control changed. Measurements: [PERFORMANCE](PERFORMANCE.md).
 

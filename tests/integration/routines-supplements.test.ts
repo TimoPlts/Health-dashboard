@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { openDatabase, type DB } from "@/server/db/client";
 import { copyGenericFood, createCustomFood, deleteFood, favouriteFoods, getFood, setFavourite, updateFood, type FoodInput } from "@/server/food/library";
-import { entriesFor, logFood, updateEntry } from "@/server/food/diary";
+import { entriesFor, logFood, recipeItemsOf, saveRecipe, updateEntry } from "@/server/food/diary";
 import { activeApplications, applyRoutine, createRoutine, deleteRoutine, duplicateRoutine, getRoutine, listRoutines, routineFromDay, undoApplication, updateRoutine } from "@/server/food/routines";
 import { adherenceView, checklist, clearRecord, createSupplement, recordSupplement, takeAllPlanned, archiveSupplement, type SupplementInput } from "@/server/supplements";
 import { searchFoods, usageStats } from "@/server/food/search";
@@ -223,5 +223,21 @@ describe("backup, export and delete-all include routines and supplements", () =>
     for (const tname of ["generic_favourites", "routines", "routine_items", "routine_applications", "supplements", "supplement_logs", "supplement_plans"]) {
       expect((db.$client.prepare(`select count(*) n from ${tname}`).get() as { n: number }).n).toBe(0);
     }
+  });
+});
+
+describe("generic foods as recipe ingredients", () => {
+  it("a recipe can use a generic food and a personal food; search returns the food for the ingredient picker", () => {
+    const r = saveRecipe(db, { kind: "recipe", name: "Fictional rice bowl", note: null, cookedGrams: null, servings: 2, items: [
+      { foodId: RICE, amount: { quantity: 200, unit: "g" } },
+      { foodId: oats(), amount: { quantity: 1, unit: "serving" } },
+    ] }, undefined, NOW);
+    expect(r.ok).toBe(true);
+    const items = recipeItemsOf(db, (r as { id: string }).id);
+    expect(items.map((i) => i.foodId)).toContain(RICE);
+    expect(items.find((i) => i.foodId === RICE)!.per.kcal).toBe(getFood(db, RICE)!.nutrients.kcal);
+    const hit = searchFoods(db, "rijst gekookt", TODAY).find((x) => x.id === RICE)!;
+    expect(hit.kind).toBe("generic");
+    expect(hit.food?.id).toBe(RICE);
   });
 });

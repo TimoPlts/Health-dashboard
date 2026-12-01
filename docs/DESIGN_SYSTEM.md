@@ -91,6 +91,19 @@ Generic dashboard grids, neon/glow everywhere, random purple gradients, emoji ic
 - **Partial totals:** "≥ value", plus a screen-reader explanation. Never a cryptic symbol.
 - **Today:** the default order follows the morning routine, and no card repeats another by default.
 
+## Nutrition convenience (0.9.3)
+
+| Element | Rule |
+|---|---|
+| **Entry points** | routines and supplements reach Nutrition as two rows of one grouped list (icon tile, title, one-line status, one action at most). No new tab, no new default card on Today |
+| **Search results** | one list; each row has a neutral label badge naming its kind (Generic, Mine, Product, Recipe, Meal, Open Food Facts). The badge never uses an accent colour |
+| **One-tap add** | the round ➕ at the end of a row adds the amount you use most; the row itself opens the amount picker with *Usual* / *Last* chips |
+| **Undo** | after any add or apply, a status line with an Undo button for 6 s (adds) or until the sheet closes (routines) |
+| **Questions, not errors** | a day that already has food, or a routine applied twice, is shown as a warn-tinted box with the choices (append, replace planned, cancel / apply again, cancel), never as a red error |
+| **Supplement checklist** | 36 pt circular tick (ok fill when taken), name, dose · time · state in text; skipped is struck through and labelled. Colour is never the only cue |
+| **Adherence strip** | 28 small cells, ok = taken, warn = skipped, outlined = scheduled without a record; an `img` role with a text summary for screen readers, and a legend |
+| **Reference data** | generic food values carry their source and markers ("not analysed", "traces", "< 0.5") in the detail disclosure |
+
 ## Hierarchy and surfaces (0.9.1, see UX_ARCHITECTURE.md)
 
 | Element | Rule |

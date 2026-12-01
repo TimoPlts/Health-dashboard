@@ -363,6 +363,37 @@ Independent flags, each shown with its reason. They are never combined into a di
   - A record with neither a name nor any value counts as not found.
 - **Corrections** are stored on your library copy with the list of changed fields. A provider refresh changes only uncorrected fields, and "Reset" restores the provider values. The provider record in the cache is never modified.
 
+### REFERENCE-FOODS · `reference-foods@1` (`lib/nutrition/reference.ts`, `scripts/food-reference/build.ts`)
+- **Source:** ANSES-CIQUAL 2025 (Licence Ouverte 2.0), 359 curated foods. Details and update procedure: [FOOD_REFERENCE](FOOD_REFERENCE.md).
+- **Inputs:** CIQUAL constituents 328 (energy, EU 1169/2011, kcal), 25000 protein, 31000 carbohydrate, 40000 fat, 40302 saturated fat, 32000 sugars, 34100 fibre, 10004 salt; micronutrients for display only.
+- **Values:** copied unchanged, per 100 g of edible portion. "-" (not analysed) → `null` (unknown). "traces" and "< x" → 0 with the marker kept for display.
+- **Missing data:** unknown values stay unknown in totals (counted as missing, as for every food). No serving sizes are invented.
+- **Limitations:** French composition data (close to Belgian and Dutch foods, not identical); averages, not a specific brand; drinks are per 100 g.
+
+### FOOD-SEARCH · `food-search@1` (`lib/nutrition/search.ts`, `server/food/search.ts`)
+- **Scope:** your foods, saved products, recipes, saved meals, generic foods and products seen before, all local. Open Food Facts only on request.
+- **Normalisation:** lower case, accents and punctuation removed; articles and linking words (de, het, du, la, the, of …) ignored when the query has other words.
+- **Per query word** (every word must match): exact word 10 · prefix 7 · contained (≥ 3 letters) 4 · one typo (≥ 4 letters; two for ≥ 8; optimal string alignment distance) 3. Name ×1, alias ×0.9, brand ×0.8.
+- **Bonuses:** query = name +15, = an alias +8, name starts with it +6, brand typed +4, favourite +4, usage 3·ln(1 + times logged in 90 days) (max 10), logged ≤ 7 days ago +3 (≤ 30 days +1.5); kind: yours/recipes/meals +2, saved products +1, generic 0, seen-before products −1; −0.02 per character of the name.
+- **Duplicates:** same normalised name and brand → shown once (the higher-ranked one).
+- **Amounts:** last = the amount of the most recent entry; usual = the amount (quantity, unit, serving) used most often in 90 days, ties to the most recent.
+- **Missing data:** a food without usage simply gets no usage bonus. Personalisation uses only the local diary.
+- **Limitations:** no stemming or synonyms beyond the aliases; very short queries (1–2 letters) match by prefix only.
+
+### ROUTINES · `routines@1` (`lib/nutrition/routines.ts`, `server/food/routines.ts`)
+- **Model:** a named list of diary-like items (meal, value snapshot, amount, unit) plus supplements, and optional weekdays (each weekday belongs to at most one routine).
+- **Totals:** sum of the items' snapshots (`nutrition@1` sum rules, missing counted).
+- **Apply:** planned by default; eaten only on request and only for today or earlier. A day with food → you choose append, replace planned (eaten entries never touched) or cancel. The same routine on the same day again → refused unless confirmed (an application counts while one of its entries is still on that day or one of its supplement plans remains). Never marks a day complete. Supplements become planned for that day, never taken. Each application is recorded and can be undone (removes what it added, restores planned entries it replaced).
+- **Independence:** editing a routine never changes logged days (entries are snapshots); editing an applied entry never changes the routine.
+- **Missing data:** quick entries without macros stay without macros; totals report them as missing.
+
+### SUPPLEMENTS · `supplements@1` (`lib/supplements.ts`, `server/supplements.ts`)
+- **Scheduled on a date:** its weekday is in the supplement's schedule (from the day it was created, while not stopped), or an applied routine planned it.
+- **State:** planned (no record), taken (with the actual dose), skipped. Unscheduled records are kept and listed as extra.
+- **Adherence:** taken ÷ scheduled over days that have passed; today counts once recorded. Descriptive only; no advice or health conclusion is drawn.
+- **Journal habit:** the default "Supplements" yes/no habit is filled automatically for days with something scheduled: 1 = all taken, 0 = all recorded and at least one skipped, not logged while any is still planned. No double entry.
+- **Nutrients:** optional per dose; counted in intake only for taken records of supplements with "count in my daily intake" on, scaled by actual ÷ planned dose when the unit is the same. Off by default to avoid double counting a product that is also in the food diary. Unknown values stay unknown.
+
 ### REPORTS · `report@1` (`analytics/reports.ts`)
 - **Periods:** ISO weeks or calendar months.
   - Current period: **complete days only** (today and future days excluded). It is marked "in progress" with n of N days.

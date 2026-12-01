@@ -32,6 +32,9 @@ All on FICTIONAL data, in an isolated temporary home, with every outbound connec
 - `scripts/perf/bundle-size.ts`: client JavaScript, raw and gzip.
 - `scripts/perf/snapshot.ts`: canonical output of every read model; run on the old and new code and `--compare` to prove an optimisation changes nothing.
 - `scripts/perf/derive-dates-check.ts`: post-sync derive scan, previous vs current, on a stress database.
+- `scripts/perf/search-bench.ts --db <db>` (0.9.3): unified food search latency for Dutch, English, French, typo and barcode queries. Run it under a heap cap and a timeout (see the file header) on a small fictional database; delete the database afterwards. Use `--only <query>` per process on laptops that throttle sustained background work (see PERFORMANCE).
+
+**Resource limits for heavy tests (since 0.9.3, after the v0.9.2 incident):** normal testing uses the demo database (60 days) or small stress databases (≤ 1 year, heart rate every 5 min). Heavier runs get a heap cap (`--max-old-space-size`), a `timeout`, a free-disk check before seeding, and peak memory is reported; generated databases are deleted after a successful run.
 
 `tests/unit/runtime-home.test.ts` covers the storage-safety guard (OneDrive/repo rejection, home resolution, config parsing).
 

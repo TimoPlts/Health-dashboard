@@ -32,6 +32,7 @@ Single-user, local-first web app (installable PWA) with a server that owns crede
 | Scheduler | `src/instrumentation.ts` → `src/server/sync/scheduler.ts` | in-process timer (Settings interval, default 30 min), backoff on failure, cross-process lock file in BASELINE_HOME. |
 | Nutrition (0.8.0) | `src/lib/nutrition/*` (pure: barcodes, OFF normalisation, nutrients, diary, recipes, energy balance), `src/server/food/*` (library, lookup order, cache, image proxy, OFF client, demo provider), `src/server/analytics/nutrition.ts`, `/api/food/*`, `src/ui/food/*` (scanner, logger, forms) | See [ADR-0006](adr/0006-food-data.md). Lookup: library → cache → Open Food Facts → manual. Diary entries store value snapshots. |
 | Settings | `settings` table, `src/server/settings.ts`, `/api/settings` | sleep need, HRmax override, auto-sync interval, Google profile age. |
+| Generic foods, search, routines, supplements (0.9.3) | `src/lib/nutrition/{reference,search,routines}.ts`, `src/lib/supplements.ts` (pure, portable); `src/server/food/{search,routines}.ts`, `src/server/supplements.ts`; `/api/food/search`, `/api/food/routines`, `/api/supplements` | Generic foods are read-only JSON from ANSES-CIQUAL ([FOOD_REFERENCE](FOOD_REFERENCE.md)); everything personal (routines, supplements, records) is local SQLite and included in backup, export and delete-all. |
 
 ## Key decisions (ADRs in `docs/adr/`)
 - **0001** PWA + Node server, not native, for v1: all sources are cloud APIs; HealthKit/BLE not needed.

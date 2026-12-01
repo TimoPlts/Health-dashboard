@@ -95,6 +95,29 @@ after are identical on the 30-day, 90-day, 1-year and 3-year databases. The only
 `days` field, which nothing used and which was removed. The rendered HTML of nine pages on the demo database is
 also identical, apart from the intended Journal links on Today.
 
+## Food search (0.9.3)
+
+`scripts/perf/search-bench.ts` on a fictional 1-year database (1,512 personal foods, 2,575 diary entries, plus the
+359 generic foods), heap capped at 2 GB, 15 runs per query, each query in its own process. Server-side time of the
+whole local search (usage, library, generic foods, ranking):
+
+| Query | Median | p95 | Results |
+|---|---|---|---|
+| `kip` | 14 ms | 21 ms | 14 |
+| `kipfilet gebakken` | 24 ms | 31 ms | 1 |
+| `chicken breast` (English) | 20 ms | 27 ms | 5 |
+| `filet de poulet` (French) | 25 ms | 30 ms | 5 |
+| `rijst gekookt` | 24 ms | 30 ms | 6 |
+| `brocolli` (typo) | 24 ms | 33 ms | 3 |
+| `yoghurt` · `oat` · `fictional apple` | 19 · 14 · 23 ms | 27 · 21 · 31 ms | 30 each |
+| `havermout` · `skyr` | 19 · 24 ms | 26 · 33 ms | 2 each |
+| barcode | 0.6 ms | 1.5 ms | — |
+
+Peak memory 385 MB (whole process). The typing debounce is 180 ms, so search never holds up typing. **Measurement
+note:** this PC slows a busy background process 5–7× after about 3 seconds, which a plain arithmetic loop reproduces;
+one long run therefore showed about 110 ms for later queries. That is the machine, not the search, hence one process
+per query. While investigating, the per-candidate cache was rekeyed by text: it was keyed by object and never hit.
+
 ## Known limits (not changed in this release)
 - **Timeline** still grows with history (166 ms at 3 years): its interval query bounds the index on one side only.
   An exact fix needs a new index on `(data_type, end_ms)`, i.e. a migration and extra write cost on every sync.
