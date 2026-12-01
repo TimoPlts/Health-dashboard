@@ -18,6 +18,8 @@ import { render } from "./rsc";
 import { PAGES, APIS, match } from "./routes.gen";
 import { setGoogleToken, googleTokenValid, forgetGoogleToken, getGoogleAccessToken } from "./platform/connections";
 import { onSyncProgress } from "./platform/sync-run";
+import { GoogleHealthClient } from "../../src/server/providers/google/client";
+import { HttpError } from "../../src/server/http";
 
 declare const APP_VERSION: string;
 type Sqlite = ReturnType<typeof sqliteApi>;
@@ -162,7 +164,20 @@ const handlers: Record<string, (a: Record<string, unknown>) => unknown> = {
     return true;
   },
   /** Google access token from the page's sign-in: kept in memory only (platform/connections). */
-  googleToken: (a) => { setGoogleToken(db(), a as { accessToken: string; expiresInS: number; scope: string }); return true; },
+  googleToken: async (a) => {
+    // Ask Google Health which account this is before anything is synced (the same check as the Windows connect).
+    const t = a as { accessToken: string; expiresInS: number; scope: string };
+    let userId = "";
+    try {
+      const id = await new GoogleHealthClient(async () => t.accessToken).getIdentity();
+      userId = String(id.healthUserId ?? id.name ?? "");
+    } catch (e) {
+      if (e instanceof HttpError && e.bodySnippet.includes("ACCOUNT_NOT_LINKED")) throw Object.assign(new Error("This Google account is not linked to Google Health yet. Open the Google Health (Fitbit) app on your phone with this account first."), { code: "not_linked" });
+      throw Object.assign(new Error(`Google did not confirm the account (${e instanceof Error ? e.message.slice(0, 120) : "error"}). Try again.`), { code: "identity" });
+    }
+    setGoogleToken(db(), { ...t, userId });
+    return true;
+  },
   googleTokenValid: () => googleTokenValid(),
   googleTokenForRevoke: async () => (googleTokenValid() ? getGoogleAccessToken(db()) : null),
   googleForget: () => { forgetGoogleToken(); return true; },

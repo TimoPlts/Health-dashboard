@@ -33,6 +33,15 @@ export function call<T = unknown>(cmd: string, args?: Record<string, unknown>, t
 Object.defineProperty(window, "__baselineEngine", { value: call, enumerable: false });
 
 const nativeFetch = window.fetch.bind(window);
+
+// Product photos for <img> tags: the service worker asks here (see pwa/src/sw.ts), the database worker answers.
+navigator.serviceWorker?.addEventListener("message", (e: MessageEvent<{ type?: string; path?: string }>) => {
+  if (e.data?.type !== "BASELINE_IMAGE" || !e.ports[0] || !/^\/api\/food\/image\/[0-9a-f]{32}$/.test(e.data.path ?? "")) return;
+  const port = e.ports[0];
+  void call<{ status: number; headers: [string, string][]; body: ArrayBuffer }>("api", { url: e.data.path, method: "GET", headers: [], body: null })
+    .then((r) => port.postMessage({ status: r.status, type: new Headers(r.headers).get("content-type") ?? "", body: r.body }, [r.body]))
+    .catch(() => port.postMessage({ status: 404, type: "", body: null }));
+});
 /** Same-origin "/api/..." requests are answered by the worker's route handlers; nothing else is touched. */
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const req = input instanceof Request ? input : null;

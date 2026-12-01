@@ -17,10 +17,19 @@ import { OAuthError, type GoogleOAuthConfig, type TokenSet } from "../../../src/
 export type Provider = "google" | "hevy";
 
 let token: { value: string; expiresAt: number } | null = null;
-/** Called by the page after Google sign-in (the token never leaves this worker again). */
-export function setGoogleToken(db: DB, t: { accessToken: string; expiresInS: number; scope: string }) {
+/**
+ * Called after Google sign-in with the account Google Health confirmed (`userId`). One Baseline database belongs to
+ * one Google Health account: the first account is recorded, and a different one is refused, so the health records of
+ * two people (e.g. family members on a shared iPhone) can never mix. Only "Delete all data" clears the binding.
+ */
+export function setGoogleToken(db: DB, t: { accessToken: string; expiresInS: number; scope: string; userId: string }) {
+  const bound = getConnection(db, "google")?.externalUserId;
+  if (bound && t.userId && bound !== t.userId) {
+    token = null;
+    throw Object.assign(new Error("This is a different Google account than the one this Baseline belongs to. To keep health records apart, Baseline only syncs that account. Sign in with it, or delete all data in Settings to start over with another account."), { code: "account_mismatch" });
+  }
   token = { value: t.accessToken, expiresAt: Date.now() + Math.max(60, t.expiresInS - 60) * 1000 };
-  upsert(db, "google", { status: "connected", scopes: t.scope, lastError: null, accessExpiresAt: token.expiresAt, ...(getConnection(db, "google")?.connectedAt ? {} : { connectedAt: Date.now() }) });
+  upsert(db, "google", { status: "connected", scopes: t.scope, lastError: null, accessExpiresAt: token.expiresAt, ...(t.userId ? { externalUserId: t.userId } : {}), ...(getConnection(db, "google")?.connectedAt ? {} : { connectedAt: Date.now() }) });
 }
 export const googleTokenValid = () => !!token && token.expiresAt > Date.now();
 export function forgetGoogleToken() { token = null; }
@@ -65,6 +74,7 @@ export function getHevyApiKey(db: DB): string | undefined {
   return undefined; // a key copied from Windows is encrypted with the PC's key and is not usable here
 }
 
+/** Disconnecting keeps the account binding (externalUserId); only "Delete all data" removes it. */
 export function disconnect(db: DB, provider: Provider) {
   if (provider === "google") token = null;
   upsert(db, provider, { status: "disconnected", encAccessToken: null, encRefreshToken: null, encApiKey: null, accessExpiresAt: null, lastError: null });

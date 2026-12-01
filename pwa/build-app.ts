@@ -23,6 +23,9 @@ const OUT = path.resolve(ROOT, arg("out") ?? "pwa/dist-app");
 const BASE = (arg("base") ?? "/").replace(/\/?$/, "/");
 /** Test builds only: a different variant gives a different version (to test updates between two builds). */
 const VARIANT = arg("variant") ?? "";
+/** Optional default Google OAuth client ID (public identifier; the release workflow passes a repository variable). */
+const GOOGLE_CLIENT_ID = arg("google-client-id") ?? "";
+if (GOOGLE_CLIENT_ID && !/^\d{6,}-[a-z0-9]{10,}\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID)) throw new Error("--google-client-id is not an OAuth client ID");
 const r = (...p: string[]) => path.join(ROOT, ...p);
 const rel = (p: string) => path.relative(ROOT, p).replace(/\\/g, "/");
 const sha = (b: Buffer | string) => createHash("sha256").update(b).digest("hex");
@@ -152,7 +155,7 @@ const shellPlugin: Plugin = {
     b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "", loader: "js" }));
   },
 };
-const s = await build({ ...common, entryPoints: { app: r("pwa/shell/main.tsx") }, format: "esm", splitting: true, outdir: OUT, entryNames: "[name]-[hash]", chunkNames: "chunk-[hash]", plugins: [shellPlugin], define: { APP_VERSION: JSON.stringify(VERSION), WORKER_URL: JSON.stringify(workerFile), "process.env.NODE_ENV": '"production"' } });
+const s = await build({ ...common, entryPoints: { app: r("pwa/shell/main.tsx") }, format: "esm", splitting: true, outdir: OUT, entryNames: "[name]-[hash]", chunkNames: "chunk-[hash]", plugins: [shellPlugin], define: { APP_VERSION: JSON.stringify(VERSION), WORKER_URL: JSON.stringify(workerFile), DEFAULT_GOOGLE_CLIENT_ID: JSON.stringify(GOOGLE_CLIENT_ID), "process.env.NODE_ENV": '"production"' } });
 const appJs = outputs(s.metafile!).find((f) => /^app-.*\.js$/.test(f))!;
 
 // 5. CSS (Tailwind over src/ and the shell)
@@ -171,7 +174,7 @@ writeFileSync(path.join(OUT, "manifest.webmanifest"), JSON.stringify({
 const CSP = [
   "default-src 'none'", "script-src 'self' https://accounts.google.com/gsi/client", "style-src 'self' https://accounts.google.com/gsi/style",
   "img-src 'self' data: blob: https://images.openfoodfacts.org", "font-src 'self'",
-  "connect-src 'self' https://health.googleapis.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://api.hevyapp.com https://accounts.google.com https://oauth2.googleapis.com",
+  "connect-src 'self' https://health.googleapis.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://images.openfoodfacts.org https://api.hevyapp.com https://accounts.google.com https://oauth2.googleapis.com",
   "frame-src https://accounts.google.com/gsi/", "worker-src 'self'", "manifest-src 'self'", "media-src 'self' blob:", "base-uri 'self'", "form-action 'none'", "object-src 'none'",
 ].join("; ");
 writeFileSync(path.join(OUT, "index.html"), `<!doctype html>

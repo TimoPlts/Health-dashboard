@@ -92,6 +92,7 @@ const FAKE_GSI = `window.google = { accounts: { oauth2: {
 
 test("Google: connect, sync through the shared engine; the token is never stored", async ({ page, context }) => {
   const auth = new Set<string>();
+  let identity = "fictional-person-a";
   let calls = 0;
   await context.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_GSI }));
   await context.route("https://health.googleapis.com/**", (r) => {
@@ -99,7 +100,7 @@ test("Google: connect, sync through the shared engine; the token is never stored
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
     calls++;
     auth.add(r.request().headers().authorization ?? "");
-    const body = r.request().url().endsWith("/profile") ? { age: 32 } : r.request().url().endsWith("/identity") ? { healthUserId: "fictional" } : { dataPoints: [], rollupDataPoints: [] };
+    const body = r.request().url().endsWith("/profile") ? { age: 32 } : r.request().url().endsWith("/identity") ? { healthUserId: identity } : { dataPoints: [], rollupDataPoints: [] };
     return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
   });
   await startWithWindowsData(page);
@@ -130,4 +131,9 @@ test("Google: connect, sync through the shared engine; the token is never stored
     return found;
   }, FAKE_TOKEN);
   expect(leaks).toEqual([]);
+
+  // A different Google account is refused: two people's records never mix in one database.
+  identity = "fictional-person-b";
+  await page.getByRole("button", { name: "Renew access" }).click();
+  await expect(page.getByText(/different Google account than the one this Baseline belongs to/)).toBeVisible({ timeout: 20_000 });
 });

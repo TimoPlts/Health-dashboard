@@ -9,8 +9,9 @@ import { encryptBackup } from "@/lib/backup-crypto";
  *
  * The schema is identical (the PWA runs the same migrations), so no conversion is needed. The copy is made with
  * SQLite's online backup API (consistent while the service runs), then prepared:
- *  - provider tokens are removed (they are encrypted with this PC's key and useless elsewhere; the phone signs in
- *    to Google itself);
+ *  - provider tokens and keys are removed (they are encrypted with this PC's key and useless elsewhere; the phone
+ *    signs in to Google itself). Which Google Health account the data belongs to is kept, so the phone refuses to
+ *    sync a different account into it;
  *  - raw provider responses and heart-rate samples are removed unless `full` (large, and Google data can be synced
  *    again; everything you entered yourself stays: weigh-ins, phases, foods, diary, recipes, meals, routines,
  *    supplements, goals and settings, journal, workout labels);
@@ -30,7 +31,7 @@ export async function buildIphoneExport(sourceDb: string, workDir: string, passp
     const db = new Database(copy);
     try {
       db.pragma("journal_mode = DELETE");
-      db.exec("DELETE FROM provider_connections");
+      db.exec("UPDATE provider_connections SET enc_access_token = NULL, enc_refresh_token = NULL, enc_api_key = NULL, access_expires_at = NULL, status = 'disconnected', last_error = NULL");
       if (!opts.full) for (const t of DROP_UNLESS_FULL) db.exec(`DELETE FROM ${t}`);
       const dir = opts.migrationsDir ?? path.resolve("src/server/db/migrations");
       const tags = (JSON.parse(readFileSync(path.join(dir, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] }).entries.map((e) => e.tag);

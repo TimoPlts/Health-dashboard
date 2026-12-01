@@ -82,10 +82,35 @@ sw.addEventListener("activate", (e) => {
   })());
 });
 
+/**
+ * Product photos are stored in the app's database (like on Windows) and shown as /api/food/image/<id>. An <img>
+ * request reaches the service worker, not the app, so it asks the open app page, which reads the database. With no
+ * open page (or after 5 s) the answer is a plain 404; nothing else is ever routed this way.
+ */
+async function imageFromApp(clientId: string, path: string): Promise<Response> {
+  const all = sw.clients as unknown as { get(id: string): Promise<{ postMessage(m: unknown, t: Transferable[]): void } | undefined>; matchAll(o: { type: string }): Promise<{ postMessage(m: unknown, t: Transferable[]): void }[]> };
+  const client = (clientId && (await all.get(clientId))) || (await all.matchAll({ type: "window" }))[0];
+  if (!client) return new Response(null, { status: 404 });
+  const ch = new MessageChannel();
+  const answer = new Promise<Response>((resolve) => {
+    const t = setTimeout(() => resolve(new Response(null, { status: 404 })), 5000);
+    ch.port1.onmessage = (m: MessageEvent<{ status: number; type: string; body: ArrayBuffer | null }>) => {
+      clearTimeout(t);
+      resolve(new Response(m.data.body, { status: m.data.status, headers: { "content-type": m.data.type || "application/octet-stream", "cache-control": "private, max-age=86400" } }));
+    };
+  });
+  client.postMessage({ type: "BASELINE_IMAGE", path }, [ch.port2]);
+  return answer;
+}
+
 sw.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const u = new URL(req.url);
+  if (u.origin === sw.location.origin && /^\/api\/food\/image\/[0-9a-f]{32}$/.test(u.pathname)) {
+    e.respondWith(imageFromApp((e as unknown as { clientId: string }).clientId, u.pathname));
+    return;
+  }
   if (u.origin !== sw.location.origin || !u.href.startsWith(scope().href)) return; // never touch other origins
   e.respondWith((async () => {
     // Navigations get the app shell (single page). Everything else: this version's cache, then older versions, then network.

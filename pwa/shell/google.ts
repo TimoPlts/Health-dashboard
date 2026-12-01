@@ -12,6 +12,8 @@ export const SCOPES = [
   "https://www.googleapis.com/auth/googlehealth.profile.readonly",
 ];
 const CLIENT_KEY = "baseline.googleClientId";
+/** The deployment's OAuth client ID (a public identifier from the release workflow's GOOGLE_CLIENT_ID variable), if any. */
+declare const DEFAULT_GOOGLE_CLIENT_ID: string;
 export const CLIENT_ID_PATTERN = /^\d{6,}-[a-z0-9]{10,}\.apps\.googleusercontent\.com$/;
 
 interface TokenResponse { access_token?: string; expires_in?: number; scope?: string; error?: string; error_description?: string }
@@ -21,7 +23,7 @@ interface Gsi { accounts: { oauth2: {
   revoke(token: string, done?: (r: { successful: boolean }) => void): void;
 } } }
 
-export const clientId = () => { try { return localStorage.getItem(CLIENT_KEY) ?? ""; } catch { return ""; } };
+export const clientId = () => { try { return localStorage.getItem(CLIENT_KEY) || DEFAULT_GOOGLE_CLIENT_ID; } catch { return DEFAULT_GOOGLE_CLIENT_ID; } };
 export function setClientId(id: string) {
   const v = id.trim();
   if (v && !CLIENT_ID_PATTERN.test(v)) return false;
@@ -61,7 +63,8 @@ export async function connectGoogle(prompt: "" | "consent" | "select_account" = 
   });
   if ("access_token" in r && r.access_token) {
     const allScopes = g.accounts.oauth2.hasGrantedAllScopes(r, ...SCOPES);
-    await call("googleToken", { accessToken: r.access_token, expiresInS: r.expires_in ?? 3600, scope: r.scope ?? "" });
+    try { await call("googleToken", { accessToken: r.access_token, expiresInS: r.expires_in ?? 3600, scope: r.scope ?? "" }); }
+    catch (e) { return { ok: false, code: "failed", error: (e as Error).message }; }
     return { ok: true, allScopes };
   }
   const err = r as { error?: string; error_description?: string; cancelled?: boolean };

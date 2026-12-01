@@ -33,7 +33,7 @@ export default async function FoodsPage() {
       <GenericFoods rows={generic} />
       <SectionHeader>About the data</SectionHeader>
       <Glass className="p-4 text-[12px] leading-relaxed text-ink-3">
-        Products you scan or search come from <span className="font-semibold text-ink-2">Open Food Facts</span> (openfoodfacts.org), a free, volunteer-built database. Its data is available under the Open Database Licence (ODbL 1.0); product images under CC BY-SA 3.0. Values can be incomplete or out of date: check them against the packaging, and correct them here (your corrections stay in Baseline). Only barcodes and search words are sent to Open Food Facts; your diary never leaves this server.
+        Products you scan or search come from <span className="font-semibold text-ink-2">Open Food Facts</span> (openfoodfacts.org), a free, volunteer-built database. Its data is available under the Open Database Licence (ODbL 1.0); product images under CC BY-SA 3.0. Values can be incomplete or out of date: check them against the packaging, and correct them here (your corrections stay in Baseline). Only barcodes and search words are sent to Open Food Facts; your diary never leaves your own device.
         <br /><br />Generic foods come from the <span className="font-semibold text-ink-2">ANSES-CIQUAL</span> French food composition table {REFERENCE_SOURCE.version} (ciqual.anses.fr, doi:{REFERENCE_SOURCE.doi}), {REFERENCE_SOURCE.licence}. Values per 100 g are copied unchanged; nutrients the table did not analyse stay unknown. The selection and the Dutch names are Baseline&apos;s. To change a value, make your own copy from the food (when adding it).
       </Glass>
     </Page>

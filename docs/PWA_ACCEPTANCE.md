@@ -1,0 +1,64 @@
+# Baseline 1.0: iPhone acceptance tests
+
+**Rules:**
+- v1.0 is declared only when every row below passes on **your physical iPhone**.
+- Automated tests ran in desktop Chromium on fictional data. They are not proof of iPhone behaviour.
+- Fill in ✓ / ✕ / note.
+
+**App:** https://baseline-healthapp.github.io/ · version under Settings → App · iOS: ______ · date: ______
+
+## A. Installation and the PC switched off
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| A1 | Safari → address → Share → Add to Home Screen; open it from the icon | Standalone (no Safari bar), Baseline icon, Settings opens with "Welcome" | |
+| A2 | **Switch the Windows PC off** for every test below | Nothing depends on it | |
+| A3 | Settings → App → Storage | Note "Persistent" or "Best effort"; tap "Ask iOS to keep the data" if offered | |
+
+## B. Windows → iPhone migration (real data, after B0)
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| B0 | Before real data: confirm A1–A3 and the security notes in PWA_INSTALL §6 are acceptable to you | — | |
+| B1 | On the PC (before switching it off): `npm run pwa:export-iphone`, move the file by AirDrop or cable | File in Files on the iPhone | |
+| B2 | Settings → Your data → passphrase → Restore… → file → **Replace my data** | "Your data was restored." | |
+| B3 | Compare with Windows: latest weigh-ins, phases, today's diary, recipes, saved meals, routines and weekdays, supplements and their history, journal, goals, Today layout, workout labels | All the same | |
+
+## C. Google Health with your real account
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| C1 | Settings → Connect Google → your account | "Connected" | |
+| C2 | Tap Sync; keep the app open | Progress lines; "Last successful sync: just now"; streams "OK" | |
+| C3 | Today, Health, Sleep, Training: compare a few days with Windows / the Fitbit app | Same recovery, sleep and training values | |
+| C4 | After an hour: tap Sync | Google's sign-in again (usually one tap), then syncs | |
+| C5 | Connect with a **different** Google account | Refused: "different Google account…"; no data imported | |
+
+## D. Daily use
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| D1 | Today: log the morning weight | Logged; Weight page and trend updated | |
+| D2 | Nutrition: scan a barcode in a shop (live camera), log it | Product from Open Food Facts; added | |
+| D3 | Nutrition: search a generic food offline; log it | Works offline | |
+| D4 | Apply your daily routine; tick off supplements; add water | All saved | |
+| D5 | **Airplane Mode**, close and reopen Baseline; browse Health history, Progress, Reports | Opens; history readable; only Sync says it needs internet | |
+
+## E. Backup and restore through Files
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| E1 | Settings → Your data → passphrase → Back up to Files → save | File in Files; "Last backup: just now" | |
+| E2 | Delete one diary entry; Restore… with a **wrong** passphrase | Refused; nothing changed | |
+| E3 | Restore… with the right passphrase → confirm | The entry is back | |
+
+## F. An update keeps real data
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| F1 | After the next release is approved: open Baseline | Banner "… is installed. Restart to use it." (or Settings → App → Check for update) | |
+| F2 | Restart | New version under Settings → App; weigh-ins, diary, routines, supplements, history all still there | |
+
+## G. Your verdict
+
+Browser storage risks (PWA_INSTALL §6) acceptable? ______  →  release **v1.0.0**: yes / no

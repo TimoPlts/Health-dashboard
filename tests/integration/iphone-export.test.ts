@@ -48,7 +48,9 @@ describe("Windows → iPhone PWA migration file", () => {
     const dir = path.resolve("src/server/db/migrations");
     const migrations = (JSON.parse(readFileSync(path.join(dir, "meta/_journal.json"), "utf8")) as { entries: { tag: string }[] }).entries.map((e) => ({ tag: e.tag, sql: readFileSync(path.join(dir, `${e.tag}.sql`), "utf8") }));
     expect(core.migrate(db, [...migrations, ...core.POC_MIGRATIONS])).toEqual(["p001_pwa_meta", "p002_update_check"]); // Baseline's own: already applied
-    expect(db.selectValue("SELECT count(*) FROM provider_connections")).toBe(0);
+    // Secrets are gone; the account binding stays (the phone refuses a different Google account).
+    expect(db.selectValue("SELECT count(*) FROM provider_connections WHERE enc_access_token IS NOT NULL OR enc_refresh_token IS NOT NULL OR enc_api_key IS NOT NULL")).toBe(0);
+    expect(db.selectValue("SELECT status FROM provider_connections WHERE provider = 'google'")).toBe("disconnected");
     expect(db.selectValue("SELECT count(*) FROM raw_pages")).toBe(0);
     expect(db.selectValue("SELECT count(*) FROM heart_rate_samples")).toBe(0);
     expect(core.weights(db)).toMatchObject({ days: 1, latest: { date: TODAY, weightKg: 71.3 } });

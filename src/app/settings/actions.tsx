@@ -100,7 +100,7 @@ export function PrefsForm({ wakeMin, sleepNeedMin, hrMaxOverride, autoSyncMinute
         </select>
       </label>
       <label className="flex items-center justify-between gap-3 px-4 py-3">
-        <span><span className="block text-[15px] font-semibold">Automatic sync</span><span className="text-[12px] text-ink-3">While the Baseline server is running</span></span>
+        <span><span className="block text-[15px] font-semibold">Automatic sync</span><span className="text-[12px] text-ink-3">While Baseline is running</span></span>
         <select className={sel} disabled={disabled || busy} defaultValue={autoSyncMinutes} onChange={(e) => save({ autoSyncMinutes: Number(e.target.value) })}>
           <option value={0}>Off</option>
           {[15, 30, 60, 120, 240].map((m) => <option key={m} value={m}>Every {m < 60 ? `${m} min` : `${m / 60} h`}</option>)}

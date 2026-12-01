@@ -74,7 +74,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
       <SectionHeader>Water</SectionHeader>
       <Glass className="p-4"><WaterCard date={date} today={c.today} water={v.water} /></Glass>
 
-      <p className="mt-4 px-1 text-[11px] leading-snug text-ink-3">Product data from Open Food Facts (openfoodfacts.org, Open Database Licence) where you scan or search; your diary stays on this server.</p>
+      <p className="mt-4 px-1 text-[11px] leading-snug text-ink-3">Product data from Open Food Facts (openfoodfacts.org, Open Database Licence) where you scan or search; your diary stays on your own device.</p>
     </Page>
   );
 }

@@ -11,7 +11,7 @@ import { Badge, Glass, LargeTitle, Page, Row, SectionHeader } from "@/ui/kit";
 import { fmtRelative } from "@/ui/format";
 import { SyncStatus } from "@/ui/SyncStatus";
 import { DisconnectButton, HevyKeyForm, PrefsForm } from "@/app/settings/actions";
-import { AppPanel, DataPanel, GoogleConnection } from "../../shell/components/settings";
+import { AppPanel, DataPanel, GoogleConnection, SyncDetails } from "../../shell/components/settings";
 
 export const metadata = { title: "Settings · Baseline" };
 
@@ -59,9 +59,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <Glass className="list overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 text-[15px]"><span className="font-semibold">Last successful sync</span><span className="text-ink-2">{fmtRelative(o.lastSuccess.google)}</span></div>
         <div className="flex items-center justify-between px-4 py-3 text-[15px]"><span className="font-semibold">When</span>
-          <span className="text-ink-2">{isSyncRunning() ? "Running now" : "When you tap Sync (with the app open)"}</span></div>
+          <span className="text-ink-2">{isSyncRunning() ? "Running now" : s.autoSyncMinutes ? `While the app is open, every ${s.autoSyncMinutes} min` : "When you tap Sync"}</span></div>
         <div className="flex items-center justify-between px-4 py-3 text-[15px]"><span className="font-semibold">Data streams</span>
           <span>{errors ? <Badge tone="danger">{errors} with errors</Badge> : <Badge tone="ok">{o.streams.length} healthy</Badge>}</span></div>
+        <SyncDetails backfillDays={Number(meta("backfillDays")) || 365} />
       </Glass>
 
       <SectionHeader>App</SectionHeader>

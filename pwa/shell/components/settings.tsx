@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { useRouter } from "next/navigation";
 import { Glass, cx } from "../../../src/ui/kit";
 import { fmtRelative } from "../../../src/ui/format";
-import { call } from "../engine";
+import { call, syncProgress } from "../engine";
 import { clientId, connectGoogle, disconnectGoogle, setClientId } from "../google";
 import { updates, checkForUpdate, restartIntoUpdate } from "../updates";
 import { decryptBackup, encryptBackup, readBackupHeader, BackupError, MIN_PASSPHRASE } from "../../../src/lib/backup-crypto";
@@ -158,5 +158,28 @@ export function DataPanel({ lastBackupAt }: { lastBackupAt: number | null }) {
           <button type="button" className={cx(btn, "text-danger")} disabled={confirmDelete !== "DELETE" || busy} onClick={async () => { await disconnectGoogle().catch(() => false); await call("deleteAll"); setConfirmDelete(""); router.push("/settings?deleted=1"); }}>Delete</button></div>
       </div>
     </Glass>
+  );
+}
+
+/** How far back the first Google import goes, and live progress lines while a sync runs (names and counts only). */
+export function SyncDetails({ backfillDays }: { backfillDays: number }) {
+  const [days, setDays] = useState(String(backfillDays));
+  const [lines, setLines] = useState<string[]>([]);
+  useEffect(() => {
+    const on = (e: Event) => setLines((l) => [...l.slice(-5), String((e as CustomEvent).detail)]);
+    syncProgress.addEventListener("line", on);
+    return () => syncProgress.removeEventListener("line", on);
+  }, []);
+  return (
+    <div className="flex flex-col gap-2 px-4 py-3 text-[15px]">
+      <label className="flex items-center justify-between gap-3"><span className="font-semibold">First import goes back</span>
+        <select className="h-10 rounded-[12px] bg-[var(--fill-2)] px-3 text-[15px]" value={days} aria-label="First import goes back"
+          onChange={async (e) => { setDays(e.target.value); await call("setMeta", { key: "backfillDays", value: e.target.value }); }}>
+          <option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="730">2 years</option><option value="1095">3 years</option>
+        </select>
+      </label>
+      <p className="text-[12px] text-ink-3">The first sync imports this much history; it can take several minutes and continues where it stopped if you close the app. Keep Baseline open while it runs.</p>
+      {lines.length > 0 && <ul aria-label="Sync progress" className="mt-1 space-y-0.5 text-[12px] text-ink-3">{lines.map((l, i) => <li key={i} className="truncate">{l}</li>)}</ul>}
+    </div>
   );
 }
