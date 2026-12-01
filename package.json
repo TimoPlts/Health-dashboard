@@ -1,6 +1,6 @@
 {
   "name": "baseline",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "type": "module",
   "description": "Baseline — private, single-user health & training app for Google Health (Fitbit Air) data.",

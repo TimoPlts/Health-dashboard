@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Glass, cx } from "../../../src/ui/kit";
 import { fmtRelative } from "../../../src/ui/format";
 import { call, syncProgress } from "../engine";
-import { clientId, connectGoogle, disconnectGoogle, setClientId } from "../google";
+import { clientId, connectGoogle, defaultClientId, disconnectGoogle, savedClientId, setClientId } from "../google";
 import { updates, checkForUpdate, restartIntoUpdate } from "../updates";
 import { decryptBackup, encryptBackup, readBackupHeader, BackupError, MIN_PASSPHRASE } from "../../../src/lib/backup-crypto";
 
@@ -32,9 +32,16 @@ export function GoogleConnection({ status }: { status: string | null; scopes?: s
       <label className="flex flex-col gap-1 text-[13px] text-ink-2">OAuth client ID (Web application; a public identifier, kept on this iPhone)
         <span className="flex gap-2">
           <input className={input} value={id} onChange={(e) => setId(e.target.value)} placeholder="…apps.googleusercontent.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="OAuth client ID" />
-          <button type="button" className={btn} onClick={() => setMsg(setClientId(id) ? "Client ID saved." : "That is not an OAuth client ID.")}>Save</button>
+          <button type="button" className={btn} onClick={() => {
+            // Saving the installation's own ID (or an empty field) keeps using the default, so a later release can update it.
+            const v = id.trim() === defaultClientId() ? "" : id;
+            if (!setClientId(v)) { setMsg("That is not an OAuth client ID."); return; }
+            setId(clientId());
+            setMsg(v ? "Client ID saved on this iPhone." : defaultClientId() ? "Using the client ID provided with this installation." : "Client ID removed.");
+          }}>Save</button>
         </span>
       </label>
+      {!savedClientId() && defaultClientId() && <p className="-mt-1 text-[12px] text-ink-3">Provided with this installation: just tap Connect Google.</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primary} disabled={busy} onClick={() => void connect("")}>{status === "connected" ? "Renew access" : status === "reauth_required" ? "Reconnect" : "Connect Google"}</button>
         {status === "connected" && <button type="button" className={btn} disabled={busy} onClick={() => void connect("select_account")}>Use another account</button>}

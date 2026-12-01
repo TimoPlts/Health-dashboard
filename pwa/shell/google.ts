@@ -23,7 +23,10 @@ interface Gsi { accounts: { oauth2: {
   revoke(token: string, done?: (r: { successful: boolean }) => void): void;
 } } }
 
-export const clientId = () => { try { return localStorage.getItem(CLIENT_KEY) || DEFAULT_GOOGLE_CLIENT_ID; } catch { return DEFAULT_GOOGLE_CLIENT_ID; } };
+/** The client ID in use: one saved on this device wins; otherwise the installation's default (if the release has one). */
+export const clientId = () => savedClientId() || DEFAULT_GOOGLE_CLIENT_ID;
+export const savedClientId = () => { try { return localStorage.getItem(CLIENT_KEY) ?? ""; } catch { return ""; } };
+export const defaultClientId = () => DEFAULT_GOOGLE_CLIENT_ID;
 export function setClientId(id: string) {
   const v = id.trim();
   if (v && !CLIENT_ID_PATTERN.test(v)) return false;

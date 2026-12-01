@@ -52,9 +52,15 @@ test("offline relaunch works, and an update keeps every entry", async ({ page, c
   await context.setOffline(false);
 
   const before = await page.evaluate(() => document.documentElement.dataset.version);
-  expect((await request.post("/__serve?dir=dist-app-b")).status()).toBe(204);
+  // Open Settings first, then publish B: a release that appears while the app is open. (Publishing before a full page
+  // load lets that load itself pick up B, which is also correct but leaves nothing to restart.)
   await go(page, "/settings", "Settings");
-  await page.getByRole("button", { name: "Check for update" }).click();
+  expect((await request.post("/__serve?dir=dist-app-b")).status()).toBe(204);
+  // A tap during a re-render can go unanswered (seen once in ~10 runs); like a person, tap again if nothing responds.
+  await expect(async () => {
+    if (await page.getByRole("button", { name: "Check for update" }).isVisible()) await page.getByRole("button", { name: "Check for update" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /Checking|Downloading|is installed/ }).first()).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(page.getByRole("status").filter({ hasText: /is installed\. Restart to use it\./ }).first()).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Restart" }).first().click();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.version).catch(() => before), { timeout: 30_000 }).not.toBe(before); // the page reloads meanwhile
@@ -86,7 +92,7 @@ test("encrypted backup to a file; delete all; wrong passphrase refused; restore 
 
 const FAKE_TOKEN = "fake-access-token-for-tests-only-91c2";
 const FAKE_GSI = `window.google = { accounts: { oauth2: {
-  initTokenClient: (c) => ({ requestAccessToken: () => setTimeout(() => c.callback({ access_token: ${JSON.stringify(FAKE_TOKEN)}, expires_in: 3600, scope: c.scope }), 20) }),
+  initTokenClient: (c) => (window.__clientIdUsed = c.client_id, { requestAccessToken: () => setTimeout(() => c.callback({ access_token: ${JSON.stringify(FAKE_TOKEN)}, expires_in: 3600, scope: c.scope }), 20) }),
   hasGrantedAllScopes: () => true, revoke: (t, done) => done({ successful: true }),
 } } };`;
 
@@ -108,7 +114,7 @@ test("Google: connect, sync through the shared engine; the token is never stored
   await page.evaluate(() => (window as unknown as { __baselineEngine: (c: string, a: unknown) => Promise<unknown> }).__baselineEngine("setMeta", { key: "backfillDays", value: "7" }));
   await page.getByLabel("OAuth client ID").fill("123456789-abcdefghijklmnop.apps.googleusercontent.com");
   await page.getByLabel("OAuth client ID").locator("..").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Client ID saved.")).toBeVisible();
+  await expect(page.getByText("Client ID saved on this iPhone.")).toBeVisible();
   await page.getByRole("button", { name: "Connect Google", exact: true }).click();
   await expect(page.getByText("Connected. Tap Sync to import your data.")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: /Sync now/ }).first().click();
@@ -136,4 +142,39 @@ test("Google: connect, sync through the shared engine; the token is never stored
   identity = "fictional-person-b";
   await page.getByRole("button", { name: "Renew access" }).click();
   await expect(page.getByText(/different Google account than the one this Baseline belongs to/)).toBeVisible({ timeout: 20_000 });
+});
+
+test("the installation's client ID: prefilled, Connect works without typing; a saved ID wins; clearing it falls back", async ({ page, context }) => {
+  const DEFAULT = "111111111111-fictionaldefaultid.apps.googleusercontent.com"; // the test builds' fictional default
+  const MANUAL = "222222222222-fictionalmanualid.apps.googleusercontent.com";
+  await context.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_GSI }));
+  await context.route("https://health.googleapis.com/**", (r) => {
+    const cors = { "access-control-allow-origin": "http://127.0.0.1:3340", "access-control-allow-headers": "authorization,content-type,accept", "access-control-allow-methods": "GET,POST" };
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(r.request().url().endsWith("/identity") ? { healthUserId: "fictional-person-a" } : {}) });
+  });
+  const used = () => page.evaluate(() => (window as unknown as { __clientIdUsed?: string }).__clientIdUsed);
+  await page.goto(BASE);
+  await expect(page).toHaveURL(/settings\?welcome=1/, { timeout: 20_000 });
+  // A new installation: the field shows the installation's ID, and Connect works without typing anything.
+  await expect(page.getByLabel("OAuth client ID")).toHaveValue(DEFAULT);
+  await expect(page.getByText("Provided with this installation: just tap Connect Google.")).toBeVisible();
+  await page.getByRole("button", { name: "Connect Google", exact: true }).click();
+  await expect(page.getByText("Connected. Tap Sync to import your data.")).toBeVisible({ timeout: 20_000 });
+  expect(await used()).toBe(DEFAULT);
+  // A manually saved ID is kept (also after a relaunch) and used.
+  await page.getByLabel("OAuth client ID").fill(MANUAL);
+  await page.getByLabel("OAuth client ID").locator("..").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Client ID saved on this iPhone.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("OAuth client ID")).toHaveValue(MANUAL, { timeout: 20_000 });
+  await expect(page.getByText("Provided with this installation: just tap Connect Google.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Renew access" }).click();
+  await expect(page.getByText("Connected. Tap Sync to import your data.")).toBeVisible({ timeout: 20_000 });
+  expect(await used()).toBe(MANUAL);
+  // Clearing the field returns to the installation's ID.
+  await page.getByLabel("OAuth client ID").fill("");
+  await page.getByLabel("OAuth client ID").locator("..").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Using the client ID provided with this installation.")).toBeVisible();
+  await expect(page.getByLabel("OAuth client ID")).toHaveValue(DEFAULT);
 });

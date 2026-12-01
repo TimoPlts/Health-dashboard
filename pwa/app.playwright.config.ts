@@ -7,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  *   npx playwright test -c pwa/app.playwright.config.ts
  */
 const PORT = 3340;
+export const DEFAULT_CLIENT_ID = "111111111111-fictionaldefaultid.apps.googleusercontent.com"; // fictional
 export default defineConfig({
   testDir: "../tests/app-pwa",
   timeout: 180_000,
@@ -21,7 +22,8 @@ export default defineConfig({
     { name: "iphone-light", use: { ...devices["iPhone 15 Pro"], browserName: "chromium", colorScheme: "light" } },
   ],
   webServer: {
-    command: `npx tsx pwa/build-app.ts --out pwa/dist-app-a --base /Health-dashboard/ && npx tsx pwa/build-app.ts --out pwa/dist-app-b --base /Health-dashboard/ --variant b && npx tsx pwa/serve.ts --port ${PORT} --dir pwa/dist-app-a`,
+    // Both builds carry a FICTIONAL default OAuth client ID, like a release with the GOOGLE_CLIENT_ID variable.
+    command: `npx tsx pwa/build-app.ts --out pwa/dist-app-a --base /Health-dashboard/ --google-client-id ${DEFAULT_CLIENT_ID} && npx tsx pwa/build-app.ts --out pwa/dist-app-b --base /Health-dashboard/ --variant b --google-client-id ${DEFAULT_CLIENT_ID} && npx tsx pwa/serve.ts --port ${PORT} --dir pwa/dist-app-a`,
     cwd: "..",
     env: { MSYS_NO_PATHCONV: "1", NODE_OPTIONS: "--max-old-space-size=2048" },
     url: `http://127.0.0.1:${PORT}/Health-dashboard/`,
