@@ -1,0 +1,97 @@
+# PWA feasibility build → GitHub Pages. Deliberately NOT triggered by ordinary pushes: only a tag named pwa-poc-*
+# deploys (git tag pwa-poc-N && git push origin pwa-poc-N), so experimental commits never go live by accident.
+# The site is static application code only: no secrets, no repository secrets, no personal data, no analytics.
+# Personal data lives in each visitor's own browser storage, never on GitHub.
+name: PWA feasibility (GitHub Pages)
+
+on:
+  push:
+    tags: ["pwa-poc-*"]
+
+permissions: {}
+
+concurrency:
+  group: pwa-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check, test and build the static PWA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Isolated runtime home
+        run: echo "BASELINE_HOME=$RUNNER_TEMP/baseline-ci" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install gitleaks 8.30.1 (checksum-verified release binary)
+        run: |
+          set -euo pipefail
+          V=8.30.1
+          F=gitleaks_${V}_linux_x64.tar.gz
+          curl -sSLfO "https://github.com/gitleaks/gitleaks/releases/download/v${V}/${F}"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${F}" | sha256sum -c -
+          tar -xzf "$F" gitleaks
+
+      - name: Secret scan of the tree
+        run: ./gitleaks dir --redact --no-banner --exit-code 1 .
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (lockfile, no implicit native rebuild)
+        run: |
+          npm ci --ignore-scripts
+          npm rebuild esbuild
+
+      - name: Type check (app and PWA)
+        run: |
+          npm run lint
+          npx tsx pwa/build.ts --out pwa/dist
+          npx tsc -p pwa
+
+      - name: Unit and integration tests for the PWA
+        run: npx vitest run tests/unit/backup-crypto.test.ts tests/unit/pwa-db.test.ts tests/unit/pwa-build.test.ts tests/integration/iphone-export.test.ts
+
+      - name: Browser test of the PWA (Chromium; not proof of iPhone behaviour)
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test -c pwa/playwright.config.ts
+
+      - name: Reproducible build of the site
+        run: |
+          set -euo pipefail
+          npx tsx pwa/build.ts --out pwa/dist
+          # Only the expected file types, and nothing that looks like a secret or a database.
+          bad=$(cd pwa/dist && find . -type f ! -name '*.js' ! -name '*.css' ! -name '*.html' ! -name '*.png' ! -name '*.svg' ! -name '*.wasm' ! -name '*.webmanifest' ! -name 'build.json' ! -name '*.LEGAL.txt' ! -name '.nojekyll' || true)
+          if [ -n "$bad" ]; then echo "::error::Unexpected files in the site:"; echo "$bad"; exit 1; fi
+          ./gitleaks dir --redact --no-banner --exit-code 1 pwa/dist
+          cat pwa/dist/build.json
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: pwa/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

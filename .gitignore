@@ -105,3 +105,8 @@ desktop.ini
 !.vscode/extensions.json
 .idea/
 .claude/settings.local.json
+
+# PWA proof of concept: build output, generated code, backups (may contain personal data)
+pwa/dist*/
+pwa/src/db/migrations.gen.ts
+*.baseline-backup

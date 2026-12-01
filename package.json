@@ -16,6 +16,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "pwa:build": "tsx pwa/build.ts",
+    "pwa:lint": "tsx pwa/build.ts --out pwa/dist && tsc -p pwa",
+    "pwa:e2e": "playwright test -c pwa/playwright.config.ts",
+    "pwa:export-iphone": "tsx scripts/pwa/export-for-iphone.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed-demo": "tsx scripts/seed-demo.ts",
     "food:coverage": "tsx scripts/food-coverage.ts",
@@ -30,6 +34,7 @@
     "predev": "tsx scripts/configure.ts init"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@zxing/library": "0.23.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
