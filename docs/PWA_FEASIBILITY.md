@@ -36,7 +36,7 @@ The full migration (§10) should wait until those device results are in.
 
 | Gate | Status | What is proven | What remains |
 |---|---|---|---|
-| **G1** Static hosting and HTTPS | ✅ after deploy | Static build, relative paths, works under `/Health-dashboard/` | Confirm the URL loads (it is checked after deployment) |
+| **G1** Static hosting and HTTPS | ✅ | Deployed 2026-12-01 (tag `pwa-poc-1`) to https://timoplts.github.io/Health-dashboard/: HTTPS enforced, correct types (`application/wasm`, manifest), **byte-identical** to the local Windows build (`build.json`), OPFS database, self-test, offline reload in Chromium against the live site, no host contacted but the site itself | — |
 | **G2** Installation from Safari | ⏳ | Manifest, icons, `apple-touch-icon`, standalone meta | Add to Home Screen on the iPhone |
 | **G3** Standalone appearance | ⏳ | `display: standalone`, safe areas, both themes ✅ | Look and status bar on the device |
 | **G4** Database persists across restarts | ✅ / ⏳ | OPFS database survives reloads (launch counter) | Force-quit and reopen on the iPhone; confirm the engine says OPFS |
