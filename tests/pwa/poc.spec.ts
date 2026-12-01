@@ -29,7 +29,7 @@ test("PWA proof of concept: database, offline, backup, update, privacy", async (
   await page.goto(BASE);
   const db = card(page, "Database operations");
   await expect(db).toContainText("SQLite (OPFS, opfs-sahpool)");
-  await expect(db).toContainText("Baseline tables · 8 migrations");
+  await expect(db).toContainText("Baseline tables · 9 migrations");
   await db.getByRole("button", { name: "Run database test" }).click();
   await expect(db.locator("li.ok")).toHaveCount(8);
   await expect(db.locator("li.bad")).toHaveCount(0);
@@ -102,7 +102,8 @@ test("PWA proof of concept: database, offline, backup, update, privacy", async (
   await page.getByRole("button", { name: "Install update" }).click();
   await expect(upd.locator(".chip")).toHaveText("Data kept", { timeout: 20_000 });
   expect(await upd.textContent()).not.toEqual(before);
-  await expect(upd).toContainText("p001_pwa_meta, p002_update_check");
+  await expect(upd).toContainText("p001_pwa_meta, p002_update_check, p003_update_test");
+  await expect(upd).toContainText("1 weigh-ins · 5 diary · 1 supplement");
   await expect(log).toContainText("Weigh-in days1");
   await expect(log.getByRole("listitem").filter({ hasText: "Banaan" })).toHaveCount(1);
   await expect(log).toContainText("Test supplement (fictional): taken");

@@ -81,12 +81,13 @@ One-time setup in the Google Cloud console, project of your Baseline Google clie
 | G5 | Use a photo → take a picture of a barcode | Code recognised (or a clear "no barcode found") | |
 | G6 | Deny camera permission once (Settings → Safari → Camera → Deny), try again | "Camera permission was refused." (then allow it again) | |
 
-## H. Update (G10), when a second version has been published
+## H. Update (G10): pwa-poc-2
 
 | # | Step | Expected | Result |
 |---|---|---|---|
 | H1 | Open the app after a new deployment (or card 10 → Check for update) | Banner "A new version of Baseline is ready." | |
-| H2 | Install update | The app reloads; card 10 ✓ "Data kept", versions "old → new"; your fictional entries still there | |
+| H2 | Install update | The app reloads; card 10 ✓ "Data kept", versions "old → new", migrations "p001_pwa_meta, p002_update_check"; "Your entries" shows the counts from before; your entries still in the logging section | |
+| H3 | Card 6 → Test the API (after Connect) | Two green lines (fixed in pwa-poc-2: the button now turns on after connecting) | |
 
 ## I. Your verdict (G11)
 

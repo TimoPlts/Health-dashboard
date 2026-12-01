@@ -31,7 +31,7 @@ describe("PWA database (SQLite WASM)", () => {
     const db = fresh();
     expect(core.migrate(db, [...MIGRATIONS, ...core.POC_MIGRATIONS])).toEqual([]);
     core.logWeight(db, { date: TODAY, kg: 70, today: TODAY, nowMs: NOW, offsetS: 3600 });
-    expect(core.migrate(db, [...MIGRATIONS, ...core.POC_MIGRATIONS, core.UPDATE_TEST_MIGRATION])).toEqual(["p002_update_check"]);
+    expect(core.migrate(db, [...MIGRATIONS, ...core.POC_MIGRATIONS, core.UPDATE_TEST_MIGRATION])).toEqual(["p003_update_test"]);
     expect(core.weights(db).days).toBe(1);
     expect(core.info(db).createdVersion).toBe("test");
   });

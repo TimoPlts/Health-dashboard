@@ -141,26 +141,37 @@ function renderOffline() {
 
 // --- 5 + 6. Google ----------------------------------------------------------------------------------------------
 const gStatus = el("div", { class: "status", role: "status" });
+// Created once, so the periodic refresh below never wipes what you are typing.
+const input = el("input", { type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "…apps.googleusercontent.com", value: google.clientId(), "aria-label": "OAuth client ID" });
+let gTimer: ReturnType<typeof setInterval> | null = null;
+/**
+ * Renders BOTH Google cards from the current token state. Every change of that state (connect, account switch,
+ * revoke, a 401, expiry) goes through here, so the API card can never show a stale button. (pwa-poc-1 rendered only
+ * card 5 after connecting, which left "Test the API" disabled.) While connected, a 1-minute timer keeps the remaining
+ * time current and disables the API test when the hour is over.
+ */
 function renderGoogle(msg?: string) {
   const s = google.status();
   if (msg !== undefined) gStatus.textContent = msg;
   c5.set(s.connected ? (s.allScopes ? "pass" : "info") : "untested", s.connected ? (s.allScopes ? "Connected" : "Some scopes missing") : undefined);
-  const input = el("input", { type: "text", inputmode: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "…apps.googleusercontent.com", value: google.clientId(), "aria-label": "OAuth client ID" });
   fill(c5, el("div", { class: "line" }, el("label", { class: "field" }, "OAuth client ID (Web application; public identifier, stays on this device)", input),
     el("button", { onclick: () => { if (google.setClientId(input.value)) renderGoogle("Client ID saved."); else renderGoogle("That is not an OAuth client ID."); } }, "Save")),
   rows([["Status", s.connected ? `connected · access for ${s.minutesLeft} more min` : "not connected"], ["Token storage", "memory only (gone when the app closes)"], ["Origin to authorize", location.origin]]),
   el("div", { class: "actions" },
     el("button", { class: "primary", onclick: async () => { gStatus.textContent = "Waiting for Google…"; const r = await google.connect(""); renderGoogle(r.ok ? `Connected for ${r.minutes} min${r.allScopes ? "" : " · not every scope was granted"}.` : r.error); } }, "Connect"),
     el("button", { onclick: async () => { const r = await google.connect("select_account"); renderGoogle(r.ok ? "Connected with the chosen account." : r.error); } }, "Use another account"),
-    s.connected && el("button", { onclick: async () => { const ok = await google.revoke(); renderGoogle(ok ? "Access revoked at Google." : "Revocation failed; the token was forgotten anyway."); renderApi(); } }, "Revoke")),
+    s.connected && el("button", { onclick: async () => { const ok = await google.revoke(); renderGoogle(ok ? "Access revoked at Google." : "Revocation failed; the token was forgotten anyway."); } }, "Revoke")),
   gStatus, el("p", { class: "note" }, "There is no refresh token in a browser-only app: when the hour is over, tap Connect again (usually one tap, no new consent)."));
+  renderApi();
+  if (s.connected && !gTimer) gTimer = setInterval(() => renderGoogle(), 60_000);
+  if (!s.connected && gTimer) { clearInterval(gTimer); gTimer = null; }
 }
 let apiResult: { name: string; ok: boolean; detail: string }[] | null = null;
 function renderApi() {
   const ok = apiResult?.every((r) => r.ok);
   c6.set(apiResult ? (ok ? "pass" : "fail") : "untested");
   fill(c6, apiResult ? el("ul", { class: "steps" }, ...apiResult.map((r) => el("li", { class: r.ok ? "ok" : "bad" }, `${r.name}: ${r.detail}`))) : rows([["Requests", "identity + 14 days of daily totals"]]),
-    el("div", { class: "actions" }, el("button", { class: "primary", disabled: !google.status().connected, onclick: async () => { apiResult = await google.apiTest(today()); renderApi(); renderGoogle(); } }, "Test the API")),
+    el("div", { class: "actions" }, el("button", { class: "primary", disabled: !google.status().connected, onclick: async () => { apiResult = await google.apiTest(today()); renderGoogle(); } }, "Test the API")),
     el("p", { class: "note" }, "Direct HTTPS requests from this page to health.googleapis.com. Only status codes and counts are shown; nothing is stored."));
 }
 
@@ -279,7 +290,9 @@ function renderUpdate() {
   if (!dbInfo || !launch) return;
   const updated = launch.versions.length > 1 && dbInfo.createdVersion !== APP_VERSION;
   c10.set(updated ? "pass" : "untested", updated ? "Data kept" : "Needs a 2nd version");
-  fill(c10, rows([["Running", APP_VERSION], ["Database created by", dbInfo.createdVersion ?? "—"], ["Versions used on this device", launch.versions.join(" → ")], ["Migrations", dbInfo.migrations.filter((m) => m.startsWith("p")).join(", ") || "—"]]),
+  const r = dbInfo.rows;
+  fill(c10, rows([["Running", APP_VERSION], ["Database created by", dbInfo.createdVersion ?? "—"], ["Versions used on this device", launch.versions.join(" → ")], ["Migrations", dbInfo.migrations.filter((m) => m.startsWith("p")).join(", ") || "—"],
+    ["Your entries", `${r.weighIns} weigh-ins · ${r.diary} diary · ${r.supplementLogs} supplement · ${r.cachedProducts} products`]]),
     el("div", { class: "actions" }, el("button", { onclick: async () => { await reg?.update().catch(() => undefined); if (!reg?.waiting) { updateBanner.textContent = "No newer version available."; updateBanner.classList.remove("hidden"); } } }, "Check for update")),
     el("p", { class: "note" }, "When a newer version is published, a banner offers to install it. Your data stays in the database; the update only adds tables (migrations)."));
 }
@@ -348,7 +361,7 @@ async function renderLog() {
 // Start
 
 async function start() {
-  renderStandalone(); renderGoogle(); renderApi(); renderOff(); renderScan(); renderBackup();
+  renderStandalone(); renderGoogle(); renderOff(); renderScan(); renderBackup();
   addEventListener("online", () => { renderOffline(); }); addEventListener("offline", () => { renderOffline(); });
   matchMedia("(display-mode: standalone)").addEventListener?.("change", renderStandalone);
   if ("serviceWorker" in navigator) {

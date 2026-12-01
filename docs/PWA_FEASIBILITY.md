@@ -9,6 +9,13 @@ developer account, no sideloading or signing tools, no VPN, no personal data on 
 
 ## 1. Verdict so far
 
+**Device results (your iPhone, reported 2026-12-01, pwa-poc-1):**
+- **Passed:** installation, standalone mode, persistent storage (`persisted()` true), SQLite on OPFS, restarts, offline launch and logging, **Google sign-in inside the installed app**, Open Food Facts, live camera scanning, automatic backup tests.
+- **Not yet testable:** the API test. Its button stayed disabled because of a UI bug, now fixed in pwa-poc-2.
+- **Still open:** update persistence (pwa-poc-2), saving and restoring backups through Files, and what deletes the data (checklist D).
+
+The most important unknown, the Google popup in a Home Screen app, **works**.
+
 The **architecture works without any backend**. Everything a server did on Windows has a browser-only equivalent:
 
 | Concern | Browser-only answer | Evidence |
@@ -22,13 +29,9 @@ The **architecture works without any backend**. Everything a server did on Windo
 | Hosting | GitHub Pages, static files only | Workflow in `.github/workflows/pwa-pages.yml` |
 | Updates | New version waits; the database closes; migrations add tables | Automated test with two builds |
 
-**Not yet proven, and only provable on your iPhone:**
-- the Google popup inside the installed app (G6);
-- OPFS support in iOS Safari (G4; there is an automatic fallback);
-- the camera in standalone mode (G8);
-- whether iOS grants persistent storage (G11).
+**Proven on the iPhone since:** the Google popup in the installed app, OPFS in iOS Safari, the camera in standalone mode, and persistent storage (see the device results above).
 
-The full migration (§10) should wait until those device results are in.
+The full migration (§10) waits for the remaining device results.
 
 ## 2. Gates
 
@@ -37,15 +40,15 @@ The full migration (§10) should wait until those device results are in.
 | Gate | Status | What is proven | What remains |
 |---|---|---|---|
 | **G1** Static hosting and HTTPS | ✅ | Deployed 2026-12-01 (tag `pwa-poc-1`) to https://timoplts.github.io/Health-dashboard/: HTTPS enforced, correct types (`application/wasm`, manifest), **byte-identical** to the local Windows build (`build.json`), OPFS database, self-test, offline reload in Chromium against the live site, no host contacted but the site itself | — |
-| **G2** Installation from Safari | ⏳ | Manifest, icons, `apple-touch-icon`, standalone meta | Add to Home Screen on the iPhone |
-| **G3** Standalone appearance | ⏳ | `display: standalone`, safe areas, both themes ✅ | Look and status bar on the device |
-| **G4** Database persists across restarts | ✅ / ⏳ | OPFS database survives reloads (launch counter) | Force-quit and reopen on the iPhone; confirm the engine says OPFS |
-| **G5** Offline launch and local logging | ✅ / ⏳ | Offline relaunch from the service worker; weight, food search (generic library), routine, supplement while offline | Airplane-mode test on the device |
-| **G6** Google auth without a backend | 🔬 / ⏳ | No client secret needed; token model documented; Google's endpoints accept the origin | Create the Web client; tap Connect in the installed app (popup!) |
-| **G7** Real Google Health API requests | 🔬 / ⏳ | CORS preflight and an unauthenticated 401 both carry `Access-Control-Allow-Origin` for the Pages origin | One authenticated identity + dailyRollUp request (card 6) |
-| **G8** Open Food Facts and camera | 🔬 / ⏳ | OFF CORS ✅; offline fallback ✅; ZXing decoder ✅ | Camera permission, live scan, photo fallback on the device |
-| **G9** Encrypted backup and restore | ✅ / ⏳ | Round trip; wrong passphrase, changed byte, cut-off file, changed header and foreign file all refused; restore of 1 year of fictional data in 3.5 s | Save to Files, restore from Files on the device |
-| **G10** Updates preserve local data | ✅ / ⏳ | Build B adds a migration; offered, installed after the database closed; every row kept | A real second deployment, opened on the device |
+| **G2** Installation from Safari | ✅ device | Your iPhone, Add to Home Screen (reported 2026-12-01) | — |
+| **G3** Standalone appearance | ✅ device | Card 1 Pass on your iPhone | — |
+| **G4** Database persists across restarts | ✅ device | Your iPhone: SQLite on OPFS (`opfs-sahpool`, so no fallback needed), 39 tables, migrations applied, survives restarts; `persisted()` = true | — |
+| **G5** Offline launch and local logging | ✅ device | Your iPhone: offline launch; offline weight, food and supplement logging | — |
+| **G6** Google auth without a backend | ✅ device | Your iPhone, **installed app**: the Google popup returned a token (60 min). No backend, no secret | — |
+| **G7** Real Google Health API requests | ⏳ (bug fixed) | CORS verified 🔬. On pwa-poc-1 the *Test the API* button stayed disabled after connecting: a UI bug (only card 5 re-rendered), not a Google problem. Fixed in pwa-poc-2 with a regression test (`tests/pwa/google.spec.ts`) | Card 6 on pwa-poc-2 |
+| **G8** Open Food Facts and camera | ✅ device | Your iPhone: live rear-camera scan and OFF lookup of a real product | — |
+| **G9** Encrypted backup and restore | ✅ device (automatic test) | Your iPhone: automatic backup tests pass | Save to Files / restore from Files (E1–E3) still to note |
+| **G10** Updates preserve local data | ✅ / ⏳ | Automated test with two builds. pwa-poc-2 adds migration `p002_update_check` to the database your iPhone created with pwa-poc-1 | Install pwa-poc-2 on the iPhone (checklist H) |
 | **G11** Storage security and persistence risks | 🧑 | Documented in §6 and §7 | Your judgement after reading them |
 | **G12** PC can be switched off | ⏳ | Nothing in the PoC talks to the PC | Follows from G1–G10 on the device |
 

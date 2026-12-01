@@ -12,17 +12,23 @@ import { weightTrend } from "../../../src/lib/metrics/weight";
 
 export interface Migration { tag: string; sql: string }
 
-/** Tables of the proof of concept itself (never part of Baseline's schema). */
+/**
+ * Tables of the proof of concept itself (never part of Baseline's schema). p002 arrived with pwa-poc-2: a database
+ * created by pwa-poc-1 on the iPhone gets it when the update is installed (the device test of G10).
+ */
 export const POC_MIGRATIONS: Migration[] = [{
   tag: "p001_pwa_meta",
   sql: `CREATE TABLE pwa_meta (key text PRIMARY KEY NOT NULL, value text NOT NULL);
 CREATE TABLE pwa_launches (id integer PRIMARY KEY AUTOINCREMENT, at integer NOT NULL, version text NOT NULL, online integer NOT NULL, standalone integer NOT NULL, controlled integer NOT NULL);`,
-}];
-/** Added only by the "update" build, to prove that an app update migrates the existing database in place. */
-export const UPDATE_TEST_MIGRATION: Migration = {
+}, {
   tag: "p002_update_check",
   sql: `CREATE TABLE pwa_update_check (id integer PRIMARY KEY, note text NOT NULL);
 INSERT INTO pwa_update_check (note) VALUES ('created by a later version of the app');`,
+}];
+/** Added only by the automated tests' second build ("--update-test"), to test an update between two builds. */
+export const UPDATE_TEST_MIGRATION: Migration = {
+  tag: "p003_update_test",
+  sql: "CREATE TABLE pwa_update_test (id integer PRIMARY KEY);",
 };
 
 /** Applies missing migrations in order, each in its own transaction. Returns the tags applied now. */
