@@ -81,12 +81,18 @@ One-time setup in the Google Cloud console, project of your Baseline Google clie
 | G5 | Use a photo → take a picture of a barcode | Code recognised (or a clear "no barcode found") | |
 | G6 | Deny camera permission once (Settings → Safari → Camera → Deny), try again | "Camera permission was refused." (then allow it again) | |
 
-## H. Update (G10): pwa-poc-2
+## H. Update (G10): from the installed pwa-poc-1 to pwa-poc-3
+
+Your app still runs pwa-poc-1: its update check could not see pwa-poc-2 (see PWA_FEASIBILITY §8). pwa-poc-3 installs
+itself without needing the old page to cooperate.
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| H1 | Open the app after a new deployment (or card 10 → Check for update) | Banner "A new version of Baseline is ready." | |
-| H2 | Install update | The app reloads; card 10 ✓ "Data kept", versions "old → new", migrations "p001_pwa_meta, p002_update_check"; "Your entries" shows the counts from before; your entries still in the logging section | |
+| H0 | Before: note the weigh-in days, today's foods and the supplement state in the logging section | (for comparison) | |
+| H1 | Open Baseline from the Home Screen **while online** and leave it open for about 30 s (about 2 MB downloads in the background). An old "Install update" banner may appear: you can ignore it | — | |
+| H2 | Swipe Baseline away in the app switcher, then open it again | The subtitle shows the new version (not 0.1-47740351d4) | |
+| H3 | Card 10 | ✓ "Data kept"; page code = active worker = deployed version; "Last install report: … 11 files cached"; versions "0.1-47740351d4 → new"; migrations "p001_pwa_meta, p002_update_check"; "Your entries" and the logging section match H0 | |
+| H4 | If H2 still shows the old version: open it again online, wait a minute, swipe away and reopen once more. If it is still old, note the subtitle and tell me (the old page has no diagnostics yet) | — | |
 | H3 | Card 6 → Test the API (after Connect) | Two green lines (fixed in pwa-poc-2: the button now turns on after connecting) | |
 
 ## I. Your verdict (G11)

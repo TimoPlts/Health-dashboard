@@ -4,9 +4,12 @@
  *    generic food data) into a cache named after the build version.
  *  - Answers only same-origin GET requests for those files. Every other request (Google sign-in, Google Health API,
  *    Open Food Facts) is not intercepted at all, so OAuth responses and authenticated health data never enter a cache.
- *  - A new version installs in the background and WAITS. The page asks the user, lets the database finish and close,
- *    and only then tells the waiting worker to take over. The previous version's cache is kept until the next update,
- *    so a page still running the old code can load its remaining files.
+ *  - A new version downloads every file (each up to 3 attempts) and writes an install report (cache "baseline-meta",
+ *    key __install) that the page shows. Only when EVERY file is cached does it take over (skipWaiting), so offline
+ *    use never depends on a half-downloaded version. Taking over reloads nothing and does not touch the database: a
+ *    page that is open keeps running its code (its files stay in the previous version's cache); the new code starts
+ *    at the next launch, or when the page offers "Restart" (after closing the database).
+ *  - Since pwa-poc-3. pwa-poc-1/-2 waited for a tap in the page instead, which their update check could miss.
  */
 declare const APP_VERSION: string;
 declare const ASSETS: string[];
@@ -28,8 +31,38 @@ const CACHE = PREFIX + APP_VERSION;
 const scope = () => new URL(sw.registration.scope);
 const url = (p: string) => new URL(p, scope()).href;
 
+interface Report { version: string; at: number; ok: number; failed: { asset: string; error: string }[] }
+async function precache(): Promise<Report> {
+  const cache = await caches.open(CACHE);
+  const failed: Report["failed"] = [];
+  for (const a of ASSETS) {
+    let error = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(new Request(url(a), { cache: "reload" }), { signal: AbortSignal.timeout(60_000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await cache.put(url(a), res);
+        error = "";
+        break;
+      } catch (err) {
+        error = err instanceof Error ? err.message : String(err);
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+    }
+    if (error) failed.push({ asset: a, error });
+  }
+  const report: Report = { version: APP_VERSION, at: Date.now(), ok: ASSETS.length - failed.length, failed };
+  await (await caches.open("baseline-meta")).put(url("__install"), new Response(JSON.stringify(report)));
+  return report;
+}
+
 sw.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(url(a), { cache: "reload" })))));
+  e.waitUntil((async () => {
+    const r = await precache();
+    // Incomplete: fail the install (the current version stays active and offline-capable); the next check retries.
+    if (r.failed.length) throw new Error(`${r.failed.length} files could not be downloaded`);
+    await sw.skipWaiting();
+  })());
 });
 
 sw.addEventListener("activate", (e) => {
@@ -54,11 +87,13 @@ sw.addEventListener("fetch", (e) => {
     // Navigations get the app shell (single page). Everything else: this version's cache, then older versions, then network.
     const key = req.mode === "navigate" ? url("index.html") : u.href.split("#")[0]!.split("?")[0]!;
     const hit = (await (await caches.open(CACHE)).match(key)) ?? (await caches.match(key));
-    return hit ?? fetch(req);
+    // Never leave a request hanging: an unfinished fetch keeps this worker busy, and a busy worker blocks the next
+    // version from taking over (seen in testing with an offline request that never settled).
+    return hit ?? fetch(req, { signal: AbortSignal.timeout(15_000) });
   })());
 });
 
 sw.addEventListener("message", (e) => {
-  if (e.data?.type === "SKIP_WAITING") void sw.skipWaiting();
+  if (e.data?.type === "SKIP_WAITING") void sw.skipWaiting(); // pages of pwa-poc-1/-2 still send this
   if (e.data?.type === "VERSION") (e.source as MessagePort | null)?.postMessage({ type: "VERSION", version: APP_VERSION });
 });

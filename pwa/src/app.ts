@@ -284,26 +284,127 @@ async function backupSelfTest() {
   return steps;
 }
 
-// --- 10. Update persistence -------------------------------------------------------------------------------------
+// --- 10. Update persistence and update diagnostics --------------------------------------------------------------
+/*
+ * How updates work (pwa-poc-3): the browser checks sw.js (never from the HTTP cache: updateViaCache "none") on every
+ * launch, when the app becomes visible again, and on "Check for update". A new service worker downloads every file
+ * of its version (with retries) and only then takes over by itself; that does not reload anything or touch the
+ * database. The page notices the takeover ("controllerchange") and offers "Restart", which first closes the database.
+ * pwa-poc-1/-2 waited for a tap on a banner instead, and their "Check for update" reported "No newer version" while a
+ * new version was still downloading (update() resolves when installing STARTS, not when it ends).
+ */
 let reg: ServiceWorkerRegistration | null = null;
-function renderUpdate() {
-  if (!dbInfo || !launch) return;
-  const updated = launch.versions.length > 1 && dbInfo.createdVersion !== APP_VERSION;
-  c10.set(updated ? "pass" : "untested", updated ? "Data kept" : "Needs a 2nd version");
-  const r = dbInfo.rows;
-  fill(c10, rows([["Running", APP_VERSION], ["Database created by", dbInfo.createdVersion ?? "—"], ["Versions used on this device", launch.versions.join(" → ")], ["Migrations", dbInfo.migrations.filter((m) => m.startsWith("p")).join(", ") || "—"],
-    ["Your entries", `${r.weighIns} weigh-ins · ${r.diary} diary · ${r.supplementLogs} supplement · ${r.cachedProducts} products`]]),
-    el("div", { class: "actions" }, el("button", { onclick: async () => { await reg?.update().catch(() => undefined); if (!reg?.waiting) { updateBanner.textContent = "No newer version available."; updateBanner.classList.remove("hidden"); } } }, "Check for update")),
-    el("p", { class: "note" }, "When a newer version is published, a banner offers to install it. Your data stays in the database; the update only adds tables (migrations)."));
+const hadController = !!navigator.serviceWorker?.controller;
+interface InstallReport { version: string; at: number; ok: number; failed: { asset: string; error: string }[] }
+const diag = { active: "—", pending: "—", remote: "—", remoteAt: 0, lastCheck: "never", install: null as InstallReport | null };
+const uStatus = el("div", { class: "status", role: "status" });
+
+/**
+ * Versions are read from what the workers write into Cache Storage, NOT by messaging the workers: in testing, version
+ * questions sent to the workers kept them busy and stopped a new version from taking over. Every worker since
+ * pwa-poc-1 records the active version in "baseline-meta" __versions on activation; since pwa-poc-3 the install
+ * report (__install) names the version that was downloaded.
+ */
+async function metaJson<T>(key: string): Promise<T | null> {
+  try {
+    const res = await (await caches.open("baseline-meta")).match(new URL(key, reg!.scope).href);
+    return res ? ((await res.json()) as T) : null;
+  } catch { return null; }
 }
-function offerUpdate(w: ServiceWorker) {
-  updateBanner.replaceChildren(el("span", {}, "A new version of Baseline is ready."), el("button", { class: "primary", onclick: async () => {
+const activeVersion = async () => ((await metaJson<string[]>("__versions"))?.at(-1) ?? "").replace(/^baseline-pwa-/, "") || "—";
+async function remoteVersion(): Promise<string> {
+  try {
+    const r = await fetch("build.json", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!r.ok) return `HTTP ${r.status}`;
+    return String(((await r.json()) as { version?: string }).version ?? "?");
+  } catch { return navigator.onLine ? "unreachable" : "offline"; }
+}
+async function refreshDiagnostics(withRemote = false) {
+  if (!reg) return;
+  diag.install = await metaJson<InstallReport>("__install");
+  diag.active = reg.active ? await activeVersion() : "none";
+  const p = reg.waiting ?? reg.installing;
+  diag.pending = !p ? "none" : p.state === "installing" ? "downloading…" : `${diag.install && diag.install.version !== diag.active ? diag.install.version : "?"} · ${p.state}`;
+  if (withRemote) { diag.remote = await remoteVersion(); diag.remoteAt = Date.now(); }
+  renderUpdate();
+}
+/**
+ * Waits until a new worker is finished: "activated" (it took over), "redundant" (it failed or was replaced), or
+ * "installed" for 5 s without taking over (an older-style worker that waits for a tap).
+ */
+const settle = (w: ServiceWorker, ms: number) => new Promise<string>((resolve) => {
+  const t = setTimeout(() => resolve(`still ${w.state} after ${ms / 1000} s`), ms);
+  const check = () => {
+    if (w.state === "activated" || w.state === "redundant") { clearTimeout(t); resolve(w.state); }
+    else if (w.state === "installed") takeOver(w);
+  };
+  w.addEventListener("statechange", check);
+  check();
+});
+/**
+ * A fully downloaded (installed) worker is asked to take over. Harmless: nothing reloads and the database is not
+ * touched; the new code starts after "Restart" or the next launch. The worker also asks for this itself at the end of
+ * its install, but browsers may postpone that while the old worker is busy, so the page repeats it.
+ */
+function takeOver(w: ServiceWorker | null | undefined) {
+  if (w && w.state === "installed" && navigator.serviceWorker.controller) w.postMessage({ type: "SKIP_WAITING" });
+}
+async function checkForUpdate() {
+  if (!reg) { uStatus.textContent = "Offline support is not running."; return; }
+  uStatus.textContent = "Checking…";
+  const remote = await remoteVersion();
+  diag.remote = remote; diag.remoteAt = Date.now();
+  try { await reg.update(); } catch (e) {
+    diag.lastCheck = `${new Date().toLocaleTimeString()}: failed (${(e as Error).message})`;
+    uStatus.textContent = diag.lastCheck; await refreshDiagnostics(); return;
+  }
+  const w = reg.installing ?? reg.waiting;
+  let outcome: string;
+  if (w) { uStatus.textContent = "Downloading the new version (about 2 MB)…"; outcome = await settle(w, 90_000); }
+  else outcome = remote === APP_VERSION ? "up to date" : "no new service worker found";
+  const activeNow = await activeVersion();
+  diag.lastCheck = `${new Date().toLocaleTimeString()}: ${outcome}`;
+  if (remote === APP_VERSION) uStatus.textContent = "You are running the deployed version.";
+  else if (activeNow === remote) uStatus.textContent = `Version ${remote} is installed. Restart Baseline to use it.`;
+  else if (outcome === "redundant") uStatus.textContent = "The new version could not be installed; see the install report.";
+  else uStatus.textContent = `Deployed: ${remote}. Not installed yet (${outcome}).`;
+  await refreshDiagnostics();
+}
+
+function renderUpdate() {
+  const r = dbInfo?.rows;
+  const updated = !!dbInfo && !!launch && launch.versions.length > 1 && dbInfo.createdVersion !== APP_VERSION;
+  c10.set(updated ? "pass" : "untested", updated ? "Data kept" : "Needs a 2nd version");
+  const inst = diag.install;
+  fill(c10, rows([
+    ["Running (page code)", APP_VERSION], ["Active service worker", diag.active], ["Waiting / installing", diag.pending],
+    ["Deployed on GitHub Pages", diag.remoteAt ? `${diag.remote} (checked ${new Date(diag.remoteAt).toLocaleTimeString()})` : "—"],
+    ["Last check", diag.lastCheck], ["sw.js HTTP cache", reg ? `updateViaCache: ${reg.updateViaCache}` : "—"],
+    ["Last install report", inst ? `${inst.version}: ${inst.ok} files cached${inst.failed.length ? `, ${inst.failed.length} failed (${inst.failed.map((f) => `${f.asset}: ${f.error}`).join("; ")})` : ""}` : "none yet (written from pwa-poc-3 on)"],
+  ]), dbInfo && launch && r ? rows([
+    ["Database created by", dbInfo.createdVersion ?? "—"], ["Versions used on this device", launch.versions.join(" → ")],
+    ["Migrations", dbInfo.migrations.filter((m) => m.startsWith("p")).join(", ") || "—"],
+    ["Your entries", `${r.weighIns} weigh-ins · ${r.diary} diary · ${r.supplementLogs} supplement · ${r.cachedProducts} products`],
+  ]) : null,
+  el("div", { class: "actions" }, el("button", { onclick: () => void checkForUpdate() }, "Check for update")), uStatus,
+  el("p", { class: "note" }, "A new version downloads in the background and is used after a restart. Your data stays in the database; an update only adds tables (migrations)."));
+}
+/** A new version has taken over in the background: offer a restart (database closed first). */
+async function offerRestart() {
+  const v = await activeVersion();
+  updateBanner.replaceChildren(el("span", {}, `Baseline ${v} is installed. Restart to use it.`), el("button", { class: "primary", onclick: async () => {
     updateBanner.textContent = "Finishing database writes…";
-    await db("close"); // every earlier command has finished; nothing is written during the reload
-    navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
-    w.postMessage({ type: "SKIP_WAITING" });
-  } }, "Install update"));
+    await db("close").catch(() => undefined); // every earlier command has finished; nothing is written during the reload
+    location.reload();
+  } }, "Restart"));
   updateBanner.classList.remove("hidden");
+  await refreshDiagnostics();
+}
+function watch(w: ServiceWorker | null) {
+  w?.addEventListener("statechange", () => {
+    if (w.state === "installed") takeOver(w);
+    void refreshDiagnostics();
+  });
 }
 
 // --- Offline logging --------------------------------------------------------------------------------------------
@@ -366,19 +467,20 @@ async function start() {
   matchMedia("(display-mode: standalone)").addEventListener?.("change", renderStandalone);
   if ("serviceWorker" in navigator) {
     try {
+      // Listen before registering, so an update found during launch is never missed.
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) void offerRestart(); });
       reg = await navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" });
-      if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
-      reg.addEventListener("updatefound", () => {
-        const n = reg!.installing;
-        n?.addEventListener("statechange", () => { if (n.state === "installed" && navigator.serviceWorker.controller) offerUpdate(n); });
-      });
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void reg?.update().catch(() => undefined); });
+      takeOver(reg.waiting); // downloaded earlier (e.g. while the app was in the background)
+      watch(reg.installing); // an install that started before this code ran
+      reg.addEventListener("updatefound", () => { watch(reg!.installing); void refreshDiagnostics(); });
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void reg?.update().then(() => refreshDiagnostics()).catch(() => undefined); });
+      void refreshDiagnostics(true);
     } catch (e) { showError(`Offline support could not start: ${(e as Error).message}`); }
   }
   try {
     dbInfo = await db<DbInfo>("open");
     launch = await db<LaunchInfo>("launch", { version: APP_VERSION, online: navigator.onLine, standalone: standalone(), controlled: !!navigator.serviceWorker?.controller });
-  } catch (e) { showError((e as Error).message); c3.set("fail"); return; }
+  } catch (e) { showError((e as Error).message); c3.set("fail"); renderUpdate(); return; }
   renderDb(); renderOffline(); renderUpdate(); await renderStorage(); await renderLog();
 }
 void start();

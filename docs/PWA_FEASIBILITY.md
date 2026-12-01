@@ -48,7 +48,7 @@ The full migration (§10) waits for the remaining device results.
 | **G7** Real Google Health API requests | ⏳ (bug fixed) | CORS verified 🔬. On pwa-poc-1 the *Test the API* button stayed disabled after connecting: a UI bug (only card 5 re-rendered), not a Google problem. Fixed in pwa-poc-2 with a regression test (`tests/pwa/google.spec.ts`) | Card 6 on pwa-poc-2 |
 | **G8** Open Food Facts and camera | ✅ device | Your iPhone: live rear-camera scan and OFF lookup of a real product | — |
 | **G9** Encrypted backup and restore | ✅ device (automatic test) | Your iPhone: automatic backup tests pass | Save to Files / restore from Files (E1–E3) still to note |
-| **G10** Updates preserve local data | ✅ / ⏳ | Automated test with two builds. pwa-poc-2 adds migration `p002_update_check` to the database your iPhone created with pwa-poc-1 | Install pwa-poc-2 on the iPhone (checklist H) |
+| **G10** Updates preserve local data | ✅ / ⏳ | Automated test with two builds; the real pwa-poc-1 → pwa-poc-3 path replayed (§8). On the iPhone pwa-poc-2 was never offered (update-check bug, §8) | pwa-poc-3 on the iPhone (checklist H) |
 | **G11** Storage security and persistence risks | 🧑 | Documented in §6 and §7 | Your judgement after reading them |
 | **G12** PC can be switched off | ⏳ | Nothing in the PoC talks to the PC | Follows from G1–G10 on the device |
 
@@ -176,12 +176,34 @@ From WebKit ([storage policy](https://webkit.org/blog/14403/updates-to-storage-p
 
 - **Service worker** (`pwa/src/sw.ts):** it precaches exactly this build's files: the app, the SQLite WASM and the bundled ANSES-CIQUAL generic foods, which are public data. It answers only same-origin GET requests for them. Google and Open Food Facts requests are never intercepted, so no OAuth or health response can enter a cache.
 - **Offline behaviour:** works offline for logging weight, food (offline generic search with the shared `food-search@1` ranking), the routine, supplements, the weight trend (shared `weight-trend@2`), and backups. These need internet: Google sync, and Open Food Facts for products not looked up before (looked-up products are cached in the database, like on Windows).
-- **Updates:**
-  1. A new version installs in the background and **waits**. The page offers it.
-  2. Tapping *Install update* first lets every pending database command finish, then closes the database. Only then does the new version take over and reload.
-  3. Migrations only add tables or columns (the same rule as Windows).
-  4. The previous version's cache is kept until the next update, so an old page can still load its files.
-  5. Tested with two builds.
+- **Updates (since pwa-poc-3):**
+  1. The browser checks `sw.js` on every launch, when the app comes back to the foreground, and on *Check for update*. `updateViaCache: "none"`, so GitHub Pages' `Cache-Control: max-age=600` never delays it.
+  2. A new version downloads each of its files (3 attempts each) and writes an install report. Only when **every** file is cached does it take over. Taking over reloads nothing and does not touch the database; with a missing file it does not take over, so offline use stays intact.
+  3. The page sees the takeover and offers *Restart*. Restart first lets every pending database command finish and closes the database. Otherwise the new code starts at the next launch.
+  4. Migrations only add tables or columns (the same rule as Windows).
+  5. The previous version's cache is kept until the next update, so a page still running the old code can load its files.
+  6. Card 10 shows: page code, active worker, waiting/installing worker, the deployed version (`build.json`, not cached), the last check, the install report and `updateViaCache`.
+- **Tests:**
+  - `tests/pwa/poc.spec.ts`: two builds; the suite passed 3 runs in a row.
+  - `scripts/pwa/update-path-check.ts`: against the real older builds.
+
+### What went wrong with pwa-poc-1 → pwa-poc-2 (found 2026-12-01)
+
+On the iPhone, *Check for update* said "No newer version available" although pwa-poc-2 was deployed. The deployment was correct:
+- the live `sw.js` had the new version;
+- all 11 files it precaches returned 200;
+- the build was byte-identical to the local one.
+
+The causes were in the page code of pwa-poc-1/-2:
+1. **The check stopped too early.** `registration.update()` resolves when the new worker *starts* installing. The code checked `registration.waiting` right away, while about 2 MB was still downloading, and reported "no newer version".
+2. **The banner depended on catching events in time.** It needed the `updatefound` event (fired during launch, possibly before the listener existed) or a waiting worker at a later launch. The code also never looked at a worker that was already installing.
+3. **Not visible.** No diagnostics existed to tell these cases apart on the device.
+
+While fixing this, testing showed two more Chromium behaviours that the design now avoids:
+- A `skipWaiting()` at the end of an install did not take effect while the old worker was busy, so the page now also asks a fully downloaded worker to take over.
+- Version questions sent to the workers as messages kept them busy and **blocked** the takeover. The diagnostics therefore read versions from Cache Storage, never by messaging a worker.
+
+The fix works from the old page: the replayed path pwa-poc-1 (installed) → pwa-poc-2 (downloaded, never activated) → pwa-poc-3 took over without help from the old page code. After a relaunch, the database created by pwa-poc-1 had migration `p002` applied and kept every row.
 
 ## 9. Hosting
 

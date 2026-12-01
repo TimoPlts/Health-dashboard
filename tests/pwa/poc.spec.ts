@@ -94,13 +94,24 @@ test("PWA proof of concept: database, offline, backup, update, privacy", async (
   await expect(page.getByText(/^Restored\. 1 of 7 tables differ/)).toBeVisible({ timeout: 20_000 }); // the deleted banana is back
   await expect(log.getByRole("listitem").filter({ hasText: "Banaan" })).toHaveCount(1);
 
-  // App update: build B adds a migration. The page offers it, the database closes, the update keeps every row.
-  expect((await request.post("/__serve?dir=dist-b")).status()).toBe(204);
+  // App update: build B adds a migration. "Check for update" waits for the download (it must not say "no newer
+  // version" while installing), the new worker takes over by itself, the page offers Restart (database closed first),
+  // and the restarted app keeps every row. The diagnostics show page, worker and deployed versions.
   const upd = card(page, "Update persistence");
+  const oldVersion = (await page.locator(".sub").textContent())!.split("· ")[1]!;
+  await expect(upd).toContainText(`Active service worker${oldVersion}`);
+  expect((await request.post("/__serve?dir=dist-b")).status()).toBe(204);
   const before = await upd.textContent();
   await upd.getByRole("button", { name: "Check for update" }).click();
-  await page.getByRole("button", { name: "Install update" }).click();
+  await expect(upd.getByRole("status")).toHaveText(/^Version 0\.1-[0-9a-f]{10} is installed\. Restart Baseline to use it\.$/, { timeout: 30_000 });
+  await expect(upd).not.toContainText("No newer version");
+  await page.getByRole("button", { name: "Restart" }).click();
   await expect(upd.locator(".chip")).toHaveText("Data kept", { timeout: 20_000 });
+  const newVersion = (await page.locator(".sub").textContent())!.split("· ")[1]!;
+  expect(newVersion).not.toBe(oldVersion);
+  await expect(upd).toContainText(`Active service worker${newVersion}`);
+  await expect(upd).toContainText(`Deployed on GitHub Pages${newVersion}`);
+  await expect(upd).toContainText(`Last install report${newVersion}: 11 files cached`);
   expect(await upd.textContent()).not.toEqual(before);
   await expect(upd).toContainText("p001_pwa_meta, p002_update_check, p003_update_test");
   await expect(upd).toContainText("1 weigh-ins · 5 diary · 1 supplement");
