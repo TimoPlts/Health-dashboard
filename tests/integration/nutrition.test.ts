@@ -20,6 +20,9 @@ import { EMPTY_NUTRIENTS } from "@/lib/nutrition/nutrients";
 import { writeBatch } from "@/server/store";
 import { emptyBatch } from "@/server/providers/google/normalize";
 
+// Windows-only plumbing (database files, drizzle's file migrator, file backups): skipped in the PWA parity run.
+const WINDOWS_ONLY = !!process.env.BASELINE_PWA_PARITY;
+
 // FICTIONAL data only (demo provider products, unassigned GS1 prefix). No network: every provider is a fake.
 const TODAY = "2026-03-20", TZ = "Europe/Brussels";
 const NOW = Date.parse("2026-03-20T12:00:00Z");
@@ -261,7 +264,7 @@ describe("history, energy balance and calendar intake", () => {
 });
 
 describe("data protection", () => {
-  it("backup, export and delete-all include the nutrition tables", async () => {
+  it.skipIf(WINDOWS_ONLY)("backup, export and delete-all include the nutrition tables", async () => {
     const file = path.join(home, "data", "baseline.db");
     mkdirSync(path.dirname(file), { recursive: true });
     const d = openDatabase(file);
@@ -286,7 +289,7 @@ describe("data protection", () => {
     }
     d.$client.close();
   });
-  it("migration 0005 only adds tables to a 0.7.1 database", async () => {
+  it.skipIf(WINDOWS_ONLY)("migration 0005 only adds tables to a 0.7.1 database", async () => {
     const Database = (await import("better-sqlite3")).default;
     const { drizzle } = await import("drizzle-orm/better-sqlite3");
     const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");
@@ -310,7 +313,7 @@ describe("data protection", () => {
     expect(up.$client.prepare("select name from weight_phases").get()).toEqual({ name: "Cut" });
     up.$client.close();
   });
-  it("migration 0006 only adds tables to a 0.9.2 database and keeps its diary", async () => {
+  it.skipIf(WINDOWS_ONLY)("migration 0006 only adds tables to a 0.9.2 database and keeps its diary", async () => {
     const Database = (await import("better-sqlite3")).default;
     const { drizzle } = await import("drizzle-orm/better-sqlite3");
     const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");

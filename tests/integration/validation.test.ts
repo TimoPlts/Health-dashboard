@@ -18,6 +18,9 @@ import { logFood, setDayComplete } from "@/server/food/diary";
 import { EMPTY_NUTRIENTS } from "@/lib/nutrition/nutrients";
 import { civilDayBounds, zonedInstant } from "@/lib/time";
 
+// Windows-only plumbing (database files, drizzle's file migrator, file backups): skipped in the PWA parity run.
+const WINDOWS_ONLY = !!process.env.BASELINE_PWA_PARITY;
+
 // 0.8.1 validation (validation@1): every page read model on adversarial FICTIONAL databases. No real data, no network.
 const TZ = "Europe/Brussels";
 const band: SourceDescriptor = { provider: "google", platform: "FITBIT", recordingMethod: "PASSIVELY_MEASURED", deviceName: "Test band (fictional)" };
@@ -164,7 +167,7 @@ describe("daylight-saving days", () => {
 });
 
 describe("historical database migrations", () => {
-  it("a database created at every earlier version upgrades to the current schema with its data intact", async () => {
+  it.skipIf(WINDOWS_ONLY)("a database created at every earlier version upgrades to the current schema with its data intact", async () => {
     const Database = (await import("better-sqlite3")).default;
     const { drizzle } = await import("drizzle-orm/better-sqlite3");
     const { migrate } = await import("drizzle-orm/better-sqlite3/migrator");

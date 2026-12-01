@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "pwa:build": "tsx pwa/build.ts",
+    "test:pwa-parity": "vitest run -c vitest.pwa.config.ts",
     "pwa:lint": "tsx pwa/build.ts --out pwa/dist && tsc -p pwa",
     "pwa:e2e": "playwright test -c pwa/playwright.config.ts",
     "pwa:export-iphone": "tsx scripts/pwa/export-for-iphone.ts",

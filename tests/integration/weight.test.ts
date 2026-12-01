@@ -17,6 +17,9 @@ import { exportAll } from "@/server/data/export";
 import { deleteAllData } from "@/server/data/delete";
 import { zonedInstant } from "@/lib/time";
 
+// Windows-only plumbing (database files, drizzle's file migrator, file backups): skipped in the PWA parity run.
+const WINDOWS_ONLY = !!process.env.BASELINE_PWA_PARITY;
+
 // FICTIONAL data only. Home zone Europe/Brussels (UTC+1 in March).
 const TZ = "Europe/Brussels", FB = 3600, TODAY = "2026-03-20";
 const NOW = zonedInstant(TODAY, 7, 15, TZ).tMs;
@@ -134,7 +137,7 @@ describe("phases", () => {
 });
 
 describe("data protection covers the new data", () => {
-  it("backup, export and delete-all include notes, designations and phases", async () => {
+  it.skipIf(WINDOWS_ONLY)("backup, export and delete-all include notes, designations and phases", async () => {
     log(TODAY, 80.2, "fictional note");
     createPhase(db, { kind: "cut", name: "Cut", startDate: day(-3), startKg: 81, endDate: null, goalKg: 79, targetRateKgWeek: null });
     mkdirSync(path.join(home, "backups"));
@@ -153,7 +156,7 @@ describe("data protection covers the new data", () => {
 });
 
 describe("upgrade from 0.7.0", () => {
-  it("migration 0004 only adds tables: existing weigh-ins survive and become usable", async () => {
+  it.skipIf(WINDOWS_ONLY)("migration 0004 only adds tables: existing weigh-ins survive and become usable", async () => {
     const { cpSync, writeFileSync } = await import("node:fs");
     const Database = (await import("better-sqlite3")).default;
     const { drizzle } = await import("drizzle-orm/better-sqlite3");
