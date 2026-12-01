@@ -233,3 +233,24 @@ output, Journal/Goals back links from Today, and the weight DataPort proof of co
 | Data used | fictional only: demo database and generated stress databases in a temporary folder outside the repo; the measurement servers refused every outbound connection |
 
 **Not verified:** real-data timings on the production PC; a physical iPhone.
+
+## 13. v0.9.3 release checks (2026-12-01)
+
+v0.9.3 adds offline generic foods (ANSES-CIQUAL 2025, licence checked), one local food search, faster logging with
+undo, daily routines and supplements. **Changed:** one additive migration (`0006`, eight new tables), new APIs
+`/api/food/routines` and `/api/supplements` (same session and same-origin guards), search response shape (both
+callers updated). **Unchanged:** dependencies, security controls, existing tables and calculations.
+
+| Check | Result |
+|---|---|
+| TypeScript, unit + integration | clean · **408 / 408** (new: food search ranking, generic library, routines, supplements, generic recipe ingredients, 0.9.2 → 0.9.3 upgrade) |
+| E2E + axe (3 projects) | **48 / 48** (46 in the full run; the v0.9.3 walk-through passed on all three projects after a test fix for state shared between projects). Found and fixed on the way: recipe ingredient search was empty after the search change (real bug); two tests depended on the day of the month or on another project's data |
+| Search latency | 14–25 ms median, ≤ 33 ms p95 per query on a fictional 1-year database (1,512 foods + 359 generic), barcode < 2 ms ([PERFORMANCE](PERFORMANCE.md)) |
+| Resource limits | one Playwright worker, heap caps (2–3 GB), timeouts on every heavy step, free-disk check, temporary databases deleted; the first full E2E run was stopped by the system for low memory (other applications) and only restarted on request |
+| Production build | passed (file-tracing warnings only in the existing runtime-home, auth-state, delete and export code; none in new code) |
+| Production smoke test | **121 / 121**, now including the login gate for `/nutrition/routines`, `/nutrition/supplements`, `/api/food/routines` and `/api/supplements`; crawl 134 pages demo, 95 empty |
+| Browser pass on the production build | 134 pages, **0** CSP violations, page errors, console errors or external requests |
+| Secret scan · dependency audit | gitleaks 8.30.1: full history of all refs and the staged release **0 findings** · `npm audit --omit=dev` **0** |
+| Data used | fictional only: demo database, a temporary 1-year stress database (deleted); CIQUAL source files kept outside the repo |
+
+**Not verified:** your own routines and supplements on the production PC (they start empty); a physical iPhone.

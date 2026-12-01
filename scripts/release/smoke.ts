@@ -17,10 +17,10 @@ const post = (s: PerfServer, p: string, body: unknown, headers: Record<string, s
   fetch(s.base + p, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), redirect: "manual" });
 
 const DEMO = process.argv[2] ?? "data/demo.db";
-const PAGES = ["/", "/health", "/sleep", "/monitor", "/training", "/training/plan", "/cardio", "/nutrition", "/nutrition/foods", "/nutrition/trends",
+const PAGES = ["/", "/health", "/sleep", "/monitor", "/training", "/training/plan", "/cardio", "/nutrition", "/nutrition/foods", "/nutrition/trends", "/nutrition/routines", "/nutrition/supplements",
   "/progress", "/weight", "/weight/history", "/calendar", "/trends", "/reports", "/goals", "/journal", "/body", "/timeline", "/settings", "/metric/hrv"];
 const APIS = ["/api/sync", "/api/data/daily-summary"]; // the GET endpoints
-const POSTS = ["/api/settings", "/api/weight", "/api/food/search", "/api/food/diary", "/api/data/export", "/api/data/backup", "/api/data/delete-all", "/api/sync", "/api/journal/entry"];
+const POSTS = ["/api/settings", "/api/weight", "/api/food/search", "/api/food/diary", "/api/food/routines", "/api/supplements", "/api/data/export", "/api/data/backup", "/api/data/delete-all", "/api/sync", "/api/journal/entry"];
 
 // ---------- demo database ----------
 const s = await startPerfServer(DEMO, 3240, { keepHome: true });
