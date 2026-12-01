@@ -110,3 +110,6 @@ desktop.ini
 pwa/dist*/
 pwa/src/db/migrations.gen.ts
 *.baseline-backup
+pwa/engine/*.gen.ts
+pwa/engine/process-shim.ts
+pwa/shell/*.gen.ts

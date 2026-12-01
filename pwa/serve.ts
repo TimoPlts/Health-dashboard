@@ -32,7 +32,12 @@ createServer((req, res) => {
   if (rel.includes("..")) { res.writeHead(400).end(); return; }
   let file = path.join(dir, rel);
   if (existsSync(file) && statSync(file).isDirectory()) { rel = path.join(rel, "index.html"); file = path.join(dir, rel); }
-  if (!existsSync(file)) { res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return; }
+  if (!existsSync(file)) {
+    // Like GitHub Pages: unknown paths get 404.html (the app shell, for deep links) with status 404.
+    const fallback = path.join(dir, "404.html");
+    if (existsSync(fallback)) { res.writeHead(404, { "content-type": "text/html; charset=utf-8" }).end(readFileSync(fallback)); return; }
+    res.writeHead(404, { "content-type": "text/plain" }).end("not found"); return;
+  }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream", "cache-control": "max-age=600" });
   res.end(req.method === "HEAD" ? undefined : readFileSync(file));
 }).listen(PORT, "127.0.0.1", () => console.log(`PWA on http://127.0.0.1:${PORT}${BASE} (${path.relative(ROOT, dir)})`));

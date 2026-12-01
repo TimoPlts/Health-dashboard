@@ -6,7 +6,7 @@
  * driver and every query run unchanged. Migrations are Baseline's own SQL files (unchanged), recorded in
  * `pwa_migrations` (the Windows app records them in drizzle's own table; the iPhone export writes both).
  */
-import sqlite3InitModule, { type Database as WasmDb } from "@sqlite.org/sqlite-wasm";
+import sqlite3InitModule, { type Database as WasmDb, type Sqlite3Static } from "@sqlite.org/sqlite-wasm";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "../../src/server/db/schema";
 import { Database } from "./sqlite";
@@ -15,8 +15,13 @@ import { MIGRATIONS } from "#migrations";
 export type DB = BetterSQLite3Database<typeof schema> & { $client: Database };
 export type Migration = { tag: string; sql: string };
 
-const sqlite3 = await sqlite3InitModule();
-export const sqlite = sqlite3;
+/**
+ * SQLite is initialised explicitly (no top-level await): in a module worker, a top-level await lets messages arrive
+ * before the message handler exists, and they are lost. The worker calls this in "open"; tests in a setup file.
+ */
+let sqlite3: Sqlite3Static | null = null;
+export async function initSqlite(): Promise<Sqlite3Static> { sqlite3 ??= await sqlite3InitModule(); return sqlite3; }
+export function sqliteApi(): Sqlite3Static { if (!sqlite3) throw new Error("SQLite is not initialised"); return sqlite3; }
 
 /** Applies missing migrations in order, each in its own transaction. Returns the tags applied now. */
 export function migrate(client: Database, migrations: readonly Migration[], now = Date.now()): string[] {
@@ -47,7 +52,7 @@ export function wrap(wasm: WasmDb, extra: readonly Migration[] = []): DB {
 /** `":memory:"` only (tests); the app opens its OPFS database in the worker and calls `setDb`. */
 export function openDatabase(file: string): DB {
   if (file !== ":memory:") throw new Error(`openDatabase(${file}): the PWA opens its database in the worker`);
-  return wrap(new sqlite3.oo1.DB(":memory:", "c"));
+  return wrap(new (sqliteApi().oo1.DB)(":memory:", "c"));
 }
 
 let current: DB | null = null;

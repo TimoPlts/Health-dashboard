@@ -12,7 +12,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "paths": { "@/*": ["../src/*"] }
+    "paths": { "@/*": ["../src/*"], "#migrations": ["./engine/migrations.gen.ts"] }
   },
-  "include": ["src/**/*.ts", "build.ts", "serve.ts", "../tests/pwa/**/*.ts"]
+  "include": ["src/**/*.ts", "engine/**/*.ts", "shell/**/*.ts", "shell/**/*.tsx", "build.ts", "build-app.ts", "dev-check.ts", "serve.ts", "../tests/pwa/**/*.ts"]
 }

@@ -16,6 +16,7 @@ export default mergeConfig(base, defineConfig({
   ] },
   test: {
     env: { BASELINE_PWA_PARITY: "1" },
+    setupFiles: ["pwa/engine/test-setup.ts"],
     // file-based backup/export/retention/delete and the Windows → iPhone export (it opens a database file)
     exclude: ["**/node_modules/**", "tests/integration/data-protection.test.ts", "tests/integration/iphone-export.test.ts"],
   },

@@ -13,6 +13,9 @@
  */
 declare const APP_VERSION: string;
 declare const ASSETS: string[];
+// Cache names: the full app (pwa/build-app.ts) defines its own, because it shares the origin with the feasibility app.
+declare const CACHE_PREFIX: string;
+declare const META_CACHE: string;
 
 interface ExtendableEvent extends Event { waitUntil(p: Promise<unknown>): void }
 interface FetchEvent extends ExtendableEvent { request: Request; respondWith(r: Promise<Response> | Response): void }
@@ -26,7 +29,8 @@ interface SW {
   addEventListener(t: "message", f: (e: MessageEvent) => void): void;
 }
 const sw = self as unknown as SW;
-const PREFIX = "baseline-pwa-";
+const PREFIX = typeof CACHE_PREFIX !== "undefined" ? CACHE_PREFIX : "baseline-pwa-";
+const META = typeof META_CACHE !== "undefined" ? META_CACHE : "baseline-meta";
 const CACHE = PREFIX + APP_VERSION;
 const scope = () => new URL(sw.registration.scope);
 const url = (p: string) => new URL(p, scope()).href;
@@ -52,7 +56,7 @@ async function precache(): Promise<Report> {
     if (error) failed.push({ asset: a, error });
   }
   const report: Report = { version: APP_VERSION, at: Date.now(), ok: ASSETS.length - failed.length, failed };
-  await (await caches.open("baseline-meta")).put(url("__install"), new Response(JSON.stringify(report)));
+  await (await caches.open(META)).put(url("__install"), new Response(JSON.stringify(report)));
   return report;
 }
 
@@ -68,7 +72,7 @@ sw.addEventListener("install", (e) => {
 sw.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     // Keep this version and the one before it; remove older ones. The order of versions lives in its own cache.
-    const meta = await caches.open("baseline-meta");
+    const meta = await caches.open(META);
     const order = JSON.parse((await (await meta.match(url("__versions")))?.text()) ?? "[]") as string[];
     const previous = order.filter((k) => k !== CACHE).at(-1);
     const stale = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== previous);

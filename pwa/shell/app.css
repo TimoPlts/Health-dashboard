@@ -1,0 +1,8 @@
+/* The app shell's styles: Baseline's own design system (src/app/globals.css, Tailwind 4), compiled by
+   pwa/build-app.ts. Fonts: the stack starts with the system font (SF Pro on iPhone); Inter, which Windows loads
+   through next/font, is only a fallback there and is not bundled (it would add ~1 MB to every install). */
+@import "../../src/app/globals.css";
+@source "../../src";
+@source "./";
+
+:root { --font-inter: system-ui; }
