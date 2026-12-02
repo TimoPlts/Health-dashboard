@@ -26,6 +26,15 @@
 | A8 | Switch back to *Health & fitness* | All tabs and your synced data back, nothing lost | ✓ owner, iPhone, rc.3, 2026-12-02 |
 | A9 | (optional) A friend without a wearable installs it fresh | Onboarding; works without Google | ✓ owner, iPhone, rc.3, 2026-12-02 |
 
+### A++. rc.4: display test (Settings → App → Display test)
+
+| # | Step | Result |
+|---|---|---|
+| X1 | Note the readout at the top (safe area, window, Home Screen app) | |
+| X2 | Turn on **Ruler at the top** only: which is the first number that looks sharp? | |
+| X3 | Then one switch at a time (ruler may stay on), each time look at "‹ Settings", the date, and Today: which one makes the top text sharp? | |
+| X4 | **Status bar style: default**: close Baseline completely (swipe it away) and reopen; any difference? | |
+
 ## B. Windows → iPhone migration (real data, after B0)
 
 | # | Step | Expected | Result |

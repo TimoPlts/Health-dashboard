@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.4 — 2026-12-02 (display test for the blurred header; no new functionality)
+- **Settings → App → Display test** (iPhone app only): switches that each remove or change one layer of the rendering
+  pipeline (glass blur, ambient light, status-bar backing, opaque status-bar area, entrance animations, page
+  transitions, header offset 40/80 px, font smoothing, tab bar, status-bar style), a ruler at the top of the screen and
+  a readout of what iOS reports (safe-area inset, window, Home Screen mode). All off by default; stored on the device
+  only. Purpose: find the actual cause of the blurred first line on the physical iPhone (rc.3's spacing did not fix it).
+- Fix: the on/off switches in Personalize Baseline drew their knob outside the track (one shared `Switch` now).
+
 ## 1.0.0-rc.3 — 2026-12-02 (Baseline adapts to you; iPhone header fix)
 - **With or without a wearable.** A new installation starts with a short onboarding with three starting points:
   - **Health & fitness:** with a compatible wearable (Fitbit or another device that syncs to Google Health);

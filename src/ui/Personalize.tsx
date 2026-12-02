@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "./Switch";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FEATURE_INFO, FEATURE_KEYS, PRESETS, type FeatureFlags, type FeatureKey, type Mode } from "@/lib/features";
@@ -42,11 +43,7 @@ export function Personalize({ mode, on }: { mode: Mode; on: FeatureFlags }) {
             <li key={k} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <span className="min-w-0"><span className="block text-[15px] font-semibold">{FEATURE_INFO[k].label}</span>
                 <span className="block text-[12px] text-ink-3">{blocked ? "Turn on Nutrition first: routines apply foods." : FEATURE_INFO[k].detail}</span></span>
-              <button type="button" role="switch" aria-checked={state.on[k]} aria-label={FEATURE_INFO[k].label} disabled={busy || blocked}
-                onClick={() => void apply({ on: { [k]: !state.on[k] } })}
-                className={cx("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors disabled:opacity-40", state.on[k] ? "bg-[var(--ok)]" : "bg-[var(--fill-2)]")}>
-                <span className={cx("absolute top-[2px] size-[27px] rounded-full bg-white shadow transition-transform", state.on[k] ? "translate-x-[22px]" : "translate-x-[2px]")} />
-              </button>
+              <Switch on={state.on[k]} label={FEATURE_INFO[k].label} disabled={busy || blocked} onChange={() => void apply({ on: { [k]: !state.on[k] } })} />
             </li>
           );
         })}
