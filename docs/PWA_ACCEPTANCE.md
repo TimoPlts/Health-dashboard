@@ -19,8 +19,8 @@
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| A4 | Today and Settings: the date above "Today" and "‹ Today" above "Settings" | Sharp and easy to read, clearly below the status bar | ✓ owner, iPhone, rc.3, 2026-12-02 |
-| A5 | Scroll a long page up | Content passes calmly under the status bar; the clock stays readable | ✓ owner, iPhone, rc.3, 2026-12-02 |
+| A4 | Today and Settings: the date above "Today" and "‹ Today" above "Settings" | Sharp and easy to read, clearly below the status bar | ✕ owner, iPhone, rc.3, 2026-12-02: top text still blurred (earlier same-day ✓ superseded) |
+| A5 | Scroll a long page up | Content passes calmly under the status bar; the clock stays readable | ✕ owner, iPhone, rc.3, 2026-12-02: top text still blurred (earlier same-day ✓ superseded) |
 | A6 | Scroll to the bottom of Today, Nutrition and Settings | The last controls can be reached above the tab bar | ✓ owner, iPhone, rc.3, 2026-12-02 |
 | A7 | Settings → Personalize Baseline → *Nutrition & weight* | Tabs: Today · Nutrition · Weight · Progress; Today without rings; no Google prompts | ✓ owner, iPhone, rc.3, 2026-12-02 |
 | A8 | Switch back to *Health & fitness* | All tabs and your synced data back, nothing lost | ✓ owner, iPhone, rc.3, 2026-12-02 |
