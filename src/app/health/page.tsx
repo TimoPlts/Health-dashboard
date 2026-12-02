@@ -8,6 +8,7 @@ import { Badge, Disclosure, Glass, LargeTitle, Page, Row, SectionHeader, toneVar
 import { formatValue } from "@/ui/value-format";
 import { fmtDuration } from "@/ui/format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Health · Baseline" };
@@ -21,6 +22,8 @@ const SHORT_POS = { within: "Within normal", above: "Above normal", below: "Belo
  * measurement one tap away (all 68, grouped, behind "All measurements"). docs/UX_ARCHITECTURE.md
  */
 export default async function HealthPage() {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const c = ctx();
   const day = computeScores(c.db, c.today, c.today, c.fb).get(c.today)!;
   const monitor = monitorView(c.db, c.today, c.fb);

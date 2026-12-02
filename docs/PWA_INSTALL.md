@@ -53,6 +53,7 @@ and the client ID shown in Settings. In the Google Cloud console, check:
   - installs Baseline on their **own iPhone**;
   - connects **their own** Google account (the owner adds it as a test user, §2.4).
 - **Data:** each phone has its own independent database; nothing is shared, and the owner cannot see anyone's data.
+- **No wearable?** Choose *Nutrition & weight* or *Fitness & lifestyle* when Baseline starts. Google is not needed for food, weight, routines, supplements, water, training plans, goals or habits. Anything can be turned on or off later in Settings → Personalize Baseline (turning off never deletes data).
 - **One iPhone, one Baseline:** a single iPhone has one Baseline database, bound to one Google account (§2). Two people cannot each have their own Baseline on the same iPhone; the second account is refused rather than mixed in.
 
 ## 4. Moving your data from Windows (the owner)

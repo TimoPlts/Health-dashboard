@@ -22,8 +22,8 @@ const go = async (page: Page, path: string, heading: string | RegExp) => {
 /** Restores the fictional Windows export through Settings (the owner's migration path). */
 async function restoreWindowsData(page: Page) {
   await page.goto(BASE);
-  await expect(page).toHaveURL(/settings\?welcome=1/, { timeout: 20_000 }); // an empty app starts in Settings
-  await expect(page.getByText("Welcome to Baseline.")).toBeVisible();
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 20_000 }); // an empty app starts with onboarding (rc.3)
+  await page.goto(BASE + "settings"); // the owner restores Windows data instead of choosing a mode
   await page.getByLabel("Backup passphrase").fill(FIXTURE_PASS);
   await page.getByLabel("Backup or Windows data file").setInputFiles(FIXTURE);
   const dlg = page.getByRole("alertdialog", { name: "Replace your data?" });

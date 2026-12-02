@@ -5,11 +5,14 @@ import { DateNav, Sheet } from "@/ui/controls";
 import { DayTimeline } from "@/ui/charts/DayTimeline";
 import { fmtDayLong, fmtNumber } from "@/ui/format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Timeline · Baseline" };
 
 export default async function TimelinePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const date = parseDate(sp.date, c.today);

@@ -7,6 +7,7 @@ import { Segmented, Sheet } from "@/ui/controls";
 import { TrendChart } from "@/ui/charts/TrendChart";
 import { formatValue } from "@/ui/value-format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,8 @@ const RANGES = [{ value: "7d", label: "Week" }, { value: "30d", label: "Month" }
 const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 
 export default async function MetricPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   const sp = await searchParams;
   const c = ctx();

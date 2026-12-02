@@ -8,12 +8,15 @@ import { NewFoodButton } from "@/ui/food/FoodActions";
 import { GenericFoods } from "@/ui/food/GenericFoods";
 import { genericFavouriteIds } from "@/server/food/library";
 import { REFERENCE_FOODS, REFERENCE_SOURCE } from "@/lib/nutrition/reference";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Foods · Baseline" };
 
 /** Your food library: saved products, custom foods, recipes and saved meals. Searchable offline. */
 export default async function FoodsPage() {
+  const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const c = ctx();
   const foods = libraryFoods(c.db, ["product", "custom", "recipe", "meal"], 1000);
   const favs = genericFavouriteIds(c.db);

@@ -4,6 +4,7 @@ import { cachedProduct, getFood } from "@/server/food/library";
 import { NUTRIENT_KEYS, NUTRIENT_LABEL, problemText } from "@/lib/nutrition/nutrients";
 import { Badge, Glass, LargeTitle, Page, SectionHeader, cx } from "@/ui/kit";
 import { FoodDetailActions } from "@/ui/food/FoodActions";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Food · Baseline" };
@@ -12,6 +13,8 @@ const fmt = (k: string, v: number | null) => (v === null ? "not given" : k === "
 
 /** One food: values, servings, barcodes and where the data came from (provider, corrections, verified). */
 export default async function FoodPage({ params }: { params: Promise<{ id: string }> }) {
+  const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const c = ctx();

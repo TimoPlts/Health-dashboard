@@ -6,6 +6,7 @@ import { DateNav } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
 import { AddSupplementButton, SupplementChecklist, SupplementRow } from "@/ui/Supplements";
 import { TIME_LABEL, scheduleText } from "@/lib/supplements";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Supplements · Baseline" };
@@ -14,6 +15,8 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 
 /** Supplements (supplements@1): the day's checklist, your list, and adherence over the last four weeks. */
 export default async function SupplementsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("supplements"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const date = parseDate(sp.date, c.today);

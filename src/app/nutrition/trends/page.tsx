@@ -5,6 +5,7 @@ import { Badge, Glass, LargeTitle, Page, SectionHeader, cx } from "@/ui/kit";
 import { Segmented } from "@/ui/controls";
 import { TrendChart } from "@/ui/charts/TrendChart";
 import { IntakeChart } from "@/ui/charts/IntakeChart";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Nutrition trends · Baseline" };
@@ -17,6 +18,8 @@ const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "sho
 
 /** Nutrition history: intake vs targets, macros, estimated energy balance and the weight trend (separate charts). */
 export default async function NutritionTrends({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const range = isNutritionRange(sp.range) ? sp.range : "30d";

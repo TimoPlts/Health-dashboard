@@ -30,13 +30,29 @@ function UpdateBanner() {
   );
 }
 
-function Shell({ children }: { children: ReactNode }) {
+/** The tab bar follows the chosen parts of Baseline; re-read after every page change and refresh. */
+function useTabs(ready: boolean) {
+  const path = useLocationPath();
+  const tick = useRefreshTick();
+  const [tabs, setTabs] = useState<import("../../src/lib/features").TabId[] | undefined>(undefined);
+  useEffect(() => {
+    if (!ready) return; // the database opens first (child effects run before the App's "open")
+    let off = false;
+    void fetch("/api/features").then((r) => (r.ok ? r.json() : null)).then((f) => { if (!off && f?.tabs) setTabs(f.tabs); }).catch(() => undefined);
+    return () => { off = true; };
+  }, [path, tick, ready]);
+  return tabs;
+}
+
+function Shell({ children, ready = false }: { children: ReactNode; ready?: boolean }) {
+  const tabs = useTabs(ready);
   return (
     <>
       <div className="ambient" aria-hidden="true" />
+      <div className="status-scrim" aria-hidden="true" />
       <UpdateBanner />
       <main className="safe-bottom-pad mx-auto w-full max-w-[560px] px-4 lg:max-w-[980px] lg:px-8">{children}</main>
-      <TabBar />
+      <TabBar tabs={tabs} />
     </>
   );
 }
@@ -80,7 +96,7 @@ function App() {
     </Problem></Shell>;
   }
   if (!state.opened) return <Shell><div className="mt-24 text-center text-[15px] text-ink-3" role="status">Opening Baseline…</div></Shell>;
-  return <Shell><Page opened={state.opened} /></Shell>;
+  return <Shell ready><Page opened={state.opened} /></Shell>;
 }
 
 document.documentElement.dataset.version = APP_VERSION;

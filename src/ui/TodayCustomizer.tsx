@@ -11,9 +11,14 @@ import { cx } from "./kit";
 const LABEL = Object.fromEntries(TODAY_CARDS.map((c) => [c.id, c])) as Record<TodayCardId, (typeof TODAY_CARDS)[number]>;
 
 /** Customise Today: drag (or use the arrows) to reorder, switch cards on/off, pick favourite metrics, reset. */
-export function TodayCustomizer({ layout, metrics }: { layout: TodayLayout; metrics: { id: string; label: string; group: string }[] }) {
+/**
+ * `available`: the cards of the parts of Baseline that are on (lib/features.ts). Only those are listed; cards of
+ * turned-off parts keep their saved position and visibility, so they return exactly as they were.
+ */
+export function TodayCustomizer({ layout, metrics, available }: { layout: TodayLayout; metrics: { id: string; label: string; group: string }[]; available?: TodayCardId[] }) {
   const router = useRouter();
-  const [order, setOrder] = useState<TodayCardId[]>(layout.order);
+  const isAvail = (id: TodayCardId) => !available || available.includes(id);
+  const [order, setOrder] = useState<TodayCardId[]>(layout.order.filter(isAvail));
   const [hidden, setHidden] = useState<TodayCardId[]>(layout.hidden);
   const [favs, setFavs] = useState<string[]>(layout.favorites);
   const [busy, setBusy] = useState(false);
@@ -73,7 +78,7 @@ export function TodayCustomizer({ layout, metrics }: { layout: TodayLayout; metr
             </div>
           )}
           <div className="sticky bottom-0 -mx-5 mt-1 flex gap-2 bg-[var(--glass-thick)] px-5 pt-2 pb-1 backdrop-blur-xl">
-            <button type="button" disabled={busy} onClick={() => save({ order, hidden, favorites: favs }, close)} className="pressable flex-1 rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
+            <button type="button" disabled={busy} onClick={() => { const next = [...order]; save({ order: layout.order.map((id) => (isAvail(id) ? next.shift()! : id)), hidden: [...layout.hidden.filter((id) => !isAvail(id)), ...hidden.filter(isAvail)], favorites: favs }, close); }} className="pressable flex-1 rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
             <button type="button" disabled={busy} onClick={() => { if (confirm("Use the recommended layout? Your card order and hidden cards are replaced.")) void save(null, close); }} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold">Recommended layout</button>
           </div>
         </div>

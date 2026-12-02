@@ -4,28 +4,34 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Icon, type IconName } from "./icons";
+import type { TabId } from "@/lib/features";
 
 // Five tabs, one purpose each (docs/UX_ARCHITECTURE.md). Existing routes keep their URLs; only the highlight moves.
 const PROGRESS = ["/progress", "/weight", "/calendar", "/trends", "/reports", "/goals", "/journal", "/body"];
 const HEALTH = ["/health", "/sleep", "/metric", "/monitor", "/timeline"];
-const TABS: { href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
-  { href: "/", label: "Today", icon: "today", match: (p) => p === "/" },
-  { href: "/health", label: "Health", icon: "heart", match: (p) => HEALTH.some((x) => p.startsWith(x)) },
-  { href: "/training", label: "Training", icon: "bolt", match: (p) => p.startsWith("/training") || p.startsWith("/cardio") },
-  { href: "/nutrition", label: "Nutrition", icon: "food", match: (p) => p.startsWith("/nutrition") },
-  { href: "/progress", label: "Progress", icon: "trends", match: (p) => PROGRESS.some((x) => p.startsWith(x)) },
+const TABS: { id: TabId; href: string; label: string; icon: IconName; match: (p: string) => boolean }[] = [
+  { id: "today", href: "/", label: "Today", icon: "today", match: (p) => p === "/" },
+  { id: "health", href: "/health", label: "Health", icon: "heart", match: (p) => HEALTH.some((x) => p.startsWith(x)) },
+  { id: "training", href: "/training", label: "Training", icon: "bolt", match: (p) => p.startsWith("/training") || p.startsWith("/cardio") },
+  { id: "nutrition", href: "/nutrition", label: "Nutrition", icon: "food", match: (p) => p.startsWith("/nutrition") },
+  { id: "weight", href: "/weight", label: "Weight", icon: "body", match: (p) => p.startsWith("/weight") },
+  { id: "progress", href: "/progress", label: "Progress", icon: "trends", match: (p) => PROGRESS.some((x) => p.startsWith(x)) },
 ];
 
-/** Floating Liquid-Glass capsule; the active lens glides between tabs (instant with reduced motion). */
-export function TabBar() {
+/**
+ * Floating Liquid-Glass capsule; the active lens glides between tabs (instant with reduced motion). `tabs` follows the
+ * person's chosen parts of Baseline (lib/features.ts tabsFor); default: the five original tabs.
+ */
+export function TabBar({ tabs = ["today", "health", "training", "nutrition", "progress"] }: { tabs?: TabId[] }) {
   const path = usePathname();
   const reduce = useReducedMotion();
-  if (path === "/login") return null;
-  const active = TABS.find((t) => t.match(path))?.href;
+  if (path === "/login" || path === "/welcome") return null;
+  const shown = TABS.filter((t) => tabs.includes(t.id));
+  const active = shown.find((t) => t.id !== "progress" && t.match(path))?.href ?? shown.find((t) => t.match(path))?.href;
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}>
       <ul className="glass glass-thick glass-pill pointer-events-auto flex w-full max-w-[420px] justify-between p-1.5">
-        {TABS.map((t) => {
+        {shown.map((t) => {
           const on = t.href === active;
           return (
             <li key={t.href} className="relative flex-1">

@@ -5,6 +5,7 @@ import { Segmented } from "@/ui/controls";
 import { TrendChart } from "@/ui/charts/TrendChart";
 import { formatValue } from "@/ui/value-format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Trends · Baseline" };
@@ -19,6 +20,8 @@ const SECTIONS: { title: string; ids: string[] }[] = [
 ];
 
 export default async function TrendsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const range = parseRange(sp.range, "30d");
   const c = ctx();

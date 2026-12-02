@@ -11,9 +11,20 @@
 
 | # | Step | Expected | Result |
 |---|---|---|---|
-| A1 | Safari → address → Share → Add to Home Screen; open it from the icon | Standalone (no Safari bar), Baseline icon, Settings opens with "Welcome" | |
+| A1 | Safari → address → Share → Add to Home Screen; open it from the icon | Standalone (no Safari bar), Baseline icon; a fresh install opens the onboarding (an existing one opens Today) | |
 | A2 | **Switch the Windows PC off** for every test below | Nothing depends on it | |
 | A3 | Settings → App → Storage | Note "Persistent" or "Best effort"; tap "Ask iOS to keep the data" if offered | |
+
+## A+. rc.3: header readability, adaptive app
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| A4 | Today and Settings: the date above "Today" and "‹ Today" above "Settings" | Sharp and easy to read, clearly below the status bar | |
+| A5 | Scroll a long page up | Content passes calmly under the status bar; the clock stays readable | |
+| A6 | Scroll to the bottom of Today, Nutrition and Settings | The last controls can be reached above the tab bar | |
+| A7 | Settings → Personalize Baseline → *Nutrition & weight* | Tabs: Today · Nutrition · Weight · Progress; Today without rings; no Google prompts | |
+| A8 | Switch back to *Health & fitness* | All tabs and your synced data back, nothing lost | |
+| A9 | (optional) A friend without a wearable installs it fresh | Onboarding; works without Google | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

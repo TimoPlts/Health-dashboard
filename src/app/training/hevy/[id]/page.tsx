@@ -9,12 +9,15 @@ import { HrChart } from "@/ui/charts/HrChart";
 import { ZoneBars } from "@/ui/charts/simple";
 import { fmtDateShort, fmtDuration, fmtNumber, fmtSignedNumber, fmtTime } from "@/ui/format";
 import { estimateOneRepMax } from "@/lib/metrics/strength";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 
 const ZONE_LABELS: Record<string, string> = { below: "Below", light: "Light", moderate: "Moderate", vigorous: "Vigorous", peak: "Peak" };
 
 export default async function WorkoutPage({ params }: { params: Promise<{ id: string }> }) {
+  const off = featureGate("training"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   const w = getWorkoutDetail(db(), decodeURIComponent(id));
   if (!w) notFound();

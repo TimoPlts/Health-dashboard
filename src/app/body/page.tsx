@@ -5,6 +5,7 @@ import { Badge, Glass, LargeTitle, Page, SectionHeader, Value, toneVar } from "@
 import { TrendChart } from "@/ui/charts/TrendChart";
 import { Sheet } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Body & energy · Baseline" };
@@ -13,6 +14,8 @@ const signed = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Mat
 
 /** Body overview: a link into the Weight dashboard (logging, trend, phases) plus energy expenditure and balance. */
 export default async function BodyPage() {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const c = ctx();
   const v = bodyView(c.db, c.today, c.fb, c.tz);
 

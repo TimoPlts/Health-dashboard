@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icons";
 import { formatValue } from "@/ui/value-format";
 import { fmtDuration } from "@/ui/format";
 import { addDays } from "@/lib/metrics/periods";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Report · Baseline" };
@@ -23,6 +24,8 @@ const short = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric"
 const month = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" });
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("goals"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const kind = sp.kind === "month" ? "month" : "week";

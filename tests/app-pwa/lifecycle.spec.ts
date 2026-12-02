@@ -21,7 +21,8 @@ async function restoreFile(page: Page, file: string, pass: string, kind: RegExp)
 }
 async function startWithWindowsData(page: Page) {
   await page.goto(BASE);
-  await expect(page).toHaveURL(/settings\?welcome=1/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 20_000 }); // an empty app starts with onboarding
+  await page.goto(BASE + "settings");
   await restoreFile(page, FIXTURE, FIXTURE_PASS, /windows data/);
 }
 async function addWater(page: Page) {
@@ -81,7 +82,8 @@ test("encrypted backup to a file; delete all; wrong passphrase refused; restore 
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("All Baseline data on this iPhone was deleted.")).toBeVisible({ timeout: 20_000 });
   await page.goto(BASE);
-  await expect(page).toHaveURL(/settings\?welcome=1/, { timeout: 20_000 }); // empty again
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 20_000 }); // empty again: onboarding
+  await page.goto(BASE + "settings");
 
   await page.getByLabel("Backup passphrase").fill("not the right passphrase");
   await page.getByLabel("Backup or Windows data file").setInputFiles(file);
@@ -154,8 +156,7 @@ test("the installation's client ID: prefilled, Connect works without typing; a s
     return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(r.request().url().endsWith("/identity") ? { healthUserId: "fictional-person-a" } : {}) });
   });
   const used = () => page.evaluate(() => (window as unknown as { __clientIdUsed?: string }).__clientIdUsed);
-  await page.goto(BASE);
-  await expect(page).toHaveURL(/settings\?welcome=1/, { timeout: 20_000 });
+  await page.goto(BASE + "settings");
   // A new installation: the field shows the installation's ID, and Connect works without typing anything.
   await expect(page.getByLabel("OAuth client ID")).toHaveValue(DEFAULT);
   await expect(page.getByText("Provided with this installation: just tap Connect Google.")).toBeVisible();

@@ -7,6 +7,7 @@ import { Badge, Glass, LargeTitle, Page, SectionHeader, Value, cx } from "@/ui/k
 import { DayEditor, SplitEditor } from "@/ui/PlanEditor";
 import { fmtDuration, fmtNumber } from "@/ui/format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Training plan · Baseline" };
@@ -21,6 +22,8 @@ const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%
 
 /** Weekly split, this week and next, adherence history and similar-workout comparisons. Never prescriptive. */
 export default async function PlanPage() {
+  const off = featureGate("training"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const c = ctx();
   const v = planView(c.db, c.today, c.tz);
   const split = v.plan?.split ?? emptyPlan(c.today).split;

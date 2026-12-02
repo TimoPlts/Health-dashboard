@@ -4,6 +4,7 @@ import { weightView } from "@/server/analytics/weight";
 import { goalsView } from "@/server/analytics/goals";
 import { PHASE_LABEL } from "@/lib/metrics/weight-tracker";
 import { Glass, LargeTitle, Page, Row, SectionHeader, Value } from "@/ui/kit";
+import { featureState } from "@/server/features";
 import { Spark } from "@/ui/charts/TrendChart";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ const signed = (v: number | null | undefined, d = 1) => (v === null || v === und
  */
 export default async function ProgressPage() {
   const c = ctx();
+  const on = featureState(c.db).on; // only the parts of Baseline that are on (lib/features.ts)
   const w = weightView(c.db, c.today, c.fb, c.tz, "30d");
   const goals = goalsView(c.db, c.today, c.fb, c.tz).set;
   const met = goals.filter((g) => g.current.status === "met").length;
@@ -26,7 +28,7 @@ export default async function ProgressPage() {
     <Page accent="body">
       <LargeTitle title="Progress" eyebrow={phase ? `${PHASE_LABEL[phase.phase.kind]} · ${phase.phase.name}` : undefined} />
 
-      <Link href="/weight" transitionTypes={["nav-forward"]} className="block">
+      {on.weight && <Link href="/weight" transitionTypes={["nav-forward"]} className="block">
         <Glass thick className="rise pressable p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -53,22 +55,25 @@ export default async function ProgressPage() {
           )}
           <div className="mt-3 text-[12.5px] font-semibold text-ink-2">Log, chart and phases ›</div>
         </Glass>
-      </Link>
+      </Link>}
 
       <SectionHeader>Over time</SectionHeader>
       <Glass className="list overflow-hidden">
         <Row href="/calendar" icon="calendar" tone="sleep" title="Calendar" subtitle="Your month at a glance" />
-        <Row href="/trends" icon="trends" tone="activity" title="Trends" subtitle="Any measurement over 7 days to a year" />
-        <Row href="/reports" icon="grid" tone="recovery" title="Reports" subtitle="This week and month vs before" />
-        <Row href="/weight/history" icon="body" tone="body" title="Weigh-in history" subtitle={`${w.consistency.logged} of the last ${w.consistency.days} days logged`} />
+        {on.wearable && <Row href="/trends" icon="trends" tone="activity" title="Trends" subtitle="Any measurement over 7 days to a year" />}
+        {on.goals && <Row href="/reports" icon="grid" tone="recovery" title="Reports" subtitle="This week and month vs before" />}
+        {on.weight && <Row href="/weight/history" icon="body" tone="body" title="Weigh-in history" subtitle={`${w.consistency.logged} of the last ${w.consistency.days} days logged`} />}
       </Glass>
 
-      <SectionHeader>Habits & targets</SectionHeader>
-      <Glass className="list overflow-hidden">
-        <Row href="/goals" icon="check" tone="recovery" title="Goals" subtitle={goals.length ? `${met} of ${goals.length} met today` : "Set daily and weekly targets"} />
-        <Row href="/journal" icon="calendar" tone="vitals" title="Journal & habits" subtitle="Daily check-ins and what they relate to" />
-        <Row href="/body" icon="flame" tone="activity" title="Body & energy" subtitle="Energy burned and estimated balance" />
-      </Glass>
+      {(on.goals || on.journal || on.wearable || (on.supplements && !on.nutrition)) && <>
+        <SectionHeader>Habits & targets</SectionHeader>
+        <Glass className="list overflow-hidden">
+          {on.goals && <Row href="/goals" icon="check" tone="recovery" title="Goals" subtitle={goals.length ? `${met} of ${goals.length} met today` : "Set daily and weekly targets"} />}
+          {on.journal && <Row href="/journal" icon="calendar" tone="vitals" title="Journal & habits" subtitle="Daily check-ins and what they relate to" />}
+          {on.supplements && !on.nutrition && <Row href="/nutrition/supplements" icon="pill" tone="vitals" title="Supplements" subtitle="Checklist, history and adherence" />}
+          {on.wearable && <Row href="/body" icon="flame" tone="activity" title="Body & energy" subtitle="Energy burned and estimated balance" />}
+        </Glass>
+      </>}
     </Page>
   );
 }

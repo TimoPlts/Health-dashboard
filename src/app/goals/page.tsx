@@ -6,11 +6,14 @@ import { Ring } from "@/ui/charts/Ring";
 import { GoalsEditor } from "@/ui/GoalsEditor";
 import { backTo } from "@/lib/nav";
 import { GOAL_TONE as TONE, STATUS_TEXT, formatGoalValue, formatTarget } from "@/ui/goal-format";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Goals · Baseline" };
 
 export default async function GoalsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("goals"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const v = goalsView(c.db, c.today, c.fb, c.tz);

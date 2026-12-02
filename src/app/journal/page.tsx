@@ -13,11 +13,14 @@ import type { MetricDef } from "@/server/analytics/registry";
 import { Sheet } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
 import { backTo } from "@/lib/nav";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Journal · Baseline" };
 
 export default async function JournalPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("journal"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const date = parseDate(sp.date, c.today);

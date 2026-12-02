@@ -8,6 +8,7 @@ import { TrendChart } from "@/ui/charts/TrendChart";
 import { formatValue } from "@/ui/value-format";
 import { fmtSignedNumber } from "@/ui/format";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Health monitor · Baseline" };
@@ -22,6 +23,8 @@ function fmt(x: MonitorItem, v: number | null | undefined) {
 
 /** Night-time and resting measurements, each compared with your own recent normal. Descriptive only. */
 export default async function MonitorPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const end = parseDate(sp.date, c.today);

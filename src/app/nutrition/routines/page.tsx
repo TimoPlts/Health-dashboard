@@ -6,12 +6,15 @@ import { Glass, LargeTitle, Page, SectionHeader } from "@/ui/kit";
 import { Icon } from "@/ui/icons";
 import { NewRoutine, NewRoutineButton } from "@/ui/food/Routines";
 import { WEEK_ORDER, WEEKDAY_SHORT, weekdaysText } from "@/lib/nutrition/routines";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Daily routines · Baseline" };
 
 /** Daily routines (routines@1): saved full days of food and supplements, with the weekdays they belong to. */
 export default async function RoutinesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("routines"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const date = parseDate(sp.from, c.today);

@@ -7,12 +7,15 @@ import { HrChart } from "@/ui/charts/HrChart";
 import { fmtDuration, fmtNumber, fmtTime } from "@/ui/format";
 import { WorkoutLabelSheet } from "@/ui/WorkoutLabelSheet";
 import { CATEGORY_LABEL } from "@/lib/metrics/workout-labels";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Workout · Baseline" };
 const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 export default async function WorkoutPage({ params }: { params: Promise<{ id: string }> }) {
+  const off = featureGate("training"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   const c = ctx();
   const d = workoutDetail(c.db, decodeURIComponent(id), c.tz);

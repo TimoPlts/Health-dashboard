@@ -9,6 +9,7 @@ import { WeightQuickLog } from "@/ui/WeightQuickLog";
 import { PhaseEditor } from "@/ui/WeightEditors";
 import { WeightGoal } from "@/ui/WeightControls";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Weight · Baseline" };
@@ -22,6 +23,8 @@ const signed = (v: number | null | undefined, digits = 1) => (v === null || v ==
 
 /** Weight dashboard: fast logging, measured weight vs trend, comparable weekly changes, phases and goal. */
 export default async function WeightPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("weight"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const range = isWeightRange(sp.range) ? sp.range : "90d";

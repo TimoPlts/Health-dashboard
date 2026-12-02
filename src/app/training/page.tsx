@@ -8,6 +8,7 @@ import { db } from "@/server/db/client";
 import { getWorkouts } from "@/server/queries";
 import { CATEGORY_LABEL, WORKOUT_CATEGORIES, isCategory } from "@/lib/metrics/workout-labels";
 import { Icon } from "@/ui/icons";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Training · Baseline" };
@@ -17,6 +18,8 @@ const BAND_COPY = { low: "Below your usual load", optimal: "Building steadily", 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 export default async function TrainingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("training"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const range = parseRange(sp.range, "30d");
   const v = trainingView(range);

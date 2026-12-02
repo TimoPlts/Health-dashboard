@@ -7,12 +7,15 @@ import { EMPTY_NUTRIENTS } from "@/lib/nutrition/nutrients";
 import { Badge, Glass, LargeTitle, Page } from "@/ui/kit";
 import { RecipeEditor, type RecipeItemInit } from "@/ui/food/RecipeEditor";
 import { LogRecipe } from "@/ui/food/LogRecipe";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Recipe · Baseline" };
 
 /** Create or edit a recipe / saved meal (id "new" with ?kind=recipe|meal). */
 export default async function RecipePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   const sp = await searchParams;
   const c = ctx();

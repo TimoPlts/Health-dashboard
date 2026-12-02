@@ -14,6 +14,10 @@ import { DateNav } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
 import { fmtDayLong, fmtDuration, fmtNumber, fmtTime } from "@/ui/format";
 import { SyncStatus } from "@/ui/SyncStatus";
+import { featureState } from "@/server/features";
+import { getConnection } from "@/server/connections";
+import { TODAY_CARDS } from "@/lib/today-layout";
+import type { FeatureKey } from "@/lib/features";
 import { TodayCustomizer } from "@/ui/TodayCustomizer";
 import { GOAL_TONE, STATUS_TEXT, formatGoalValue, formatTarget } from "@/ui/goal-format";
 import { db } from "@/server/db/client";
@@ -39,7 +43,9 @@ type Vital = View["vitals"][number];
 
 export default async function Today({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  if (!hasAnyData(db())) redirect("/settings?welcome=1");
+  const f = featureState(db());
+  // A new, empty installation chooses how it will use Baseline first (Google is optional there).
+  if (!f.configured && !hasAnyData(db())) redirect("/welcome");
   const c = ctx();
   const v = todayView(parseDate(sp.date, c.today));
   const sd = supplementDay(c.db, v.date, c.tz);
@@ -77,25 +83,34 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
     journal: <JournalCard v={v} />,
     workouts: <Workouts v={v} />,
   };
-  const visible = v.layout.order.filter((id) => !v.layout.hidden.includes(id) && cards[id] !== null);
+  // Adaptive Today (lib/features.ts): cards of turned-off parts are not shown (their saved place is kept).
+  const google = getConnection(c.db, "google");
+  // Wearable chosen, never connected and no wearable data at all: an invitation instead of empty rings. Any synced or
+  // imported data keeps its rings, whatever the connection state (a disconnected account never hides data).
+  if (f.on.wearable && !google && !hasAnyData(c.db)) cards.hero = <ConnectWearable />;
+  // Without a wearable and without a saved layout, lead with what is logged by hand.
+  const layout = f.on.wearable || v.settings.todayLayout ? v.layout
+    : { ...v.layout, order: [...NO_WEARABLE_ORDER, ...v.layout.order.filter((id) => !NO_WEARABLE_ORDER.includes(id))], hidden: [] };
+  const visible = layout.order.filter((id) => f.on[CARD_FEATURE[id]] && !layout.hidden.includes(id) && cards[id] !== null);
+  const showSync = f.on.wearable || (!!google && google.status !== "disconnected");
 
   return (
     <Page accent="recovery">
       <LargeTitle eyebrow={fmtDayLong(v.date)} title={v.date === v.today ? "Today" : "Summary"}
         trailing={<>
-          <Link href={`/timeline${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Timeline of this day" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="clock" size={20} /></Link>
+          {f.on.wearable && <Link href={`/timeline${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Timeline of this day" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="clock" size={20} /></Link>}
           <Link href={`/calendar${v.date !== v.today ? `?month=${v.date.slice(0, 7)}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Calendar" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="calendar" size={20} /></Link>
           <Link href="/settings" transitionTypes={["nav-forward"]} aria-label="Settings" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="settings" size={20} /></Link>
         </>} />
       <div className="mb-4 flex items-center justify-between gap-2 px-1">
         <DateNav date={v.date} today={v.today} earliest={v.earliest} />
-        <SyncStatus />
+        {showSync && <SyncStatus />}
       </div>
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
         {visible.map((id) => <div key={id} className={cx(id === "hero" && "lg:col-span-2")}>{cards[id]}</div>)}
       </div>
       <div className="mt-6 flex justify-center">
-        <TodayCustomizer layout={v.layout} metrics={METRICS.map((m) => ({ id: m.id, label: m.short ?? m.label, group: GROUP_LABEL[m.group] }))} />
+        <TodayCustomizer layout={v.layout} available={TODAY_CARDS.map((x) => x.id).filter((id) => f.on[CARD_FEATURE[id]])} metrics={METRICS.map((m) => ({ id: m.id, label: m.short ?? m.label, group: GROUP_LABEL[m.group] }))} />
       </div>
     </Page>
   );
@@ -296,5 +311,26 @@ function Workouts({ v }: { v: View }) {
         {!plan && !v.workouts.length && <p className="p-4 text-center text-[14px] text-ink-3">No workouts recorded{v.settings.trainingPlan ? "" : " · set up a weekly plan in Training"}.</p>}
       </Glass>
     </section>
+  );
+}
+
+/** The part of Baseline each Today card belongs to (lib/features.ts). */
+const CARD_FEATURE: Record<TodayCardId, FeatureKey> = {
+  hero: "wearable", lastNight: "wearable", favorites: "wearable", vitals: "wearable", activity: "wearable",
+  weight: "weight", nutrition: "nutrition", supplements: "supplements", water: "hydration", goals: "goals", journal: "journal", workouts: "training",
+};
+const NO_WEARABLE_ORDER: TodayCardId[] = ["weight", "nutrition", "supplements", "water", "workouts", "goals", "journal"];
+
+/** A wearable is chosen but Google Health was never connected: invite, instead of showing empty rings. */
+function ConnectWearable() {
+  return (
+    <Glass thick className="rise p-5" as="section" aria-label="Connect your wearable">
+      <div className="text-[17px] font-semibold">Connect your wearable</div>
+      <p className="mt-1 text-[14px] text-ink-2">Recovery, sleep and training load appear once Google Health is connected (Fitbit and other compatible devices).</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Link href="/settings#connections" className="pressable inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-[var(--bg)]">Connect Google Health</Link>
+        <Link href="/settings#personalize" className="pressable text-[14px] font-semibold text-ink-2">No wearable? Personalize ›</Link>
+      </div>
+    </Glass>
   );
 }

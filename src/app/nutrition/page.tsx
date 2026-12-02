@@ -9,6 +9,7 @@ import { DayActions, MealSection, WaterCard } from "@/ui/food/Diary";
 import { TargetsSheet } from "@/ui/food/TargetsEditor";
 import { RoutineRow } from "@/ui/food/Routines";
 import { routineContext, supplementDay } from "@/server/analytics/daily-plan";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Nutrition · Baseline" };
@@ -18,6 +19,8 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 
 /** Food diary for one day: what you ate against your own targets, meal by meal; planned food kept apart. */
 export default async function NutritionPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const latest = addDays(c.today, AHEAD_DAYS);

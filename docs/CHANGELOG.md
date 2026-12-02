@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0-rc.3 — 2026-12-02 (Baseline adapts to you; iPhone header fix)
+- **With or without a wearable.** A new installation starts with a short onboarding with three starting points:
+  - **Health & fitness:** with a compatible wearable (Fitbit or another device that syncs to Google Health);
+  - **Nutrition & weight;**
+  - **Fitness & lifestyle:** no wearable.
+
+  Google is optional. Everything can be changed later in **Settings → Personalize Baseline**, part by part:
+  - wearable health, training, nutrition, daily routines (need nutrition);
+  - supplements, hydration, weight, journal, goals and reports.
+- **Navigation and Today follow your choice.** Today, Progress and the tabs are adapted; for example, without a wearable the tabs are Today · Nutrition · Weight · Progress and there are no empty recovery rings. Turned-off pages explain themselves and can be turned back on in one tap (bookmarks keep working).
+- **Nothing is ever deleted** by turning a part off. Previously synced data stays visible while Google is disconnected.
+- **Existing installations are unchanged:** without a saved choice everything stays on, and saved Today layouts are kept. The choice travels with backups, restore and the Windows migration (it is a setting).
+- **iPhone:** the first line of each page (date, back label) now sits clearly below the status bar, with a calm backing behind the status bar for content that scrolls under it. Reported as blurred on the iPhone; to be confirmed on the device.
+- Logic: [features@1](../src/lib/features.ts) (pure, shared by Windows and the phone), with unit, integration and end-to-end tests.
+
 ## 1.0.0-rc.1 / rc.2 — 2026-12-01 (Baseline as a standalone iPhone app: release candidates)
 Baseline runs as an installable web app (PWA) at https://baseline-healthapp.github.io/, independent of the Windows PC.
 v1.0 is declared only after the owner's iPhone acceptance tests ([PWA_ACCEPTANCE](PWA_ACCEPTANCE.md)).

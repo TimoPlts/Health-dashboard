@@ -6,12 +6,15 @@ import { foodPicker } from "@/server/analytics/nutrition";
 import { getSettings } from "@/server/settings";
 import { LargeTitle, Page } from "@/ui/kit";
 import { RoutineEditor } from "@/ui/food/Routines";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Routine · Baseline" };
 
 /** Edit one daily routine. Changes never affect days it was already applied to. */
 export default async function RoutinePage({ params }: { params: Promise<{ id: string }> }) {
+  const off = featureGate("routines"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const { id } = await params;
   const c = ctx();
   const r = getRoutine(c.db, id);

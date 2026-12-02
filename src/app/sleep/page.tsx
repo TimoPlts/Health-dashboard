@@ -10,11 +10,14 @@ import { Icon } from "@/ui/icons";
 import { fmtDayLong, fmtDuration, fmtTime } from "@/ui/format";
 import { HrChart } from "@/ui/charts/HrChart";
 import type { NightSummary } from "@/server/analytics/sleep-detail";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Sleep · Baseline" };
 
 export default async function SleepPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const v = sleepView(parseDate(sp.date, ctx().today));
   const { day, night } = v;

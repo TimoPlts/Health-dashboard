@@ -258,7 +258,16 @@ details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom
 .pressable:active { transform: scale(0.975); opacity: 0.9; }
 @media (hover: hover) { .hoverable:hover { background-color: var(--fill); } }
 
-.safe-top { padding-top: max(env(safe-area-inset-top), 18px); }
+/* rc.3: the first line of a page (date, back label) sits clearly below the status bar, not at its edge, where the
+   iPhone showed it blurred. 18px where there is no safe area (desktop, older phones), as before. */
+.safe-top { padding-top: max(calc(env(safe-area-inset-top) + 14px), 18px); }
+/* A calm backing behind the translucent status bar: content scrolling up passes under it instead of clashing with the
+   clock. Zero height where there is no safe area. Below sheets and dialogs (z 60+), above page content. */
+.status-scrim {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 45; pointer-events: none;
+  height: env(safe-area-inset-top);
+  background: linear-gradient(var(--bg) 55%, color-mix(in oklab, var(--bg) 0%, transparent));
+}
 .safe-bottom-pad { padding-bottom: calc(env(safe-area-inset-bottom) + 120px); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

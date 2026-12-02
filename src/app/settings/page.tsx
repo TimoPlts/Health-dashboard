@@ -5,6 +5,8 @@ import { getSettings } from "@/server/settings";
 import { schedulerState } from "@/server/sync/scheduler";
 import { isSyncRunning } from "@/server/sync/run";
 import { serverStatus } from "@/server/server-status";
+import { Personalize } from "@/ui/Personalize";
+import { featureState } from "@/server/features";
 import { Badge, Glass, LargeTitle, Page, Row, SectionHeader } from "@/ui/kit";
 import { fmtRelative } from "@/ui/format";
 import { SyncStatus } from "@/ui/SyncStatus";
@@ -31,6 +33,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const d = db();
   const o = getSyncOverview(d);
+  const feat = featureState(d);
   const s = getSettings(d);
   const sched = schedulerState();
   const conn = (p: string) => o.connections.find((c) => c.provider === p);
@@ -71,6 +74,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <span className="min-w-0 truncate text-right text-ink-2">{srv.publicUrl ? srv.publicUrl.replace(/^https:\/\//, "") : "Not set up"}</span></div>
       </Glass>
 
+      <div id="personalize" className="scroll-mt-4" />
+      <SectionHeader>Personalize Baseline</SectionHeader>
+      <Glass className="overflow-hidden" as="div"><Personalize mode={feat.mode} on={feat.on} /></Glass>
+
       <div id="personal" className="scroll-mt-4" />
       <SectionHeader>Personal</SectionHeader>
       <Glass className="overflow-hidden">
@@ -82,6 +89,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Row href="/journal" icon="calendar" tone="recovery" title="Journal" subtitle="Habits you log each day" />
       </Glass>
 
+      <div id="connections" className="scroll-mt-4" />
       <SectionHeader>Connections</SectionHeader>
       <Glass className="list overflow-hidden">
         <div className="p-4">

@@ -9,6 +9,7 @@ import { Icon } from "@/ui/icons";
 import { fmtDuration, fmtNumber, fmtTime } from "@/ui/format";
 import { addDays } from "@/lib/metrics/periods";
 import { CATEGORY_LABEL } from "@/lib/metrics/workout-labels";
+import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Cardio · Baseline" };
@@ -17,6 +18,8 @@ const weekFmt = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeri
 const wk = (d: string) => weekFmt.format(Date.parse(`${d}T12:00:00Z`));
 
 export default async function CardioPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const off = featureGate("wearable"); // this part of Baseline may be turned off (lib/features.ts)
+  if (off) return off;
   const sp = await searchParams;
   const c = ctx();
   const v = cardioView(c.db, c.today, c.fb, c.tz, typeof sp.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? sp.week : undefined);
