@@ -1,6 +1,6 @@
 # Baseline: project overview
 
-_Last updated: 2026-12-01 · **v0.9.3** (nutrition: generic foods, routines, supplements; 0.9.2: performance and architecture preparation; 0.9.1: information architecture and UX overhaul; 0.9.0: UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
+_Last updated: 2026-12-02 · **v1.0.0-rc.2 (iPhone PWA release candidate, https://baseline-healthapp.github.io/; awaiting the owner's iPhone acceptance tests, docs/PWA_ACCEPTANCE.md; Windows app unchanged at v0.9.3 on main)** · previously **v0.9.3** (nutrition: generic foods, routines, supplements; 0.9.2: performance and architecture preparation; 0.9.1: information architecture and UX overhaul; 0.9.0: UI and UX polish; 0.8.1: stability and validation; 0.8.0: nutrition & barcode scanning; 0.7.1: body weight tracker; 0.7.0: health monitor, calendar, timeline, training planner; see [CHANGELOG](CHANGELOG.md)) · v0.6.0 security audit: [RELEASE_AUDIT](RELEASE_AUDIT.md) · features are built on branches from `main`; native iOS feasibility on `ios-feasibility`_
 
 ## What it is
 Baseline is a private, single-user health and training app for one Fitbit Air wearer.

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0-rc.1 / rc.2 — 2026-12-01 (Baseline as a standalone iPhone app: release candidates)
+Baseline runs as an installable web app (PWA) at https://baseline-healthapp.github.io/, independent of the Windows PC.
+v1.0 is declared only after the owner's iPhone acceptance tests ([PWA_ACCEPTANCE](PWA_ACCEPTANCE.md)).
+
+- **The same app, on the phone:** Baseline's own pages, API routes, calculations and Google sync run unchanged in the
+  browser's database worker (SQLite on the phone's private storage). Parity: the integration tests pass against it
+  (407; 6 Windows-only file tests skipped). Details: [PWA_MIGRATION](PWA_MIGRATION.md).
+- **Phone Settings:** Google sign-in from a tap (access about an hour, kept in memory only), automatic sync while the
+  app is open, first-import depth, progress, updates with Restart, storage, encrypted backups to Files, restore with
+  confirmation, CSV export, delete-all.
+- **One Google account per Baseline:** a different account is refused, so records never mix (friends and family each
+  use their own phone and account).
+- **Windows → iPhone:** `npm run pwa:export-iphone` (encrypted; keeps the account binding, never tokens or secrets).
+- **Releases:** built from a tag in this repository by `baseline-healthapp/baseline-healthapp.github.io`, tested on that
+  tag, deployed only after the owner's approval. rc.2 carries the default Google client ID from the release variable.
+- Install and Google setup: [PWA_INSTALL](PWA_INSTALL.md).
+
 ## 0.9.3 — 2026-12-01 (Nutrition: generic foods, faster logging, daily routines, supplements)
 On a normal day: apply your usual routine, adjust what changed, tick off supplements. No AI, no subscription, no new paid service; everything personal stays local. Tap counts before/after: [UX_ARCHITECTURE §6](UX_ARCHITECTURE.md).
 

@@ -39,6 +39,14 @@ Baseline asks Google for access from the phone itself (Google Identity Services)
 - **No background sync:** iOS gives web apps no background time.
 - **One Google account per Baseline:** the first account you connect is recorded. Connecting a different account is refused, so two people's health records never mix. To start over with another account: Settings → Your data → Delete.
 
+**If Google says "Error 400: origin_mismatch"** ("the app does not comply with Google's OAuth 2.0 policy"): Google
+does not accept the app's address for this OAuth client. Baseline sends exactly `https://baseline-healthapp.github.io`
+and the client ID shown in Settings. In the Google Cloud console, check:
+- **The client:** the one whose Client ID matches Settings, not another client of the project.
+- **The list:** the address is under **Authorized JavaScript origins**, not under Authorized redirect URIs.
+- **The spelling:** exactly that spelling: https, no path, no trailing slash.
+- **Saved and active:** you clicked Save. Google can take a few minutes, sometimes longer, to apply it; removing and re-adding the origin and saving again resolved it on 2026-12-01.
+
 ## 3. Friends and family
 
 - **Each person:**
