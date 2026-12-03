@@ -13,12 +13,15 @@ export function DisplayDiag() {
     probe.style.cssText = "position:fixed;top:0;left:0;width:1px;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
     document.body.appendChild(probe);
     const cs = getComputedStyle(probe);
+    // Measured in page coordinates (viewport top + scroll offset): the display test sits far down Settings, so the
+    // viewport position alone was negative (rc.4 showed "-239 px") whenever the page was scrolled.
     const header = document.querySelector("main header");
+    const headerTop = header ? Math.round(header.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(header).paddingTop)) : null;
     setFacts([
       `Safe area: top ${cs.paddingTop}, bottom ${cs.paddingBottom}`,
       `Window ${innerWidth}×${innerHeight}, screen ${screen.width}×${screen.height}, pixel ratio ${devicePixelRatio}`,
       `Home Screen app: ${matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone ? "yes" : "no"}`,
-      `First header line starts ${header ? Math.round(header.getBoundingClientRect().top + parseFloat(getComputedStyle(header).paddingTop)) : "?"} px from the top`,
+      `First header line starts ${headerTop ?? "?"} px from the top (when scrolled to the top)`,
       `Status bar style: ${document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute("content") ?? "?"}`,
     ]);
     probe.remove();

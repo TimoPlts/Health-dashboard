@@ -30,8 +30,8 @@
 
 | # | Step | Result |
 |---|---|---|
-| X1 | Note the readout at the top (safe area, window, Home Screen app) | |
-| X2 | Turn on **Ruler at the top** only: which is the first number that looks sharp? | |
+| X1 | Note the readout at the top (safe area, window, Home Screen app) | owner, iPhone, 2026-12-03: safe area top 62 / bottom 34, 402×874 @3x, Home Screen app yes, black-translucent. The "first header line" reading (−239 px) was a measurement bug: viewport position while Settings was scrolled; fixed to page coordinates |
+| X2 | Turn on **Ruler at the top** only: which is the first number that looks sharp? | owner, iPhone, 2026-12-03: 0–60 heavily blurred, 80 slightly, **100 first sharp**; depends on screen position, not on the element (the ruler is our topmost layer) |
 | X3 | Then one switch at a time (ruler may stay on), each time look at "‹ Settings", the date, and Today: which one makes the top text sharp? | |
 | X4 | **Status bar style: default**: close Baseline completely (swipe it away) and reopen; any difference? | |
 
