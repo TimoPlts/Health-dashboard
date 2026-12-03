@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DaySummary } from "@/ui/food/Summary";
+import { arcPath, ringFraction } from "@/ui/food/ProgressRing";
 import { EMPTY_NUTRIENTS, type Nutrients } from "@/lib/nutrition/nutrients";
 import type { Targets } from "@/lib/nutrition/diary";
 
@@ -26,12 +27,11 @@ const arcs = (html: string) => {
   return out;
 };
 
-describe("nutrition rings (rc.9)", () => {
-  it("never draws a dashed or dotted track", () => {
+describe("nutrition rings (rc.9, rc.10)", () => {
+  it("never uses a dash pattern, transition or animation (the rc.9 cause); one solid track per ring", () => {
     for (const html of [render(totals({ kcal: 900, protein: 50, carbs: 100, fat: 20 }), T({ kcal: 2000, protein: 150, carbs: 200, fat: 70 })), render(totals({}, 0), T({}))]) {
-      expect(html).not.toMatch(/stroke-dasharray="\d+(\.\d+)? \d+(\.\d+)?"[^>]*stroke="var\(--track\)"/);
-      for (const m of html.matchAll(/stroke-dasharray="([^"]+)"/g)) { const [a, b] = m[1]!.split(" ").map(Number); expect(a).toBeCloseTo(b!, 6); } // only the arc's full-length dash
-      expect(html.match(/stroke="var\(--track\)"/g)).toHaveLength(4); // one solid track per ring
+      expect(html).not.toMatch(/dasharray|dashoffset|transition|animation/);
+      expect(html.match(/stroke="var\(--track\)"/g)).toHaveLength(4);
     }
   });
 
@@ -68,5 +68,32 @@ describe("nutrition rings (rc.9)", () => {
     expect(html).toContain("Nothing logged · target 2,000");
     expect(html).toMatch(/>2,000<\/div>/); // calories left = the target
     expect(arcs(html).Calories).toBeNull();
+  });
+
+  it("normalises the share: eaten ÷ target, no target → none, nothing eaten → 0", () => {
+    expect(ringFraction(37, 100)).toBe(0.37);
+    expect(ringFraction(125, 100)).toBe(1.25); // the ring caps the drawing, the text names the excess
+    expect(ringFraction(null, 100)).toBe(0);
+    expect(ringFraction(50, null)).toBeNull();
+    expect(ringFraction(50, 0)).toBeNull();
+  });
+
+  it("draws the arc clockwise from the top to exactly the share", () => {
+    const end = (f: number) => arcPath(50, 40, f).split(" ").slice(-2).map(Number);
+    expect(arcPath(50, 40, 0.25).startsWith("M 50 10 A 40 40 0 0 1")).toBe(true); // from 12 o'clock, clockwise
+    expect(end(0.25)).toEqual([90, 50]); // 3 o'clock
+    expect(end(0.5)).toEqual([50, 90]); // 6 o'clock
+    expect(end(0.75)).toEqual([10, 50]); // 9 o'clock
+    expect(arcPath(50, 40, 0.75)).toContain(" 0 1 1 "); // the long way round past half
+    expect(arcPath(50, 40, 0.01)).toContain(" 0 0 1 ");
+  });
+
+  it("0 % empty, 99 % an arc, 100 % and 125 % a complete circle", () => {
+    const one = (eaten: number) => arcs(render(totals({ kcal: eaten }), T({ kcal: 2000 }))).Calories;
+    expect(one(0)).toBeNull();
+    expect(one(1980)).toBe(0.99);
+    expect(one(2000)).toBe(1);
+    expect(one(2500)).toBe(1);
+    expect(render(totals({ kcal: 2000 }), T({ kcal: 2000 }))).toMatch(/<circle[^>]*stroke="var\(--ink\)"[^>]*data-fraction="1.000"/); // a full circle, not an arc
   });
 });

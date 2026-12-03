@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.0-rc.10 — 2026-12-03 (nutrition rings drawn from the value; temporary ring test)
+- **Root cause (rc.9):** the ring's arc was a dash pattern whose first render was always empty (dash offset = the
+  whole circumference); it only filled when a script ran after the page loaded and a 700 ms transition finished.
+  Rendered without that step (checked in WebKit and Chromium), every ring is empty. Values and targets were
+  correct (the same numbers are in each ring's accessible label).
+- **Fix:** the arc is now an SVG arc path computed from eaten ÷ target, clockwise from the top: 0 % empty, 25 % a
+  quarter, 50 % half, 75 % three quarters, from 99.99 % and above 100 % a complete circle without a gap (the excess
+  stays in text). Flat ends so small values are exact. No dash pattern, transition, animation or script.
+  The share is one shared function (`ringFraction`) used by Today, Nutrition and the ring test.
+- **Temporary ring test** (Settings → App → Ring test; /nutrition/ring-test): all four rings at 0, 25, 50, 75, 99,
+  100 and 125 %, the same values drawn four ways (new, rc.9, dash static, conic gradient), and today's own values with
+  the exact fraction each ring receives. Shown on the device only. Removed once confirmed.
+- Tests: geometry and normalisation unit tests; end-to-end checks that the calorie ring draws exactly eaten ÷
+  target and follows logging, editing and deleting; the ring test page in the iPhone app build.
+- Not yet confirmed on the physical iPhone.
+
 ## 1.0.0-rc.9 — 2026-12-03 (cleaner nutrition rings)
 - **Solid rings:** the calorie and macro rings on Nutrition and Today are now a solid neutral track with one solid arc
   (new `ProgressRing`), filled by eaten ÷ target. The dotted look came from the old shared ring drawing a dashed

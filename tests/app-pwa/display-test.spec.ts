@@ -35,3 +35,18 @@ test("display test switches apply, survive a reload and clear again", async ({ p
   await expect(page.locator("main h1").first()).toHaveText("Display test", { timeout: 20_000 });
   await expect(html).not.toHaveClass(/dx-/);
 });
+
+test("ring test (rc.10): each ring draws exactly its percentage, complete from 100 %", async ({ page }, info) => {
+  await page.goto(BASE + "settings");
+  await page.getByRole("link", { name: /Ring test/ }).click({ timeout: 20_000 });
+  await expect(page.locator("main h1").first()).toHaveText("Ring test", { timeout: 20_000 });
+  for (const [p, want] of [["0 %", null], ["25 %", "0.250"], ["50 %", "0.500"], ["75 %", "0.750"], ["99 %", "0.990"], ["100 %", "1.000"], ["125 %", "1.000"]] as const) {
+    for (const name of ["Calories", "Protein", "Carbs", "Fat"]) {
+      const ring = page.getByRole("img", { name: `${name} ring at ${p}` });
+      if (want === null) await expect(ring.locator("[data-fraction]")).toHaveCount(0);
+      else await expect(ring.locator("[data-fraction]")).toHaveAttribute("data-fraction", want);
+    }
+  }
+  await expect(page.getByText(/ring receives/).first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`ring-test-${info.project.name}.png`), fullPage: true });
+});

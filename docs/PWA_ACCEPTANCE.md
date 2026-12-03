@@ -77,7 +77,11 @@
 | N4 | A day with food you planned in an earlier version | "Planned earlier, not counted"; **Count it** counts it, delete removes it; nothing changes otherwise | |
 | N5 | Today and Nutrition rings, light and dark | Calories left at a glance; protein / carbs / fat readable; over target clearly shown | |
 | N6 | Targets & meals → clear a macro target | That ring shows "No target", no progress | |
-| N7 | rc.9: Nutrition and Today rings | Solid rings, no dots; they fill as you log food; over target clearly shown | |
+| N7 | rc.9: Nutrition and Today rings | Solid rings, no dots; they fill as you log food; over target clearly shown | ✕ owner, iPhone, rc.9, 2026-12-03: rings do not fill correctly |
+| R1 | rc.10: Settings → App → Ring test, first section | Each ring filled by exactly its percentage; 100 % and 125 % complete, no gap | |
+| R2 | Ring test, "Drawing methods compared": which columns look right? | (tells the cause: new / rc.9 / dash / conic) | |
+| R3 | Ring test, "Your values today": eaten, target, "ring receives" | Match the diary; log, edit or delete a food and come back: they follow | |
+| R4 | Today and Nutrition: calories, protein, carbs, fat rings | Match R3's percentages | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

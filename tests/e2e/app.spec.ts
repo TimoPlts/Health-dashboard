@@ -393,6 +393,16 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   const summary = page.getByRole("region", { name: "Day summary" });
   await expect(summary.getByRole("img", { name: /^Calories: / })).toBeVisible();
   for (const m of ["Protein", "Carbs", "Fat"]) await expect(summary.getByRole("img", { name: new RegExp(`^${m}: `) })).toBeVisible();
+  // rc.10: the calorie ring draws exactly eaten ÷ target (from its own label), and follows log / edit / delete.
+  const kcalRing = summary.getByRole("img", { name: /^Calories: / });
+  const ringState = async () => {
+    const label = (await kcalRing.getAttribute("aria-label"))!;
+    const m = label.match(/^Calories: ≥?([\d,]+) of ([\d,]+) kcal eaten/);
+    const drawn = await kcalRing.locator("[data-fraction]").getAttribute("data-fraction").catch(() => null);
+    return { want: m ? Math.min(1, Number(m[1]!.replace(/,/g, "")) / Number(m[2]!.replace(/,/g, ""))) : 0, drawn: drawn === null ? 0 : Number(drawn) };
+  };
+  const ringMatches = async () => { const r = await ringState(); expect(Math.abs(r.drawn - r.want)).toBeLessThan(0.002); return r.drawn; };
+  const f0 = await ringMatches();
   await page.waitForTimeout(400);
   await shot(page, "nutrition"); await axe(page); await noOverflow(page);
 
@@ -441,6 +451,8 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await expect(ed.getByText(/^342 kcal/)).toBeVisible();
   await ed.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(ringMatches).toBeGreaterThan(f0); // logged and edited food fills the ring further
+  const f1 = await ringMatches();
 
   // Quick calories in Snacks.
   const snacks = page.getByRole("region", { name: "Snacks" });
@@ -452,6 +464,12 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await expect(qa.getByRole("status")).toContainText("Added");
   await qa.getByRole("button", { name: "Done" }).click();
   await expect(snacks.getByText("Quick entry").first()).toBeVisible();
+  await expect.poll(ringMatches).toBeGreaterThan(f1);
+  // Delete the quick entry again: the ring goes back.
+  await snacks.getByRole("button", { name: /Quick entry/ }).first().click();
+  await page.getByRole("dialog", { name: "Edit entry" }).getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(ringMatches).toBeCloseTo(f1, 2);
 
   // Water and the "day complete" toggle.
   await page.getByRole("button", { name: "Add 250 ml of water" }).first().click();

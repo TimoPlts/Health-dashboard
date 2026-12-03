@@ -1,7 +1,7 @@
 import type { Nutrients } from "@/lib/nutrition/nutrients";
 import type { Targets } from "@/lib/nutrition/diary";
 import { cx } from "../kit";
-import { ProgressRing } from "./ProgressRing";
+import { ProgressRing, ringFraction } from "./ProgressRing";
 import { gText, kcalText } from "./shared";
 
 type Totals = { values: Nutrients; missing: Record<keyof Nutrients, number>; count: number };
@@ -47,7 +47,7 @@ function CalorieRing({ kcal, target, remaining, partial, size }: { kcal: number 
     : `Calories: ${eatenText} kcal eaten, no target set`;
   return (
     <div className="flex shrink-0 flex-col items-center gap-1" style={{ width: size }}>
-      <ProgressRing fraction={hasTarget ? (kcal ?? 0) / target! : null} color={over ? "var(--warn)" : "var(--ink)"} size={size} stroke={size > 110 ? 10 : 9} label={label}>
+      <ProgressRing fraction={ringFraction(kcal, target)} color={over ? "var(--warn)" : "var(--ink)"} size={size} stroke={size > 110 ? 10 : 9} label={label}>
         <div aria-hidden="true" className="leading-none">
           <div className={cx("num font-semibold tracking-tight", size > 110 ? "text-[28px]" : "text-[24px]", head === null && "text-ink-4", over && "text-warn")}>{head === null ? "—" : kcalText(head)}</div>
           <div className="mt-1 text-[11px] font-medium text-ink-3">{caption}</div>
@@ -68,7 +68,7 @@ function MacroRing({ label, color, value, target, missing, size }: { label: stri
   const a11y = `${label}: ${v === "—" ? "nothing logged" : `${v} g`}${hasTarget ? ` of ${target} g` : ", no target"}${left === null ? "" : left < 0 ? `, ${gText(-left)} g over` : `, ${gText(left)} g left`}${missing > 0 && value !== null ? ` (at least; ${missing} food${missing === 1 ? "" : "s"} without a value)` : ""}`;
   return (
     <div className="flex min-w-0 flex-col items-center gap-1">
-      <ProgressRing fraction={hasTarget ? (value ?? 0) / target! : null} color={color} size={size} stroke={size > 56 ? 6.5 : 6} label={a11y} fluid>
+      <ProgressRing fraction={ringFraction(value, target)} color={color} size={size} stroke={size > 56 ? 6.5 : 6} label={a11y} fluid>
         <span aria-hidden="true" className={cx("num text-[13px] leading-none font-semibold", value === null && "text-ink-4")}>{v}</span>
       </ProgressRing>
       <div aria-hidden="true" className="w-full min-w-0 text-center leading-tight">

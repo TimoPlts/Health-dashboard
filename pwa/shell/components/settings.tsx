@@ -89,6 +89,7 @@ export function AppPanel() {
       {storage.persisted === false && <div className="px-4 pb-3"><button type="button" className={btn} onClick={async () => { await navigator.storage.persist().catch(() => false); await loadStorage(); }}>Ask iOS to keep the data</button>
         <p className="mt-2 text-[12px] text-ink-3">iOS grants this to Home Screen apps; without it, data can be removed when the iPhone runs out of space. Keep backups.</p></div>}
       <a href="display-test" onClick={(e) => { e.preventDefault(); history.pushState(null, "", e.currentTarget.href); dispatchEvent(new PopStateEvent("popstate")); }} className="hoverable flex items-center justify-between gap-3 px-4 py-3 text-[15px]"><span className="font-semibold">Display test</span><span className="text-ink-3">For the blurred-header investigation ›</span></a>
+      <a href="nutrition/ring-test" onClick={(e) => { e.preventDefault(); history.pushState(null, "", e.currentTarget.href); dispatchEvent(new PopStateEvent("popstate")); }} className="hoverable flex items-center justify-between gap-3 px-4 py-3 text-[15px]"><span className="font-semibold">Ring test</span><span className="text-ink-3">Temporary: nutrition rings ›</span></a>
       <Line k="Database">{engine ? `${engine.engine === "opfs-sahpool" ? "SQLite on this iPhone" : "In memory only (not saved!)"} · ${mb(engine.bytes)}` : "—"}</Line>
     </Glass>
   );
