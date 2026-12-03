@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0-rc.6 — 2026-12-03 (status bar for the blurred header; not yet verified on the iPhone)
+- **Opaque status bar:** the iPhone app now asks iOS for the default (opaque) status bar instead of black-translucent.
+  The owner's ruler test (rc.4 display test) showed the blur depends on the height on screen, about 0–90 px with a
+  62 px safe area, and affects our topmost layer too, so it is most likely applied by iOS under a translucent status
+  bar. With an opaque bar the page starts below the status bar, so the compact Concept D layout stays as it is and no
+  extra space is added. Light/dark theme colours (`theme-color`, manifest) updated to the Concept D backgrounds
+  (#f2f2f4 / #000000). The header issue stays open until the owner confirms it on the iPhone.
+- **Display test:** a readout of which status bar iOS actually applied (opaque: top safe area 0); a
+  "Status bar: translucent (rc.5)" switch for comparison; "Space above the header" in 2 px steps (0–48 px), replacing
+  the fixed 40/80 px switches, to find the smallest sharp offset if the opaque bar does not take effect. The
+  "first header line" reading is now measured in page coordinates (rc.4/rc.5 showed −239 px when Settings was
+  scrolled).
+- The feasibility deployment and the Windows app are unchanged.
+
 ## 1.0.0-rc.5 — 2026-12-02 (Concept D redesign)
 - **New design throughout Baseline** (the owner's choice from four prototypes): neutral white/grey and black/charcoal
   surfaces, one indigo action colour, domain colours only where they mean something, a clear hierarchy between the

@@ -16,8 +16,8 @@ html.dx-noscrim .status-scrim { display: none !important; }
 html.dx-opaquetop .status-scrim { display: block !important; background: var(--bg) !important; height: calc(env(safe-area-inset-top) + 1px) !important; }
 html.dx-norise .rise, html.dx-norise [class*="rise-"] { animation: none !important; opacity: 1 !important; transform: none !important; }
 html.dx-novt::view-transition-group(*), html.dx-novt::view-transition-old(*), html.dx-novt::view-transition-new(*) { animation: none !important; }
-html.dx-offset40 .safe-top { padding-top: calc(env(safe-area-inset-top) + 40px) !important; }
-html.dx-offset80 .safe-top { padding-top: calc(env(safe-area-inset-top) + 80px) !important; }
+/* rc.6: the fine header offset (Display test → Space above the header), 0 unless set. */
+html .safe-top { padding-top: calc(max(calc(env(safe-area-inset-top) + 14px), 18px) + var(--dx-top, 0px)); }
 html.dx-smooth body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 .ruler-overlay { display: none; }
 html.dx-ruler .ruler-overlay { display: block; position: fixed; top: 0; left: 0; right: 0; height: 170px; z-index: 80; pointer-events: none; }

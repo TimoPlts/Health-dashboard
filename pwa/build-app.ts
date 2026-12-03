@@ -170,7 +170,7 @@ writeFileSync(path.join(OUT, cssFile), css.css);
 for (const f of readdirSync(r("pwa/public"))) copyFileSync(r("pwa/public", f), path.join(OUT, f));
 writeFileSync(path.join(OUT, "manifest.webmanifest"), JSON.stringify({
   name: "Baseline", short_name: "Baseline", description: "Your personal health and training baseline",
-  id: "./", start_url: "./", scope: "./", display: "standalone", orientation: "portrait", background_color: "#050608", theme_color: "#050608",
+  id: "./", start_url: "./", scope: "./", display: "standalone", orientation: "portrait", background_color: "#000000", theme_color: "#000000",
   icons: [{ src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }, { src: "icon-180.png", sizes: "180x180", type: "image/png" }],
 }, null, 1));
 const CSP = [
@@ -188,11 +188,11 @@ writeFileSync(path.join(OUT, "index.html"), `<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#eef0f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#050608" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Baseline">
 <meta name="format-detection" content="telephone=no">
 <title>Baseline</title>

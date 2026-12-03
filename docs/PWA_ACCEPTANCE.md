@@ -47,6 +47,18 @@
 | D6 | Both themes, a few detail pages (sleep, weight, foods, routines, supplements, settings) | Consistent and readable | |
 | D7 | Settings → Personalize → *Nutrition & weight* | Today leads with nutrition; switch back afterwards | |
 
+### A++++. rc.6: opaque status bar (header blur)
+
+**Do not delete the Baseline icon from the Home Screen to retest:** that also deletes the data on this iPhone.
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| S1 | After the update: Restart, then close Baseline completely (swipe it away) and reopen | — | |
+| S2 | Settings → App → Display test: readout "Status bar in use" | "opaque, page starts below it" (top safe area 0 px) | |
+| S3 | Today, Settings, Nutrition: the date line and "‹ Today" | Sharp; no large empty band at the top | |
+| S4 | Status bar in light and in dark mode (Control Centre → appearance) | Clock readable; bar colour fits the page in both | |
+| S5 | Only if S2 says "translucent" or S3 is still blurred: "Space above the header", + in 2 px steps | Smallest sharp value: ___ px | |
+
 ## B. Windows → iPhone migration (real data, after B0)
 
 | # | Step | Expected | Result |

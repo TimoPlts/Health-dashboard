@@ -11,7 +11,7 @@ import { nav, useLocationPath, useRefreshTick } from "./router";
 import { TabBar } from "../../src/ui/TabBar";
 import { startUpdates, updates, restartIntoUpdate } from "./updates";
 import { startAutoSync } from "./autosync";
-import { applyDiag, readDiag } from "./display-diag";
+import { applyDiag, applyOffset, readDiag, readOffset } from "./display-diag";
 import { useSyncExternalStore } from "react";
 import type { Wire } from "../engine/rsc";
 
@@ -101,7 +101,7 @@ function App() {
 }
 
 document.documentElement.dataset.version = APP_VERSION;
-applyDiag(readDiag()); // display test variants (off unless switched on in Settings → App → Display test)
+applyDiag(readDiag()); applyOffset(readOffset()); // display test variants (off unless switched on in Settings → App → Display test)
 void startUpdates();
 startAutoSync();
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
