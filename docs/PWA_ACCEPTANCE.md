@@ -54,10 +54,18 @@
 | # | Step | Expected | Result |
 |---|---|---|---|
 | S1 | After the update: Restart, then close Baseline completely (swipe it away) and reopen | — | |
-| S2 | Settings → App → Display test: readout "Status bar in use" | "opaque, page starts below it" (top safe area 0 px) | |
+| S2 | Settings → App → Display test: readout "Status bar in use" | "opaque, page starts below it" (top safe area 0 px) | owner, rc.6: translucent (iOS kept the installed style) |
 | S3 | Today, Settings, Nutrition: the date line and "‹ Today" | Sharp; no large empty band at the top | |
 | S4 | Status bar in light and in dark mode (Control Centre → appearance) | Clock readable; bar colour fits the page in both | |
-| S5 | Only if S2 says "translucent" or S3 is still blurred: "Space above the header", + in 2 px steps | Smallest sharp value: ___ px | |
+| S5 | Only if S2 says "translucent" or S3 is still blurred: "Space above the header", + in 2 px steps | Smallest sharp value: ___ px | owner, iPhone, rc.6, 2026-12-03: status bar translucent; **sharp at 0 px** → rc.7 adds no spacing, keeps translucent |
+
+### rc.7: final header check
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| H1 | After the update: Today, Nutrition, Settings, the date line and "‹ Today", **light mode** | Sharp | |
+| H2 | The same in **dark mode** | Sharp | |
+| H3 | Display test readout: top safe area | Note the value: ___ px | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

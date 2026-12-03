@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.7 — 2026-12-03 (header: the configuration verified on the iPhone)
+- **No spacing change:** on rc.6 the owner found the top text sharp with 0 px extra space. The display test showed
+  the installed app kept the translucent status bar (iOS remembered the style from when the icon was added), so the
+  verified configuration is translucent + 0 px.
+- **Status bar back to black-translucent for every install**, so new installs match what was verified (rc.6 asked
+  new installs for the untested opaque bar). The opaque bar remains a display-test switch for comparison. The rc.6
+  theme colours stay. Concept D is unchanged. The display test stays until the owner confirms the header for good.
+
 ## 1.0.0-rc.6 — 2026-12-03 (status bar for the blurred header; not yet verified on the iPhone)
 - **Opaque status bar:** the iPhone app now asks iOS for the default (opaque) status bar instead of black-translucent.
   The owner's ruler test (rc.4 display test) showed the blur depends on the height on screen, about 0–90 px with a

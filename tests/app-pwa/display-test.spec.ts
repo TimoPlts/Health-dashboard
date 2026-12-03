@@ -10,7 +10,7 @@ test("display test switches apply, survive a reload and clear again", async ({ p
   await expect(page.locator("main h1").first()).toHaveText("Display test", { timeout: 20_000 });
   await expect(page.getByText(/^Safe area: top/)).toBeVisible();
   await expect(page.getByText(/^Status bar in use: /)).toBeVisible();
-  await expect(page.getByText("Status bar style requested: default")).toBeVisible(); // rc.6: opaque by default
+  await expect(page.getByText("Status bar style requested: black-translucent")).toBeVisible(); // rc.7: as verified on the iPhone
   await expect(page.getByText(/^First header line starts \d+ px/)).toBeVisible(); // page coordinates, never negative
   const html = page.locator("html");
   await page.getByRole("switch", { name: "Glass blur off" }).click();

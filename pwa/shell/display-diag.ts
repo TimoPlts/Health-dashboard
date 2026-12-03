@@ -1,5 +1,5 @@
 /**
- * Display test (rc.4; rc.6: opaque status bar by default, fine offset): switchable rendering variants to find, on the physical iPhone, why the first line of text at
+ * Display test (rc.4; rc.6: fine offset; rc.7: translucent bar as verified): switchable rendering variants to find, on the physical iPhone, why the first line of text at
  * the top looks blurred. Each variant isolates one layer of the rendering pipeline. Stored on this device only, and
  * applied as classes on <html> at startup (styles in pwa/shell/app.css). No data, no new functionality.
  */
@@ -13,7 +13,7 @@ export const DIAG_VARIANTS = [
   { id: "novt", label: "Page transitions off", detail: "No animated view transitions between pages." },
   { id: "smooth", label: "Font smoothing", detail: "Antialiased text rendering with optimized legibility." },
   { id: "notabbar", label: "Tab bar hidden", detail: "Removes the fixed bottom navigation layer." },
-  { id: "translucent", label: "Status bar: translucent (rc.5)", detail: "The old see-through status bar, for comparison. Close Baseline completely and reopen it; the readout above shows whether iOS applied it." },
+  { id: "opaque", label: "Status bar: opaque (rc.6)", detail: "The default, opaque status bar, for comparison. Close Baseline completely and reopen it; the readout above shows whether iOS applied it." },
 ] as const;
 export type DiagId = (typeof DIAG_VARIANTS)[number]["id"];
 const KEY = "baseline.displayDiag";
@@ -25,7 +25,8 @@ export function applyDiag(on: DiagId[]) {
   const html = document.documentElement;
   for (const d of DIAG_VARIANTS) html.classList.toggle(`dx-${d.id}`, on.includes(d.id));
   const meta = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-status-bar-style"]');
-  if (meta) meta.content = on.includes("translucent") ? "black-translucent" : "default"; // rc.6: default (opaque)
+  // rc.7: translucent, the configuration the owner verified sharp on the iPhone (rc.6 asked for "default").
+  if (meta) meta.content = on.includes("opaque") ? "default" : "black-translucent";
 }
 
 /** rc.6: extra space above the first header line, in 2 px steps, to find the smallest offset that is sharp. */
