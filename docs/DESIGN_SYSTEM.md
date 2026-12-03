@@ -50,9 +50,11 @@ with 13 px secondary text; labels 12.5–13/500.
 - **One calorie ring** (neutral ink; the warning colour when over target) with calories left in the centre and
   "eaten / target" underneath, beside **three macro rings** (protein rose, carbs amber, fat blue: the same identity
   colours as every nutrition chart) with grams eaten in the centre and "of N g" and "N g left / over" underneath.
-- Today (`compact`) 104 / 52 px, Nutrition 124 / 60 px; the macro rings shrink on narrow phones. Rounded ends, the
-  ring draw-in animation (off with reduced motion).
-- **No target:** an empty dashed track, never a share of an assumed target. **Over:** a full ring, the excess in text.
+- Today (`compact`) 104 / 52 px, Nutrition 124 / 60 px; the macro rings shrink on narrow phones.
+- rc.9 (`src/ui/food/ProgressRing.tsx`): a **solid** neutral track with one **solid** arc on top, rounded ends, no
+  dashes, gradient or glow. The arc grows in once and follows changes smoothly (off with reduced motion).
+- **No target:** only the neutral track and "No target", never a share of an assumed target. **Zero:** only the
+  track (no dot). **Over:** a full ring, the excess in text (calories: the ring in the warning colour).
 - Each ring is one image for screen readers with the full sentence (eaten, target, left or over, partial).
 
 ## Principles (0.x)

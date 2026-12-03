@@ -1,7 +1,7 @@
 import type { Nutrients } from "@/lib/nutrition/nutrients";
 import type { Targets } from "@/lib/nutrition/diary";
 import { cx } from "../kit";
-import { Ring } from "../charts/Ring";
+import { ProgressRing } from "./ProgressRing";
 import { gText, kcalText } from "./shared";
 
 type Totals = { values: Nutrients; missing: Record<keyof Nutrients, number>; count: number };
@@ -11,7 +11,8 @@ type Totals = { values: Nutrients; missing: Record<keyof Nutrients, number>; cou
  * macro rings (eaten in the centre; target and grams left or over underneath), the same on Today (`compact`) and
  * Nutrition, only the sizes differ. Without a target a ring stays an empty dashed track and shows what you ate, never
  * a made-up share. Over a target the ring is full and the excess is named in text (warning colour for calories).
- * Missing values are "—"; partial totals are marked "≥". Colours: macros keep their identity colours used in every
+ * Missing values are "—"; partial totals are marked "≥". Rings (rc.9, ProgressRing): solid track and solid arc only,
+ * never dashed or dotted; no target = the neutral track with "No target". Colours: macros keep their identity colours used in every
  * chart; calories use the neutral ink so they never read as a fourth macro.
  */
 export function DaySummary({ eaten, planned, targets, remainingKcal, expenditure, compact }: {
@@ -37,7 +38,8 @@ export function DaySummary({ eaten, planned, targets, remainingKcal, expenditure
 function CalorieRing({ kcal, target, remaining, partial, size }: { kcal: number | null; target: number | null; remaining: number | null; partial: boolean; size: number }) {
   const over = target !== null && remaining !== null && remaining < 0;
   const hasTarget = target !== null && target > 0;
-  const head = hasTarget && kcal !== null ? Math.abs(remaining!) : kcal;
+  // Nothing logged yet with a target: the whole target is left (remaining = target), the ring is empty.
+  const head = hasTarget ? (remaining === null ? null : Math.abs(remaining)) : kcal;
   const caption = !hasTarget ? "kcal eaten" : over ? "kcal over" : "kcal left";
   const eatenText = kcal === null ? "—" : `${partial ? "≥" : ""}${kcalText(kcal)}`;
   const label = hasTarget
@@ -45,13 +47,16 @@ function CalorieRing({ kcal, target, remaining, partial, size }: { kcal: number 
     : `Calories: ${eatenText} kcal eaten, no target set`;
   return (
     <div className="flex shrink-0 flex-col items-center gap-1" style={{ width: size }}>
-      <Ring value={hasTarget && kcal !== null ? Math.min(kcal, target!) : null} max={hasTarget ? target! : 1} color={over ? "var(--warn)" : "var(--ink)"} size={size} stroke={size > 110 ? 11 : 10} label={label}>
+      <ProgressRing fraction={hasTarget ? (kcal ?? 0) / target! : null} color={over ? "var(--warn)" : "var(--ink)"} size={size} stroke={size > 110 ? 10 : 9} label={label}>
         <div aria-hidden="true" className="leading-none">
           <div className={cx("num font-semibold tracking-tight", size > 110 ? "text-[28px]" : "text-[24px]", head === null && "text-ink-4", over && "text-warn")}>{head === null ? "—" : kcalText(head)}</div>
           <div className="mt-1 text-[11px] font-medium text-ink-3">{caption}</div>
         </div>
-      </Ring>
-      <div aria-hidden="true" className="num text-center text-[11.5px] leading-tight text-ink-3"><span className="font-semibold text-ink-2">{eatenText}</span>{hasTarget ? ` of ${kcalText(target)} eaten` : " eaten"}</div>
+      </ProgressRing>
+      <div aria-hidden="true" className="num text-center text-[11.5px] leading-tight text-ink-3">
+        {kcal === null ? (hasTarget ? `Nothing logged · target ${kcalText(target)}` : "Nothing logged") : <><span className="font-semibold text-ink-2">{eatenText}</span>{hasTarget ? ` of ${kcalText(target)} eaten` : " eaten"}</>}
+        {!hasTarget && <span className="block font-medium text-ink-2">No target</span>}
+      </div>
     </div>
   );
 }
@@ -63,9 +68,9 @@ function MacroRing({ label, color, value, target, missing, size }: { label: stri
   const a11y = `${label}: ${v === "—" ? "nothing logged" : `${v} g`}${hasTarget ? ` of ${target} g` : ", no target"}${left === null ? "" : left < 0 ? `, ${gText(-left)} g over` : `, ${gText(left)} g left`}${missing > 0 && value !== null ? ` (at least; ${missing} food${missing === 1 ? "" : "s"} without a value)` : ""}`;
   return (
     <div className="flex min-w-0 flex-col items-center gap-1">
-      <Ring value={hasTarget && value !== null ? Math.min(value, target!) : null} max={hasTarget ? target! : 1} color={color} size={size} stroke={size > 56 ? 7 : 6} label={a11y} fluid>
+      <ProgressRing fraction={hasTarget ? (value ?? 0) / target! : null} color={color} size={size} stroke={size > 56 ? 6.5 : 6} label={a11y} fluid>
         <span aria-hidden="true" className={cx("num text-[13px] leading-none font-semibold", value === null && "text-ink-4")}>{v}</span>
-      </Ring>
+      </ProgressRing>
       <div aria-hidden="true" className="w-full min-w-0 text-center leading-tight">
         <div className="truncate text-[12px] font-medium text-ink-2">{label}</div>
         <div className="num truncate text-[11px] text-ink-3">{hasTarget ? `of ${target} g` : "No target"}</div>

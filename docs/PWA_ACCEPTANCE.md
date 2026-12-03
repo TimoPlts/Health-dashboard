@@ -77,6 +77,7 @@
 | N4 | A day with food you planned in an earlier version | "Planned earlier, not counted"; **Count it** counts it, delete removes it; nothing changes otherwise | |
 | N5 | Today and Nutrition rings, light and dark | Calories left at a glance; protein / carbs / fat readable; over target clearly shown | |
 | N6 | Targets & meals → clear a macro target | That ring shows "No target", no progress | |
+| N7 | rc.9: Nutrition and Today rings | Solid rings, no dots; they fill as you log food; over target clearly shown | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-rc.9 — 2026-12-03 (cleaner nutrition rings)
+- **Solid rings:** the calorie and macro rings on Nutrition and Today are now a solid neutral track with one solid arc
+  (new `ProgressRing`), filled by eaten ÷ target. The dotted look came from the old shared ring drawing a dashed
+  track whenever there was no progress value (no target), and from a dot-sized arc at 0.
+- **Edge cases:** no target → only the solid track and "No target" (calories also "kcal eaten"); 0 eaten → empty
+  track, everything left; nothing logged with a target → the whole target left; over → a full ring and "… over".
+- No gradient or glow on these rings; the arc grows in smoothly (a plain stroke-dashoffset transition, reliable in
+  Safari). Calculations, colours and the rest of the pages are unchanged; other score rings are untouched.
+- Tests: tests/unit/nutrition-rings.test.ts (no dashes, fill fractions, over, no target, zero, nothing logged).
+
 ## 1.0.0-rc.8 — 2026-12-03 (simpler food logging, nutrition rings)
 - **Simpler logging:** no time field and no eaten/planned choice. Every entry you add counts for its day: search,
   barcode scan, quick calories, recipes, saved meals, copies and daily routines (a routine's food now counts too;
