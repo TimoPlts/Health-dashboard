@@ -11,7 +11,7 @@ import { decryptBackup, encryptBackup, readBackupHeader, BackupError, MIN_PASSPH
 
 declare const APP_VERSION: string;
 const btn = "pressable h-10 rounded-full bg-[var(--fill-2)] px-4 text-[14px] font-semibold disabled:opacity-50";
-const primary = "pressable h-10 rounded-full bg-ink px-4 text-[14px] font-semibold text-[var(--bg)] disabled:opacity-50";
+const primary = "pressable h-10 rounded-full bg-tint px-4 text-[14px] font-semibold text-on-tint disabled:opacity-50";
 const input = "h-11 w-full rounded-[12px] border border-[var(--hairline)] bg-[var(--fill)] px-3 text-[16px]";
 const Line = ({ k, children }: { k: string; children: ReactNode }) => <div className="flex items-center justify-between gap-3 px-4 py-3 text-[15px]"><span className="shrink-0 font-semibold">{k}</span><span className="min-w-0 truncate text-right text-ink-2">{children}</span></div>;
 

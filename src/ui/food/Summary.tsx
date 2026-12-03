@@ -1,48 +1,65 @@
 import type { Nutrients } from "@/lib/nutrition/nutrients";
 import type { Targets } from "@/lib/nutrition/diary";
-import { Ring } from "../charts/Ring";
 import { cx } from "../kit";
 import { gText, kcalText } from "./shared";
 
 type Totals = { values: Nutrients; missing: Record<keyof Nutrients, number>; count: number };
 
-/** Calories ring + macro bars. Without a target there is no ring fill to "complete": the number stands on its own. */
+/**
+ * Calories and macros (rc.5, Concept D): "Calories left" as the headline with one calorie bar, then a compact bar per
+ * macro against its own target, so each is readable at a glance. Without a calorie target the number of calories eaten
+ * stands on its own (no bar to "complete"). Missing values are "—"; partial totals are marked "≥".
+ */
 export function DaySummary({ eaten, planned, targets, remainingKcal, expenditure, compact }: {
   eaten: Totals; planned?: Totals; targets: Targets; remainingKcal: number | null; expenditure?: { kcal: number; partial: boolean } | null; compact?: boolean;
 }) {
   const kcal = eaten.values.kcal;
   const over = remainingKcal !== null && remainingKcal < 0;
+  const head = targets.kcal && remainingKcal !== null ? Math.abs(remainingKcal) : kcal;
+  const kcalPct = targets.kcal && kcal !== null ? Math.min(1, kcal / targets.kcal) : null;
   return (
-    <div className="flex flex-col gap-2">
-    <div className={cx("flex items-center gap-4", compact && "gap-3")}>
-      <div className={cx("shrink-0", compact ? "w-[30%] max-w-[92px]" : "w-[34%] max-w-[118px]")}>
-      <Ring fluid value={targets.kcal ? Math.min(kcal ?? 0, targets.kcal) : null} max={targets.kcal ?? 1} color="var(--food)" size={compact ? 92 : 118} stroke={compact ? 9 : 11}
-        label={targets.kcal ? `${kcalText(kcal ?? 0)} of ${kcalText(targets.kcal)} kcal eaten` : `${kcalText(kcal)} kcal eaten`}>
-        <div className="text-center leading-none">
-          <div className={cx("num font-bold tracking-[-0.03em]", compact ? "text-[20px]" : "text-[24px] sm:text-[28px]", kcal === null && "text-ink-4")}>{kcal === null ? "—" : kcalText(kcal)}</div>
-          <div className="mt-1 text-[11px] font-semibold text-ink-3">kcal eaten</div>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[13px] font-medium text-ink-2">{targets.kcal ? (over ? "Over target" : "Calories left") : "Calories eaten"}</div>
+          <div className={cx("num mt-0.5 leading-none font-semibold", compact ? "text-[30px]" : "text-[34px]", head === null && "text-ink-4")}>{head === null ? "—" : kcalText(head)}<span className="ml-1 text-[13px] font-medium tracking-normal text-ink-3">kcal</span></div>
         </div>
-      </Ring>
+        {targets.kcal ? <div className="num text-right text-[13px] leading-snug text-ink-2">{kcal === null ? "—" : kcalText(kcal)} eaten<br /><span className="text-ink-3">of {kcalText(targets.kcal)}</span></div> : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="whitespace-nowrap text-[13px] font-semibold text-ink-3">{targets.kcal ? (over ? "Over target" : "Remaining") : "No calorie target"}</span>
-          <span className="num whitespace-nowrap text-[17px] font-bold">{targets.kcal && remainingKcal !== null ? `${kcalText(Math.abs(remainingKcal))} kcal` : ""}</span>
+      {targets.kcal ? (
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--track)]" role="progressbar" aria-label="Calories toward target" aria-valuemin={0} aria-valuemax={100} aria-valuenow={kcalPct !== null ? Math.round(kcalPct * 100) : 0}>
+          {kcalPct !== null && <div className="h-full rounded-full" style={{ width: `${Math.max(2, kcalPct * 100)}%`, background: over ? "var(--warn)" : "var(--food)" }} />}
         </div>
-        <MacroBar label="Protein" color="var(--protein)" value={eaten.values.protein} target={targets.protein} missing={eaten.missing.protein} />
-        <MacroBar label="Carbs" color="var(--carbs)" value={eaten.values.carbs} target={targets.carbs} missing={eaten.missing.carbs} />
-        <MacroBar label="Fat" color="var(--fat)" value={eaten.values.fat} target={targets.fat} missing={eaten.missing.fat} />
+      ) : null}
+      <div className="grid grid-cols-3 gap-3">
+        <MacroBar label="Protein" color="var(--protein)" value={eaten.values.protein} target={targets.protein} missing={eaten.missing.protein} stacked />
+        <MacroBar label="Carbs" color="var(--carbs)" value={eaten.values.carbs} target={targets.carbs} missing={eaten.missing.carbs} stacked />
+        <MacroBar label="Fat" color="var(--fat)" value={eaten.values.fat} target={targets.fat} missing={eaten.missing.fat} stacked />
       </div>
-    </div>
-    {!compact && expenditure && <p className="text-[12px] text-ink-3">Fitbit energy estimate{expenditure.partial ? " so far" : ""}: <span className="num font-semibold text-ink-2">{kcalText(expenditure.kcal)} kcal</span> (wearable estimate, not measured)</p>}
-    {!compact && planned && planned.count > 0 && <p className="text-[12px] text-ink-3">Planned, not eaten yet: <span className="num font-semibold text-ink-2">{kcalText(planned.values.kcal)} kcal</span></p>}
-    {eaten.missing.kcal > 0 && <p className="text-[12px] font-semibold text-warn">{eaten.missing.kcal} {eaten.missing.kcal === 1 ? "entry has" : "entries have"} no calories: the total is incomplete.</p>}
+      {!compact && expenditure && <p className="text-[12px] text-ink-3">Fitbit energy estimate{expenditure.partial ? " so far" : ""}: <span className="num font-semibold text-ink-2">{kcalText(expenditure.kcal)} kcal</span> (wearable estimate, not measured)</p>}
+      {!compact && planned && planned.count > 0 && <p className="text-[12px] text-ink-3">Planned, not eaten yet: <span className="num font-semibold text-ink-2">{kcalText(planned.values.kcal)} kcal</span></p>}
+      {eaten.missing.kcal > 0 && <p className="text-[12px] font-semibold text-warn">{eaten.missing.kcal} {eaten.missing.kcal === 1 ? "entry has" : "entries have"} no calories: the total is incomplete.</p>}
     </div>
   );
 }
 
-export function MacroBar({ label, color, value, target, missing }: { label: string; color: string; value: number | null; target: number | null; missing: number }) {
+export function MacroBar({ label, color, value, target, missing, stacked }: { label: string; color: string; value: number | null; target: number | null; missing: number; stacked?: boolean }) {
   const pct = target && value !== null ? Math.min(1, value / target) : null;
+  if (stacked) {
+    return (
+      <div className="min-w-0">
+        <div className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2"><span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />{label}</div>
+        <div className="num mt-0.5 truncate text-[16px] font-semibold" title={missing > 0 ? "At least this much: some foods have no value for it" : undefined}>
+          {value === null ? "—" : `${missing > 0 ? "≥" : ""}${gText(value)}`}<span className="text-[12px] font-medium text-ink-3">{target ? ` / ${target} g` : value === null ? "" : " g"}</span>
+          {missing > 0 && value !== null && <span className="sr-only"> (at least; {missing} food{missing === 1 ? "" : "s"} without a value)</span>}
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--track)]" role={target ? "progressbar" : undefined} aria-label={target ? `${label} toward target` : undefined}
+          aria-valuemin={target ? 0 : undefined} aria-valuemax={target ? 100 : undefined} aria-valuenow={pct !== null ? Math.round(pct * 100) : undefined}>
+          {target && value !== null && <div className="h-full rounded-full" style={{ width: `${Math.max(2, (pct ?? 0) * 100)}%`, background: color }} />}
+        </div>
+      </div>
+    );
+  }
   return (
     <div>
       <div className="flex items-baseline justify-between text-[12px]">

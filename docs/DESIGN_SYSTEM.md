@@ -5,7 +5,47 @@ Tokens: `src/app/globals.css`. Kit: `src/ui/kit.tsx` (Page, Glass, LargeTitle, S
 ## Brand
 **Baseline**: health measured against *your own* normal. Mark: a flat line with one gentle rise that returns to it (deviation and recovery). Wordmark in SF Pro Display semibold, −0.025em. The icon is the mark in coral on a graphite tile with a soft top light. Understated on purpose.
 
-## Principles
+## Concept D (rc.5) — the current direction
+Chosen by the owner from four prototypes (A analytics, B native iPhone, C fitness companion, D = B's refinement +
+C's everyday usability). Sections below this one describe earlier versions where they conflict.
+
+**Principles**
+1. **Numbers first.** One focal number per card, rounded tabular figures; units small. Missing values are "—", never 0.
+2. **Neutral surfaces, one action colour.** White / neutral grey (light), black / charcoal (dark). Indigo `--tint` is the
+   only colour for actions, selection, links and the active tab. No tinted backgrounds, no ambient light field.
+3. **Colour means a domain.** recovery teal · sleep violet · load and activity orange · heart rose · vitals cyan ·
+   body steel blue · food amber · water cyan; macros rose/amber/blue. Domains were validated as a categorical set in
+   both themes (dataviz validator: lightness band, chroma, CVD ΔE ≥ 11, normal ΔE ≥ 24). Food (amber) and load (orange)
+   are close and are never charted side by side; food marks nutrition icons and calories only. Text stays in ink.
+4. **Surface hierarchy** (not every card the same):
+   - *Primary card* (`<Glass thick>` / `.glass`): the page's focal point, lifted with a ring, top highlight and shadow
+     (dark: a lighter charcoal `--primary`). One per page.
+   - *Secondary card / grouped list* (`<Glass>` / `.surface`): solid `--surface`, quiet.
+   - *Inset fill* (`--fill`, `--fill-2`): controls and wells inside cards; small icon buttons (`.glass.glass-pill`).
+   - *Liquid Glass* (`.liquid`): only what floats above content — tab bar, sheets, menus. Translucent fill,
+     `backdrop-filter: blur(24px) saturate(185%)`, a top-lit edge highlight (`::before` mask) and a specular sheen;
+     opaque fallback without backdrop-filter.
+5. **Progressive disclosure.** Summaries first; reasons, all metrics and history one tap away.
+6. **Honest charts.** Unchanged (see Charts).
+
+**Type.** System SF Pro (Inter fallback on Windows); numbers in SF Pro Rounded. Large title 30/700; the date above it
+is 15/400 sentence case on its own line (the uppercase eyebrow is retired); section headers 19/700; list rows 16/500
+with 13 px secondary text; labels 12.5–13/500.
+
+**Today.** Week strip → focal card → quick actions → the person's cards in their saved order.
+- *Focal card:* with a wearable, recovery (one ring) with the readiness verdict, then sleep and load as two figures,
+  signals and the day's timeline one tap away. Without a wearable, the day's nutrition (calories left, macros, Add food).
+  The focal card leads whatever its place in a saved layout; the other cards keep their order.
+- *Quick actions:* weight (opens the weigh-in in a sheet), water (+ the quick amount), supplements (takes the next
+  planned one). Only parts that are on. Their full cards start hidden for new layouts; saved layouts are untouched.
+- *Week strip* (Today and Nutrition, `src/ui/WeekStrip.tsx`, `lib/week-strip.ts`): Monday–Sunday, tap a day; arrows
+  move a week. One indicator per day, explained by the legend line, which is also the menu to change it: calories or
+  protein against the target (rings; dots when no target is set) or weigh-ins (dots). Stored as the `weekStrip`
+  setting (in backups and the Windows migration). No data → no indicator; future days have none.
+
+**Tab bar.** A compact Liquid Glass capsule sized to its tabs (66–70 pt each), indigo lens on the active tab.
+
+## Principles (0.x)
 1. **Numbers first.** One hero number per card, large and tabular. Units are small and secondary. Missing values are “—”, never 0.
 2. **Colour means something.** One accent per domain: recovery (green), sleep (indigo), load (orange), heart (coral), activity (amber), vitals (teal), body (lilac). Values and labels stay in ink; colour identifies (rings, strokes, icons). Everything else is neutral glass.
 3. **Glass is a material, not a decoration.** One translucent layer over a quiet ambient light field. Nested glass is avoided.

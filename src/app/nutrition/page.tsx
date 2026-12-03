@@ -1,14 +1,19 @@
 import Link from "next/link";
-import { ctx } from "@/server/views";
 import { foodPicker, nutritionDay } from "@/server/analytics/nutrition";
 import { Glass, LargeTitle, Page, SectionHeader } from "@/ui/kit";
-import { DateNav } from "@/ui/controls";
+import { LogFoodBar } from "@/ui/food/LogFoodBar";
+import { WeekStrip } from "@/ui/WeekStrip";
+import { weekStripView } from "@/server/week-strip";
+import { featureState } from "@/server/features";
+import { suggestedMeal } from "@/server/views";
+import { fmtDayLong } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { DaySummary, MicroRow } from "@/ui/food/Summary";
 import { DayActions, MealSection, WaterCard } from "@/ui/food/Diary";
 import { TargetsSheet } from "@/ui/food/TargetsEditor";
 import { RoutineRow } from "@/ui/food/Routines";
 import { routineContext, supplementDay } from "@/server/analytics/daily-plan";
+import { ctx } from "@/server/views";
 import { featureGate } from "@/server/feature-gate";
 
 export const dynamic = "force-dynamic";
@@ -31,17 +36,19 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   const empty = v.meals.every((m) => m.entries.length === 0);
   const rc = routineContext(c.db, date);
   const sd = supplementDay(c.db, date, c.tz);
+  const week = weekStripView(c.db, date, c.today, c.fb, featureState(c.db).on, latest);
+  const meal = suggestedMeal(v.settings.meals.map((m) => m.id), date === c.today ? Date.now() : null, c.tz);
 
   return (
     <Page accent="food">
-      <LargeTitle eyebrow={v.future ? "Planned" : v.isToday ? "Today" : "Diary"} title="Nutrition" trailing={
+      <LargeTitle eyebrow={`${fmtDayLong(date)}${v.future ? " · planned" : ""}`} title="Nutrition" trailing={
         <span className="flex items-center gap-2">
-          <Link href="/nutrition/trends" transitionTypes={["nav-forward"]} aria-label="Nutrition trends" className="pressable glass glass-pill grid size-10 place-items-center"><Icon name="trends" size={20} /></Link>
-          <Link href="/nutrition/foods" transitionTypes={["nav-forward"]} aria-label="Foods, recipes and meals" className="pressable glass glass-pill grid size-10 place-items-center"><Icon name="food" size={20} /></Link>
+          <Link href="/nutrition/trends" transitionTypes={["nav-forward"]} aria-label="Nutrition trends" className="pressable glass glass-pill grid size-9 place-items-center"><Icon name="trends" size={19} /></Link>
+          <Link href="/nutrition/foods" transitionTypes={["nav-forward"]} aria-label="Foods, recipes and meals" className="pressable glass glass-pill grid size-9 place-items-center"><Icon name="food" size={19} /></Link>
           <TargetsSheet s={v.settings} />
         </span>
       } />
-      <div className="mb-4 flex justify-center"><DateNav date={date} today={c.today} latest={latest} /></div>
+      <WeekStrip w={week} />
 
       <Glass thick className="rise flex flex-col gap-3 p-4" aria-label="Day summary">
         <DaySummary eaten={v.eaten} planned={v.planned} targets={v.targets} remainingKcal={v.remainingKcal} expenditure={v.expenditure} />
@@ -53,6 +60,9 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         )}
         {!v.targets.kcal && !v.targets.protein && <p className="text-[12px] text-ink-3">No targets set. Add your own under <span className="font-semibold">Targets &amp; meals</span> (gear icon); Baseline does not assume any.</p>}
       </Glass>
+
+      {/* The day's main actions: search (recent foods, favourites, library), the barcode scanner, favourites. */}
+      <LogFoodBar date={date} today={c.today} meal={meal} meals={v.settings.meals} picker={picker} />
 
       <ul className="list surface rise mt-4 overflow-hidden rounded-[var(--radius-lg)]" aria-label="Routines and supplements">
         <li><RoutineRow routines={rc.routines} date={date} today={c.today} assigned={rc.assigned} applied={rc.applied} autoOpen={typeof sp.apply === "string"} /></li>

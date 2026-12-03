@@ -42,7 +42,7 @@ test("a new user without a wearable: onboarding, adapted navigation and Today, t
   // Today: what is logged by hand, no wearable rings, no Google prompts.
   await expect(h1(page)).toHaveText("Today", { timeout: 20_000 });
   expect(await tabs(page)).toEqual(["Today", "Nutrition", "Weight", "Progress"]);
-  await expect(page.getByRole("region", { name: "Weight" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: "Log weight" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Nutrition" })).toBeVisible();
   await expect(page.getByText("Connect your wearable")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Sync now/ })).toHaveCount(0);
@@ -51,7 +51,9 @@ test("a new user without a wearable: onboarding, adapted navigation and Today, t
   await page.screenshot({ path: info.outputPath(`today-nowearable-${info.project.name}.png`), fullPage: true });
 
   // Weight logging works without Google.
-  const log = page.getByRole("region", { name: "Weight" });
+  // rc.5: weight is a quick action at the top of Today; the weigh-in opens in a sheet (the same control as before).
+  await page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^(Log weight|Weight [\d.]+ kg, edit)$/ }).click();
+  const log = page.getByRole("dialog", { name: "Morning weight" });
   await log.getByLabel("Weight in kilograms").fill("74.0");
   await log.getByRole("button", { name: /^(Save|Update)$/ }).click();
   await expect(log.getByText(/Logged (at|today)/).first()).toBeVisible();
@@ -73,7 +75,7 @@ test("a new user without a wearable: onboarding, adapted navigation and Today, t
   await expect.poll(() => tabs(page)).toEqual(["Today", "Nutrition", "Weight", "Progress"]);
   await axe(page);
   await page.goto(BASE);
-  await expect(page.getByRole("region", { name: "Weight" }).getByText(/Logged (at|today)/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^Weight [\d.]+ kg, edit$/ })).toBeVisible({ timeout: 20_000 });
   expect(problems).toEqual([]);
 });
 
@@ -90,7 +92,7 @@ test("an existing installation is unchanged; switching modes adapts and switchin
   await page.goto(BASE);
   await expect(h1(page)).toHaveText("Today", { timeout: 20_000 });
   await expect(page.getByText("Recovery", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Weight" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^(Log weight|Weight [\d.]+ kg, edit)$/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath(`today-lifestyle-${info.project.name}.png`), fullPage: true });
 
   await page.goto(BASE + "settings");

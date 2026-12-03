@@ -11,25 +11,22 @@ export const toneVar = (t: Tone) => `var(--${t})`;
 
 /**
  * Page shell: directional view transitions (forward/back links) and a cross-fade between tabs.
- * `accent` tints the ambient light field for the page's domain.
+ * `accent` names the page's domain (rc.5: no longer tints the background; surfaces stay neutral).
  */
-export function Page({ children, accent }: { children: ReactNode; accent?: Tone }) {
+export function Page({ children }: { children: ReactNode; accent?: Tone }) {
   return (
     <ViewTransition
       enter={{ "nav-forward": "nav-forward", "nav-back": "nav-back", tab: "tab-fade", default: "none" }}
       exit={{ "nav-forward": "nav-forward", "nav-back": "nav-back", tab: "tab-fade", default: "none" }}
       default="none">
-      <div style={accent ? ({ "--amb-accent": `color-mix(in oklab, var(--${accent}) 22%, transparent)` } as CSSProperties) : undefined}>
-        {accent && <div className="ambient" aria-hidden="true" style={{ zIndex: -1 }} />}
-        {children}
-      </div>
+      <div>{children}</div>
     </ViewTransition>
   );
 }
 
 /**
- * Card container. `thick` = the page's primary surface (Liquid Glass: blur, rim, highlight). Without it the card is a
- * calm solid surface (no blur, no highlight), so the one glass card per page leads the eye (UX_ARCHITECTURE §3).
+ * Card container. `thick` = the page's primary card (lifted: ring, top highlight, shadow) — one per page, its focal
+ * point. Without it: a quiet secondary card. Liquid Glass is reserved for floating layers (tab bar, sheets).
  */
 export function Glass({ children, className, thick, as: As = "section", style, tabIndex, "aria-label": ariaLabel }: { children: ReactNode; className?: string; thick?: boolean; as?: "section" | "div" | "article" | "li"; style?: CSSProperties; tabIndex?: number; "aria-label"?: string }) {
   return <As className={cx(thick ? "glass glass-thick" : "surface", className)} style={style} tabIndex={tabIndex} aria-label={ariaLabel}>{children}</As>;
@@ -42,9 +39,9 @@ export function Glass({ children, className, thick, as: As = "section", style, t
 export function Disclosure({ title, summary, children, open, className }: { title: ReactNode; summary?: ReactNode; children: ReactNode; open?: boolean; className?: string }) {
   return (
     <details className={cx("disclosure group surface mt-3", className)} open={open}>
-      <summary className="pressable flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+      <summary className="pressable flex min-h-[50px] cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold">{title}</span>
+          <span className="block text-[16px] font-medium">{title}</span>
           {summary && <span className="block truncate text-[12.5px] text-ink-3">{summary}</span>}
         </span>
         <Icon name="chevronRight" size={16} strokeWidth={2.4} className="shrink-0 text-ink-3 transition-transform group-open:rotate-90" />
@@ -57,16 +54,16 @@ export function Disclosure({ title, summary, children, open, className }: { titl
 /** iOS large title with optional eyebrow and trailing controls. */
 export function LargeTitle({ title, eyebrow, trailing, back }: { title: string; eyebrow?: ReactNode; trailing?: ReactNode; back?: { href: string; label: string } }) {
   return (
-    <header className="safe-top px-1 pb-4">
+    <header className="safe-top px-1 pb-3">
       {back && (
-        <Link href={back.href} transitionTypes={["nav-back"]} className="pressable -ml-1.5 mb-2 inline-flex items-center gap-0.5 text-[16px] font-medium text-ink-2">
+        <Link href={back.href} transitionTypes={["nav-back"]} className="pressable -ml-1.5 mb-1.5 inline-flex items-center gap-0.5 text-[16px] text-tint">
           <Icon name="chevronLeft" size={20} strokeWidth={2.2} />{back.label}
         </Link>
       )}
+      {eyebrow && <div className="mb-0.5 truncate text-[15px] text-ink-2">{eyebrow}</div>}
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          {eyebrow && <div className="mb-1 text-[13px] font-semibold tracking-wide text-ink-3 uppercase">{eyebrow}</div>}
-          <h1 className="font-display text-[34px] leading-[1.06] font-bold tracking-[-0.025em]">{title}</h1>
+          <h1 className="font-display text-[30px] leading-[1.12] font-bold tracking-[-0.015em]">{title}</h1>
         </div>
         {trailing && <div className="flex shrink-0 items-center gap-2 pb-1">{trailing}</div>}
       </div>
@@ -75,9 +72,9 @@ export function LargeTitle({ title, eyebrow, trailing, back }: { title: string; 
 }
 
 export function SectionHeader({ children, href, action }: { children: ReactNode; href?: string; action?: ReactNode }) {
-  const label = <span className="text-[20px] font-bold tracking-[-0.02em]">{children}</span>;
+  const label = <span className="text-[19px] font-bold tracking-[-0.01em]">{children}</span>;
   return (
-    <div className="mt-8 mb-3 flex items-center justify-between px-1">
+    <div className="mt-6 mb-2 flex items-center justify-between px-1">
       {href ? (
         <Link href={href} transitionTypes={["nav-forward"]} className="pressable inline-flex items-center gap-1">{label}<span className="text-ink-3"><Icon name="chevronRight" size={18} strokeWidth={2.4} /></span></Link>
       ) : label}
@@ -88,7 +85,7 @@ export function SectionHeader({ children, href, action }: { children: ReactNode;
 
 /** Number + unit. null → em dash (never 0). */
 export function Value({ value, unit, size = "md", className }: { value: string; unit?: string; size?: "sm" | "md" | "lg" | "xl" | "hero"; className?: string }) {
-  const sizes = { sm: "text-[19px]", md: "text-[26px]", lg: "text-[34px]", xl: "text-[46px]", hero: "text-[64px]" };
+  const sizes = { sm: "text-[18px]", md: "text-[24px]", lg: "text-[32px]", xl: "text-[42px]", hero: "text-[56px]" };
   const empty = value === "—";
   return (
     <span className={cx("num inline-flex items-baseline gap-1 font-semibold", className)}>
@@ -146,14 +143,14 @@ export function EmptyState({ title, children, icon = "clock" }: { title: string;
 /** Grouped list row (iOS style). */
 export function Row({ href, icon, tone, title, subtitle, trailing, forward = true }: { href?: string; icon?: IconName; tone?: Tone; title: ReactNode; subtitle?: ReactNode; trailing?: ReactNode; forward?: boolean }) {
   const inner = (
-    <div className="flex min-h-[54px] items-center gap-3 px-4 py-2.5">
+    <div className="flex min-h-[50px] items-center gap-3 px-4 py-2">
       {icon && (
-        <span className="grid size-8 shrink-0 place-items-center rounded-[10px]" style={{ color: tone ? toneVar(tone) : "var(--ink-2)", background: tone ? `color-mix(in oklab, ${toneVar(tone)} 14%, transparent)` : "var(--fill-2)" }}>
-          <Icon name={icon} size={18} strokeWidth={2} />
+        <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px]" style={{ color: tone ? toneVar(tone) : "var(--ink-2)", background: tone ? `color-mix(in oklab, ${toneVar(tone)} 15%, transparent)` : "var(--fill-2)" }}>
+          <Icon name={icon} size={17} strokeWidth={2} />
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[15px] font-semibold">{title}</div>
+        <div className="truncate text-[16px] font-medium">{title}</div>
         {subtitle && <div className="truncate text-[13px] text-ink-3">{subtitle}</div>}
       </div>
       {trailing}

@@ -72,9 +72,11 @@ function CompactRow({ x }: { x: MonitorItem }) {
   const sub = r ? `Normal ${fmt(x, r.low)} – ${fmt(x, r.high)}${x.def.unit ? ` ${x.def.unit}` : ""}` : cal ? `Calibrating ${cal.have}/${cal.need}` : x.spec.range ? "No range yet" : "No daily range";
   return (
     <Link href={`/metric/${x.def.id}`} transitionTypes={["nav-forward"]} className="pressable hoverable flex min-h-[62px] items-center gap-3 px-4 py-2.5">
-      <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: toneVar(x.def.tone) }} aria-hidden="true" />
+      <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px]" style={{ color: toneVar(x.def.tone), background: `color-mix(in oklab, ${toneVar(x.def.tone)} 15%, transparent)` }} aria-hidden="true">
+        <Icon name={x.def.group === "heart" ? "heart" : x.def.id === "respiratory_rate" ? "lungs" : x.def.id === "spo2" ? "drop" : x.def.group === "sleep" ? "sleep" : x.def.group === "activity" ? "steps" : "thermo"} size={17} strokeWidth={2} />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] leading-tight font-semibold">{x.def.label}</span>
+        <span className="block truncate text-[16px] leading-tight font-medium">{x.def.label}</span>
         <span className="block truncate text-[12px] text-ink-3">{sub} · {x.completeness.have}/{x.completeness.of} days</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">

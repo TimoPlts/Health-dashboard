@@ -1,56 +1,64 @@
 @import "tailwindcss";
 
 /* =============================================================================================
- * Baseline design tokens — see docs/DESIGN_SYSTEM.md
- * One accent per health domain; everything else is neutral glass over a quiet ambient field.
- *   recovery · sleep · load · heart · activity · vitals · body · food
- * Text never wears a domain colour (values stay in ink); colour marks identity (rings, chart strokes, icons).
+ * Baseline design tokens (rc.5, Concept D) — see docs/DESIGN_SYSTEM.md
+ * Neutral surfaces (white / grey / black / charcoal), one indigo action tint, and one colour per health domain
+ * that marks identity only (rings, chart strokes, icons); text stays in ink.
  * ============================================================================================= */
 :root {
   color-scheme: light dark;
 
   /* light */
-  --bg: #f3f3f6;
+  --bg: #f2f2f4;
   --bg-elev: #ffffff;
-  --amb-1: rgba(255, 150, 120, 0.16);
-  --amb-2: rgba(130, 140, 255, 0.14);
-  --amb-3: rgba(70, 200, 170, 0.12);
-  --ink: #0c0d11;
-  --ink-2: rgba(12, 13, 17, 0.68);
-  --ink-3: rgba(12, 13, 17, 0.64);
-  --ink-4: rgba(12, 13, 17, 0.58); /* ≥ 4.5:1 on surfaces (0.9.1: solid cards made the old 0.3 measurable at 2:1) */
-  --hairline: rgba(12, 13, 17, 0.08);
-  --fill: rgba(12, 13, 17, 0.05);
-  --fill-2: rgba(12, 13, 17, 0.09);
-  --track: rgba(12, 13, 17, 0.07);
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-thick: rgba(255, 255, 255, 0.8);
-  --glass-tint: rgba(255, 255, 255, 0.35);
+  --ink: #0b0b0d;
+  --ink-2: rgba(11, 11, 13, 0.7);
+  --ink-3: rgba(11, 11, 13, 0.64);
+  --ink-4: rgba(11, 11, 13, 0.58); /* ≥ 4.5:1 on every surface */
+  --hairline: rgba(60, 60, 67, 0.14);
+  --fill: rgba(118, 118, 128, 0.1);
+  --fill-2: rgba(118, 118, 128, 0.17);
+  --track: rgba(118, 118, 128, 0.15);
+  /* Surface hierarchy (rc.5, Concept D): primary card > secondary card / grouped list > inset fill. */
+  --primary: #ffffff;
+  --primary-ring: rgba(0, 0, 0, 0.05);
+  --primary-hi: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --primary-shadow: 0 1px 2px rgba(20, 20, 40, 0.05), 0 12px 28px -14px rgba(20, 20, 40, 0.2);
+  --surface: #ffffff;
+  --surface-line: rgba(0, 0, 0, 0.035);
+  --surface-shadow: 0 1px 1px rgba(20, 20, 40, 0.03);
+  /* Liquid Glass: only the tab bar, sheets and floating controls. */
+  --glass: rgba(250, 250, 252, 0.68);
+  --glass-thick: rgba(250, 250, 252, 0.86);
   --glass-rim-hi: rgba(255, 255, 255, 0.95);
-  --glass-rim-lo: rgba(255, 255, 255, 0.2);
-  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --glass-shadow: 0 1px 2px rgba(18, 22, 40, 0.04), 0 10px 30px -12px rgba(18, 22, 40, 0.16);
-  --specular: rgba(255, 255, 255, 0.7);
+  --glass-rim-lo: rgba(255, 255, 255, 0.25);
+  --glass-edge: rgba(0, 0, 0, 0.08);
+  --glass-shadow: 0 10px 30px -12px rgba(20, 20, 40, 0.28);
+  --specular: rgba(255, 255, 255, 0.75);
   --scrim: rgba(10, 12, 20, 0.28);
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-line: rgba(12, 13, 17, 0.06);
+  /* One action colour. */
+  --tint: #5650dc;
+  --tint-soft: rgba(86, 80, 220, 0.11);
+  --on-tint: #ffffff;
 
-  --recovery: #0f9d6c;
-  --sleep: #5b5ff0;
-  --load: #ea5a1f;
-  --heart: #e8414d;
-  --activity: #d98500;
+  /* Domains (validated as a categorical set, both themes: dataviz validator, rc.5). Colour marks identity, never text. */
+  --recovery: #0d9488;
+  --sleep: #8452e6;
+  --load: #e8702a;
+  --activity: #e8702a; /* movement shares training's orange (rc.5: fewer hues) */
+  --heart: #e0456a;
   --vitals: #0f8fa6;
-  --body: #8f5ad8;
-  --food: #4f8a10;
+  --body: #2f7fc0;
+  --food: #c98410; /* nutrition identity (icons, calories); never charted beside load */
   /* macros (validated: CVD ΔE ≥ 13, lightness band; amber is always shown with a text label) */
   --protein: #d6336c;
   --carbs: #c98a00;
   --fat: #1c7ed6;
+  --water: #1c9fca;
   --warn: #9a5b00; /* text-safe on light surfaces (≥ 4.5:1) */
-  --banner: #d18a1f; /* demo banner behind black text */
-  --danger: #b8291f; /* ≥ 4.5:1 as text on fills */
-  --ok: #0f9d6c;
+  --banner: #d18a1f;
+  --danger: #b8291f;
+  --ok: #0d9488;
 
   /* Sleep stages: ordinal ramp (REM → light → deep) + warm awake. Validated (dataviz validator, both modes). */
   --sleep-awake: #f47230;
@@ -65,55 +73,60 @@
   --z4: #c4441a;
   --z5: #8f2a0f;
 
-  --radius-xl: 30px;
-  --radius-lg: 24px;
-  --radius-md: 18px;
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #060708;
-    --bg-elev: #101114;
-    --amb-1: rgba(255, 110, 80, 0.13);
-    --amb-2: rgba(100, 104, 255, 0.15);
-    --amb-3: rgba(40, 200, 150, 0.09);
-    --ink: #f4f5f7;
-    --ink-2: rgba(244, 245, 247, 0.7);
-    --ink-3: rgba(244, 245, 247, 0.6);
-    --ink-4: rgba(244, 245, 247, 0.52);
-    --hairline: rgba(255, 255, 255, 0.08);
-    --fill: rgba(255, 255, 255, 0.05);
-    --fill-2: rgba(255, 255, 255, 0.1);
-    --track: rgba(255, 255, 255, 0.08);
-    --glass: rgba(30, 32, 38, 0.5);
-    --glass-thick: rgba(38, 40, 48, 0.78);
-    --glass-tint: rgba(255, 255, 255, 0.03);
-    --glass-rim-hi: rgba(255, 255, 255, 0.2);
-    --glass-rim-lo: rgba(255, 255, 255, 0.03);
-    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --glass-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
-    --specular: rgba(255, 255, 255, 0.07);
-    --scrim: rgba(0, 0, 0, 0.5);
-    --surface: rgba(255, 255, 255, 0.045);
-    --surface-line: rgba(255, 255, 255, 0.07);
+    --bg: #000000;
+    --bg-elev: #3a3a3c;
+    --ink: #f5f5f7;
+    --ink-2: rgba(245, 245, 247, 0.72);
+    --ink-3: rgba(245, 245, 247, 0.66);
+    --ink-4: rgba(245, 245, 247, 0.64);
+    --hairline: rgba(255, 255, 255, 0.1);
+    --fill: rgba(118, 118, 128, 0.2);
+    --fill-2: rgba(118, 118, 128, 0.3);
+    --track: rgba(118, 118, 128, 0.28);
+    --primary: #242427;
+    --primary-ring: rgba(255, 255, 255, 0.07);
+    --primary-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --primary-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+    --surface: #1c1c1e;
+    --surface-line: rgba(255, 255, 255, 0.04);
+    --surface-shadow: none;
+    --glass: rgba(44, 44, 48, 0.6);
+    --glass-thick: rgba(44, 44, 48, 0.86);
+    --glass-rim-hi: rgba(255, 255, 255, 0.26);
+    --glass-rim-lo: rgba(255, 255, 255, 0.04);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-shadow: 0 12px 34px -12px rgba(0, 0, 0, 0.85);
+    --specular: rgba(255, 255, 255, 0.08);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --tint: #8f8aff;
+    --tint-soft: rgba(143, 138, 255, 0.18);
+    --on-tint: #0b0a1f;
 
-    --recovery: #34d399;
-    --sleep: #8b8dff;
-    --load: #ff7a3d;
-    --heart: #ff5c67;
-    --activity: #ffb02e;
+    --recovery: #26ab9b;
+    --sleep: #9575f2;
+    --load: #e8732e;
+    --activity: #e8732e;
+    --heart: #f2567b;
     --vitals: #3cc8dc;
-    --body: #b48cff;
-    --food: #8cc63f;
+    --body: #4f9be0;
+    --food: #f2b443;
     --protein: #e8598a;
     --carbs: #c98f00;
     --fat: #3d95e6;
+    --water: #56c6ea;
     --warn: #ffb02e;
     --banner: #ffb02e;
-    --danger: #ff6a5c;
-    --ok: #34d399;
+    --danger: #ff7f73;
+    --ok: #26ab9b;
 
     --sleep-awake: #e76624;
     --sleep-rem: #84b9f3;
@@ -128,22 +141,67 @@
   }
 }
 
+/* The same dark values when chosen explicitly (complete, so an explicit choice never mixes themes). */
 :root[data-theme="dark"] {
-  --bg: #060708;
-  --surface: rgba(255, 255, 255, 0.045);
-  --surface-line: rgba(255, 255, 255, 0.07);
-  --food: #8cc63f;
+  color-scheme: dark;
+  --bg: #000000;
+  --bg-elev: #3a3a3c;
+  --ink: #f5f5f7;
+  --ink-2: rgba(245, 245, 247, 0.72);
+  --ink-3: rgba(245, 245, 247, 0.66);
+  --ink-4: rgba(245, 245, 247, 0.64);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --fill: rgba(118, 118, 128, 0.2);
+  --fill-2: rgba(118, 118, 128, 0.3);
+  --track: rgba(118, 118, 128, 0.28);
+  --primary: #242427;
+  --primary-ring: rgba(255, 255, 255, 0.07);
+  --primary-hi: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --primary-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  --surface: #1c1c1e;
+  --surface-line: rgba(255, 255, 255, 0.04);
+  --surface-shadow: none;
+  --glass: rgba(44, 44, 48, 0.6);
+  --glass-thick: rgba(44, 44, 48, 0.86);
+  --glass-rim-hi: rgba(255, 255, 255, 0.26);
+  --glass-rim-lo: rgba(255, 255, 255, 0.04);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 12px 34px -12px rgba(0, 0, 0, 0.85);
+  --specular: rgba(255, 255, 255, 0.08);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --tint: #8f8aff;
+  --tint-soft: rgba(143, 138, 255, 0.18);
+  --on-tint: #0b0a1f;
+
+  --recovery: #26ab9b;
+  --sleep: #9575f2;
+  --load: #e8732e;
+  --activity: #e8732e;
+  --heart: #f2567b;
+  --vitals: #3cc8dc;
+  --body: #4f9be0;
+  --food: #f2b443;
   --protein: #e8598a;
   --carbs: #c98f00;
   --fat: #3d95e6;
-  --ink: #f4f5f7;
-  --ink-2: rgba(244, 245, 247, 0.7);
-  --ink-3: rgba(244, 245, 247, 0.6);
-  --hairline: rgba(255, 255, 255, 0.08);
-  --glass: rgba(30, 32, 38, 0.5);
-  --glass-thick: rgba(38, 40, 48, 0.78);
-  --track: rgba(255, 255, 255, 0.08);
+  --water: #56c6ea;
+  --warn: #ffb02e;
+  --banner: #ffb02e;
+  --danger: #ff7f73;
+  --ok: #26ab9b;
+
+  --sleep-awake: #e76624;
+  --sleep-rem: #84b9f3;
+  --sleep-light: #338ced;
+  --sleep-deep: #1757ac;
+
+  --z1: #5c3420;
+  --z2: #9a4a22;
+  --z3: #d9622a;
+  --z4: #f28a4c;
+  --z5: #ffc08f;
 }
+:root[data-theme="light"] { color-scheme: light; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -164,6 +222,9 @@
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
+  --color-tint: var(--tint);
+  --color-on-tint: var(--on-tint);
+  --color-water: var(--water);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI Variable Text", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Segoe UI Variable Display", system-ui, sans-serif;
   --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, var(--font-inter), system-ui, sans-serif;
@@ -188,65 +249,73 @@ body {
 }
 ::selection { background: color-mix(in oklab, var(--sleep) 30%, transparent); }
 
-/* Ambient light field — the glass refracts it. Domain-tinted per page via --amb-accent. */
+/* Background layer (rc.5: neutral; the domain-tinted light field of rc.1–rc.4 is retired). Kept as an element so
+   the page background stays a separate, fixed layer. */
 .ambient {
   position: fixed;
-  inset: -10vh -10vw;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(48vmax 38vmax at 10% 0%, var(--amb-accent, var(--amb-1)), transparent 62%),
-    radial-gradient(44vmax 36vmax at 100% 14%, var(--amb-2), transparent 64%),
-    radial-gradient(50vmax 40vmax at 50% 108%, var(--amb-3), transparent 62%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .tabular { font-variant-numeric: tabular-nums; }
-.num { font-family: var(--font-rounded); font-variant-numeric: tabular-nums; letter-spacing: -0.025em; }
+.num { font-family: var(--font-rounded); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
-/* Liquid glass ----------------------------------------------------------------------------------
- * fill + backdrop refraction · gradient rim (light from top-left) · inner top highlight · soft sheen.
+/* Surfaces (rc.5, Concept D) --------------------------------------------------------------------
+ * 1 primary card  (.glass / <Glass thick>): the page's focal point — lifted: ring, top highlight, soft shadow.
+ * 2 secondary card / grouped list (.surface / <Glass>): solid, quiet.
+ * 3 inset fill (bg-[var(--fill)]): controls and wells inside cards.
+ * Liquid Glass (.liquid) is reserved for what floats above content: the tab bar, sheets and floating pills.
  */
 .glass {
   position: relative;
-  isolation: isolate;
-  background: linear-gradient(180deg, var(--glass-tint), transparent 40%), var(--glass);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
+  background: var(--primary);
   border-radius: var(--radius-lg);
-  box-shadow: var(--glass-inner), var(--glass-shadow);
+  box-shadow: 0 0 0 1px var(--primary-ring), var(--primary-hi), var(--primary-shadow);
 }
-.glass::before {
+.glass-thick { background: var(--primary); }
+/* Small round controls (icon buttons, date pill): an inset fill, not a card. */
+.glass.glass-pill { border-radius: 999px; background: var(--fill); box-shadow: none; }
+
+.surface {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--surface-line), var(--surface-shadow);
+}
+
+.liquid {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: 0 0 0 0.5px var(--glass-edge), var(--glass-shadow);
+}
+.liquid-thick { background: var(--glass-thick); }
+/* Edge highlight: a thin rim lit from the top, fading down the sides. */
+.liquid::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: linear-gradient(160deg, var(--glass-rim-hi), var(--glass-rim-lo) 36%, var(--glass-rim-lo) 72%, color-mix(in oklab, var(--glass-rim-hi) 60%, transparent));
+  background: linear-gradient(180deg, var(--glass-rim-hi), var(--glass-rim-lo) 45%, transparent 70%, color-mix(in oklab, var(--glass-rim-hi) 35%, transparent));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
-.glass::after {
+/* Specular sheen across the top. */
+.liquid::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(110% 55% at 18% -6%, var(--specular), transparent 58%);
+  background: radial-gradient(120% 70% at 50% -20%, var(--specular), transparent 60%);
   pointer-events: none;
   z-index: -1;
-}
-.glass-thick { background: var(--glass-thick); }
-.glass-pill { border-radius: 999px; }
-
-/* Secondary surface (v0.9.1): solid, hairline, soft shadow; no blur, rim or highlight. Glass is for the primary card,
-   the tab bar, pills and sheets only. */
-.surface {
-  position: relative;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 0 0 1px var(--surface-line), 0 1px 2px rgba(18, 22, 40, 0.04);
 }
 details.disclosure > summary { border-radius: var(--radius-lg); }
 details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -300,10 +369,10 @@ details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--glass-thick); }
+  .liquid { background: var(--glass-thick); }
 }
 @media (forced-colors: active) {
-  .glass { border: 1px solid CanvasText; }
+  .glass, .liquid, .surface { border: 1px solid CanvasText; }
 }
 
 /* Barcode scanner: a line sweeping the scanning window (disabled with reduced motion in the component). */

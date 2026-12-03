@@ -56,7 +56,7 @@ export function WeightTodayCard({ q }: { q: QuickLogData }) {
           <span className="text-[14px] font-semibold text-ink-3">kg</span>
         </label>
         <button type="button" onClick={() => step(0.1)} aria-label="Increase by 0.1 kg" className="pressable grid size-11 shrink-0 place-items-center rounded-full bg-[var(--fill-2)] text-[22px] font-semibold text-ink-2">+</button>
-        <button type="button" disabled={!valid || pending} onClick={save} className={cx("pressable h-11 shrink-0 rounded-full bg-ink px-4 text-[15px] font-semibold text-bg disabled:opacity-50")}>{pending ? "…" : "Save"}</button>
+        <button type="button" disabled={!valid || pending} onClick={save} className={cx("pressable h-11 shrink-0 rounded-full bg-tint px-4 text-[15px] font-semibold text-on-tint disabled:opacity-50")}>{pending ? "…" : "Save"}</button>
       </div>
       <div className="flex items-center justify-between px-1 text-[12.5px]">
         <span className="text-ink-3">Not logged yet today</span>

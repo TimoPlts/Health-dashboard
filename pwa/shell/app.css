@@ -9,8 +9,8 @@
 
 /* Display test (rc.4, pwa/shell/display-diag.ts): one rendering layer per switch, to find the blurred-header cause
    on the iPhone. Off by default; nothing here applies unless a switch is on. */
-html.dx-noglass .glass, html.dx-noglass .glass::before, html.dx-noglass .glass::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html.dx-noglass .glass { background: var(--surface) !important; }
+html.dx-noglass .liquid, html.dx-noglass .liquid::before, html.dx-noglass .liquid::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.dx-noglass .liquid { background: var(--glass-thick) !important; }
 html.dx-noambient .ambient { display: none !important; }
 html.dx-noscrim .status-scrim { display: none !important; }
 html.dx-opaquetop .status-scrim { display: block !important; background: var(--bg) !important; height: calc(env(safe-area-inset-top) + 1px) !important; }

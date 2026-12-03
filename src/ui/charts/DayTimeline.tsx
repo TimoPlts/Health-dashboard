@@ -102,7 +102,7 @@ export function DayTimeline({ d }: { d: TimelineData }) {
     <div>
       {presets.length > 0 && (
         <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="group" aria-label="Jump to">
-          <button type="button" onClick={() => setSel(null)} aria-pressed={sel === null} className={cx("pressable shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold", sel === null ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink-2")}>Whole day</button>
+          <button type="button" onClick={() => setSel(null)} aria-pressed={sel === null} className={cx("pressable shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold", sel === null ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink-2")}>Whole day</button>
           {presets.map((p) => (
             <button key={p.key} type="button" onClick={() => selectMs(p.a, p.b)} className="pressable shrink-0 rounded-full bg-[var(--fill-2)] px-3 py-1.5 text-[12px] font-semibold text-ink-2">{p.label}</button>
           ))}

@@ -3,11 +3,11 @@
  * against the current card list. Pure (shared by server, client and the future iOS app).
  */
 export const TODAY_CARDS = [
-  { id: "hero", label: "Recovery, sleep & load", hint: "Score rings and readiness" },
-  { id: "weight", label: "Weight", hint: "Quick morning weigh-in" },
+  { id: "hero", label: "Recovery, sleep & load", hint: "Readiness with recovery, sleep and load" },
+  { id: "weight", label: "Weight", hint: "Weigh-in card (the quick action is always at the top)" },
   { id: "nutrition", label: "Nutrition", hint: "Calories and macros eaten, add food" },
   { id: "water", label: "Water (separate card)", hint: "Otherwise water is a row in the Nutrition card" },
-  { id: "supplements", label: "Supplements", hint: "Today's checklist; shown only when something is scheduled" },
+  { id: "supplements", label: "Supplements", hint: "Full checklist (the quick action is always at the top)" },
   { id: "goals", label: "Goals", hint: "Today's and this week's progress" },
   { id: "lastNight", label: "Last night", hint: "Time asleep and stages" },
   { id: "favorites", label: "Favourite metrics", hint: "The measurements you pick" },
@@ -28,7 +28,8 @@ export const MAX_FAVORITES = 8;
  * because Health and Progress show them. A saved layout is always kept.
  */
 export const DEFAULT_ORDER: TodayCardId[] = ["hero", "weight", "nutrition", "supplements", "workouts", "journal", "lastNight", "water", "goals", "activity", "vitals", "favorites"];
-export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["lastNight", "water", "goals", "activity", "vitals", "favorites"], favorites: DEFAULT_FAVORITES };
+// rc.5: weight, water and supplements are quick actions at the top of Today, so their full cards start hidden.
+export const DEFAULT_LAYOUT: TodayLayout = { order: DEFAULT_ORDER, hidden: ["weight", "supplements", "lastNight", "water", "goals", "activity", "vitals", "favorites"], favorites: DEFAULT_FAVORITES };
 
 /**
  * Resolve a saved layout: unknown ids are dropped, duplicates removed, and cards added in later versions are

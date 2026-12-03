@@ -61,7 +61,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         <nav aria-label="Filter workouts" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {(["all", ...usedCats, "unlabelled"] as const).map((c) => (
             <Link key={c} href={filterHref(c)} scroll={false} replace aria-current={cat === c ? "page" : undefined}
-              className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${cat === c ? "bg-ink text-bg" : "glass glass-pill text-ink-2"}`}>
+              className={`pressable shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold ${cat === c ? "bg-tint text-on-tint" : "glass glass-pill text-ink-2"}`}>
               {c === "all" ? "All" : c === "unlabelled" ? "Unlabelled" : CATEGORY_LABEL[c]}
             </Link>
           ))}

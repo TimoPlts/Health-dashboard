@@ -10,7 +10,6 @@ import { Ring } from "@/ui/charts/Ring";
 import { Spark } from "@/ui/charts/TrendChart";
 import { formatValue } from "@/ui/value-format";
 import { Hypnogram } from "@/ui/charts/Hypnogram";
-import { DateNav } from "@/ui/controls";
 import { Icon } from "@/ui/icons";
 import { fmtDayLong, fmtDuration, fmtNumber, fmtTime } from "@/ui/format";
 import { SyncStatus } from "@/ui/SyncStatus";
@@ -28,6 +27,9 @@ import { planDayLabel, plannedFor } from "@/lib/metrics/training-plan";
 import { NutritionTodayCard, WaterTodayCard } from "@/ui/food/TodayCards";
 import { SupplementChecklist } from "@/ui/Supplements";
 import { routineContext, supplementDay } from "@/server/analytics/daily-plan";
+import { WeekStrip } from "@/ui/WeekStrip";
+import { weekStripView } from "@/server/week-strip";
+import { QuickActions, type QuickData } from "@/ui/QuickActions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today · Baseline" };
@@ -50,14 +52,14 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   const v = todayView(parseDate(sp.date, c.today));
   const sd = supplementDay(c.db, v.date, c.tz);
   const cards: Record<TodayCardId, ReactNode> = {
-    hero: <Hero v={v} />,
+    hero: <Hero v={v} timeline={`/timeline${v.date !== v.today ? `?date=${v.date}` : ""}`} />,
     weight: (
       <section aria-label="Weight">
         <SectionHeader href="/weight">Weight</SectionHeader>
         <Glass className="rise p-4">{v.date === v.today ? <WeightTodayCard q={v.weight} /> : <WeightQuickLog q={v.weight} compact />}</Glass>
       </section>
     ),
-    nutrition: <NutritionTodayCard n={v.nutrition} date={v.date} today={v.today} meals={v.settings.nutrition.meals} water={v.layout.hidden.includes("water") ? v.nutrition.water : null} routine={routineContext(c.db, v.date)} />,
+    nutrition: <NutritionTodayCard n={v.nutrition} date={v.date} today={v.today} meals={v.settings.nutrition.meals} water={v.layout.hidden.includes("water") && !f.on.hydration ? v.nutrition.water : null} routine={routineContext(c.db, v.date)} primary={!f.on.wearable} />,
     supplements: sd.scheduled > 0 ? (
       <section aria-label="Supplements">
         <SectionHeader href={`/nutrition/supplements${v.date !== v.today ? `?date=${v.date}` : ""}`}>Supplements</SectionHeader>
@@ -90,22 +92,32 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   if (f.on.wearable && !google && !hasAnyData(c.db)) cards.hero = <ConnectWearable />;
   // Without a wearable and without a saved layout, lead with what is logged by hand.
   const layout = f.on.wearable || v.settings.todayLayout ? v.layout
-    : { ...v.layout, order: [...NO_WEARABLE_ORDER, ...v.layout.order.filter((id) => !NO_WEARABLE_ORDER.includes(id))], hidden: [] };
-  const visible = layout.order.filter((id) => f.on[CARD_FEATURE[id]] && !layout.hidden.includes(id) && cards[id] !== null);
+    : { ...v.layout, order: [...NO_WEARABLE_ORDER, ...v.layout.order.filter((id) => !NO_WEARABLE_ORDER.includes(id))], hidden: NO_WEARABLE_HIDDEN };
+  const shown = layout.order.filter((id) => f.on[CARD_FEATURE[id]] && !layout.hidden.includes(id) && cards[id] !== null);
+  // The page's focal point (rc.5): recovery, sleep and load with a wearable; otherwise the day's nutrition. It leads the
+  // page whatever its place in a saved layout; the other cards keep their saved order.
+  const focal: TodayCardId | null = f.on.wearable && shown.includes("hero") ? "hero" : f.on.nutrition && shown.includes("nutrition") ? "nutrition" : null;
+  const visible = shown.filter((id) => id !== focal);
   const showSync = f.on.wearable || (!!google && google.status !== "disconnected");
+  const quick: QuickData = {
+    date: v.date, today: v.today,
+    weight: f.on.weight ? v.weight : null,
+    water: f.on.hydration ? { ml: v.nutrition.water.ml, targetMl: v.nutrition.water.targetMl, quick: v.nutrition.water.quick[0] ?? 250 } : null,
+    supplements: f.on.supplements && sd.any ? { taken: sd.taken, scheduled: sd.scheduled, next: (() => { const r = sd.rows.find((x) => x.scheduled && x.state === "planned"); return r ? { id: r.supplement.id, name: r.supplement.name } : null; })() } : null,
+  };
+  const week = weekStripView(c.db, v.date, v.today, c.fb, f.on);
 
   return (
     <Page accent="recovery">
       <LargeTitle eyebrow={fmtDayLong(v.date)} title={v.date === v.today ? "Today" : "Summary"}
         trailing={<>
-          {f.on.wearable && <Link href={`/timeline${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Timeline of this day" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="clock" size={20} /></Link>}
-          <Link href={`/calendar${v.date !== v.today ? `?month=${v.date.slice(0, 7)}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Calendar" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="calendar" size={20} /></Link>
-          <Link href="/settings" transitionTypes={["nav-forward"]} aria-label="Settings" className="glass glass-pill pressable grid size-10 place-items-center text-ink-2"><Icon name="settings" size={20} /></Link>
+          {showSync && <SyncStatus />}
+          <Link href={`/calendar${v.date !== v.today ? `?month=${v.date.slice(0, 7)}` : ""}`} transitionTypes={["nav-forward"]} aria-label="Calendar" className="glass glass-pill pressable grid size-9 place-items-center text-ink"><Icon name="calendar" size={19} /></Link>
+          <Link href="/settings" transitionTypes={["nav-forward"]} aria-label="Settings" className="glass glass-pill pressable grid size-9 place-items-center text-ink"><Icon name="settings" size={19} /></Link>
         </>} />
-      <div className="mb-4 flex items-center justify-between gap-2 px-1">
-        <DateNav date={v.date} today={v.today} earliest={v.earliest} />
-        {showSync && <SyncStatus />}
-      </div>
+      <WeekStrip w={week} />
+      {focal && <div className="mb-3">{cards[focal]}</div>}
+      <QuickActions d={quick} />
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6">
         {visible.map((id) => <div key={id} className={cx(id === "hero" && "lg:col-span-2")}>{cards[id]}</div>)}
       </div>
@@ -116,61 +128,65 @@ export default async function Today({ searchParams }: { searchParams: Promise<Re
   );
 }
 
-function Hero({ v }: { v: View }) {
+function Hero({ v, timeline }: { v: View; timeline: string }) {
   const { day } = v;
   const rec = day.recovery, sleep = day.sleepScore, load = day.strain, ready = day.readiness;
-  const loadRef = Math.max(120, ...(day.acwr.series.slice(-28).map((x) => x.acute ?? 0)).map((a) => a * 2));
+  const dateQ = v.date !== v.today ? `?date=${v.date}` : "";
+  const verdict = ready.status === "ok" ? READINESS_COPY[ready.level] : null;
   return (
-    <Glass thick className="rise px-4 pt-5 pb-4">
-      <div className="grid grid-cols-3 items-start justify-items-center gap-2">
-        <Link href={`/metric/recovery`} transitionTypes={["nav-forward"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={rec.status === "ok" ? rec.score : null} color={toneVar("recovery")} size={104} stroke={10} fluid label={rec.status === "ok" ? `Recovery ${Math.round(rec.score)}` : "Recovery calibrating"}>
-            {rec.status === "ok" ? <Value value={String(Math.round(rec.score))} size="lg" /> : rec.status === "calibrating"
-              ? <span className="num text-[15px] font-semibold text-ink-3">{rec.hrv?.have ?? 0}/14</span>
+    <Glass thick className="rise p-4" aria-label="Recovery, sleep and load">
+      {/* Focal point: recovery with the day's readiness in words. */}
+      <div className="flex items-center gap-4">
+        <Link href="/metric/recovery" transitionTypes={["nav-forward"]} className="pressable shrink-0" aria-label={rec.status === "ok" ? `Recovery ${Math.round(rec.score)}, details` : "Recovery, details"}>
+          <Ring value={rec.status === "ok" ? rec.score : null} color={toneVar("recovery")} size={92} stroke={9} label={rec.status === "ok" ? `Recovery ${Math.round(rec.score)}` : "Recovery calibrating"}>
+            {rec.status === "ok" ? <span className="flex flex-col items-center leading-none"><Value value={String(Math.round(rec.score))} size="md" /><span className="mt-1 text-[10.5px] font-semibold text-ink-3">Recovery</span></span>
+              : rec.status === "calibrating" ? <span className="num text-[14px] font-semibold text-ink-3">{rec.hrv?.have ?? 0}/14</span>
               : <span className="text-[22px] text-ink-4">—</span>}
           </Ring>
-          <span className="text-[13px] font-semibold text-ink-2">Recovery</span>
         </Link>
-        <Link href={`/sleep${v.date !== v.today ? `?date=${v.date}` : ""}`} transitionTypes={["tab"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={sleep ? sleep.score : null} color={toneVar("sleep")} size={104} stroke={10} fluid label={sleep ? `Sleep score ${Math.round(sleep.score)}` : "No sleep recorded"}>
-            {sleep ? <Value value={String(Math.round(sleep.score))} size="lg" /> : <span className="text-[22px] text-ink-4">—</span>}
-          </Ring>
-          <span className="text-center leading-tight"><span className="block text-[13px] font-semibold text-ink-2">Sleep</span>{day.night?.minutesAsleep != null && <span className="num block text-[12px] text-ink-3">{fmtDuration(day.night.minutesAsleep, { compact: true })}</span>}</span>
+        <div className="min-w-0 flex-1">
+          {verdict ? (
+            <>
+              <div className="flex items-center gap-2"><span className={cx("size-2 shrink-0 rounded-full", ready.status === "ok" && ready.level === "ready" ? "bg-ok" : ready.status === "ok" && ready.level === "caution" ? "bg-warn" : "bg-danger")} aria-hidden="true" /><span className="text-[17px] leading-tight font-semibold">{verdict.title}</span></div>
+              <p className="mt-1 text-[13px] leading-snug text-ink-2">{verdict.body}</p>
+            </>
+          ) : ready.status === "calibrating" ? (
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[15px] font-semibold">Learning your normal</p>
+              <Calibrating have={ready.have} need={ready.need} what="HRV baseline" compact />
+            </div>
+          ) : <p className="text-[13px] text-ink-2">{ready.reason}</p>}
+        </div>
+      </div>
+
+      {/* Sleep and load: two figures, each one tap from its detail. */}
+      <div className="mt-4 grid grid-cols-2 border-t border-hairline pt-3">
+        <Link href={`/sleep${dateQ}`} transitionTypes={["tab"]} className="pressable min-w-0 pr-3">
+          <Label icon="sleep" tone="sleep">Sleep</Label>
+          <div className="mt-1 flex items-baseline gap-2">
+            {sleep ? <Value value={String(Math.round(sleep.score))} size="md" /> : <span className="num text-[24px] font-semibold text-ink-4">—</span>}
+            {day.night?.minutesAsleep != null && <span className="num text-[13px] text-ink-3">{fmtDuration(day.night.minutesAsleep, { compact: true })}</span>}
+          </div>
         </Link>
-        <Link href={`/metric/strain`} transitionTypes={["nav-forward"]} className="pressable flex flex-col items-center gap-2">
-          <Ring value={load} max={loadRef} color={toneVar("load")} size={104} stroke={10} fluid label={load !== null ? `Cardio load ${Math.round(load)}` : "No heart-rate data"}>
-            {load !== null ? <Value value={String(Math.round(load))} size="lg" /> : <span className="text-[22px] text-ink-4">—</span>}
-          </Ring>
-          <span className="text-[13px] font-semibold text-ink-2">{v.date === v.today ? "Load so far" : "Load"}</span>
+        <Link href="/metric/strain" transitionTypes={["nav-forward"]} className="pressable min-w-0 border-l border-hairline pl-3">
+          <Label icon="bolt" tone="load">{v.date === v.today ? "Load so far" : "Load"}</Label>
+          <div className="mt-1">{load !== null ? <Value value={String(Math.round(load))} size="md" /> : <span className="num text-[24px] font-semibold text-ink-4">—</span>}</div>
         </Link>
       </div>
 
-      {/* Readiness in one line; the reasons are one tap away (progressive disclosure). */}
-      <div className="mt-4 border-t border-hairline pt-3">
-        {ready.status === "ok" ? (
-          <details className="group">
-            <summary className={cx("flex list-none items-center gap-3 [&::-webkit-details-marker]:hidden", (day.flags.length > 0) && "cursor-pointer")}>
-              <span className={cx("size-2.5 shrink-0 rounded-full", ready.level === "ready" ? "bg-ok" : ready.level === "caution" ? "bg-warn" : "bg-danger")} aria-hidden="true" />
-              <span className="min-w-0 flex-1 text-[15px] font-semibold">{READINESS_COPY[ready.level].title}</span>
-              {day.flags.length > 0 && <span className="flex items-center gap-1 text-[12.5px] font-semibold text-ink-3">{day.flags.length} {day.flags.length === 1 ? "signal" : "signals"}<Icon name="chevronRight" size={14} strokeWidth={2.4} className="transition-transform group-open:rotate-90" /></span>}
+      {/* The reasons and the day's timeline stay one tap away (progressive disclosure). */}
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-2.5">
+        {ready.status === "ok" && day.flags.length > 0 ? (
+          <details className="group min-w-0 flex-1">
+            <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
+              {day.flags.length} {day.flags.length === 1 ? "signal" : "signals"} outside your normal<Icon name="chevronRight" size={13} strokeWidth={2.4} className="transition-transform group-open:rotate-90" />
             </summary>
-            <p className="mt-1.5 pl-[22px] text-[13px] leading-snug text-ink-2">{READINESS_COPY[ready.level].body}</p>
-            {day.flags.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1.5 pl-[22px]">
-                {day.flags.map((f) => (
-                  <li key={f.id} className="text-[13px] leading-snug"><span className="font-semibold">{f.label}</span> <span className="text-ink-3">· {f.detail}</span></li>
-                ))}
-              </ul>
-            )}
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {day.flags.map((fl) => <li key={fl.id} className="text-[13px] leading-snug"><span className="font-semibold">{fl.label}</span> <span className="text-ink-3">· {fl.detail}</span></li>)}
+            </ul>
           </details>
-        ) : ready.status === "calibrating" ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-[14px] font-semibold">Learning your normal <span className="font-normal text-ink-3">· readiness after 14 nights</span></p>
-            <Calibrating have={ready.have} need={ready.need} what="HRV baseline" compact />
-          </div>
-        ) : (
-          <p className="text-[13px] text-ink-2">{ready.reason}</p>
-        )}
+        ) : <span className="text-[13px] text-ink-3">{ready.status === "ok" ? "All signals within your normal" : " "}</span>}
+        <Link href={timeline} transitionTypes={["nav-forward"]} className="pressable flex shrink-0 items-center gap-1 self-start text-[13px] font-semibold text-tint"><Icon name="clock" size={15} strokeWidth={2.2} />Timeline</Link>
       </div>
     </Glass>
   );
@@ -319,7 +335,9 @@ const CARD_FEATURE: Record<TodayCardId, FeatureKey> = {
   hero: "wearable", lastNight: "wearable", favorites: "wearable", vitals: "wearable", activity: "wearable",
   weight: "weight", nutrition: "nutrition", supplements: "supplements", water: "hydration", goals: "goals", journal: "journal", workouts: "training",
 };
-const NO_WEARABLE_ORDER: TodayCardId[] = ["weight", "nutrition", "supplements", "water", "workouts", "goals", "journal"];
+// Without a wearable (and no saved layout): nutrition leads; weight, water and supplements are the quick actions above.
+const NO_WEARABLE_ORDER: TodayCardId[] = ["nutrition", "workouts", "goals", "journal", "weight", "supplements", "water"];
+const NO_WEARABLE_HIDDEN: TodayCardId[] = ["weight", "supplements", "water"];
 
 /** A wearable is chosen but Google Health was never connected: invite, instead of showing empty rings. */
 function ConnectWearable() {
@@ -328,7 +346,7 @@ function ConnectWearable() {
       <div className="text-[17px] font-semibold">Connect your wearable</div>
       <p className="mt-1 text-[14px] text-ink-2">Recovery, sleep and training load appear once Google Health is connected (Fitbit and other compatible devices).</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Link href="/settings#connections" className="pressable inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-[var(--bg)]">Connect Google Health</Link>
+        <Link href="/settings#connections" className="pressable inline-flex h-10 items-center rounded-full bg-tint px-4 text-[14px] font-semibold text-on-tint">Connect Google Health</Link>
         <Link href="/settings#personalize" className="pressable text-[14px] font-semibold text-ink-2">No wearable? Personalize ›</Link>
       </div>
     </Glass>

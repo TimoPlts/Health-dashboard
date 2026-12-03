@@ -56,9 +56,11 @@ export default async function HealthPage() {
           const pos = m.deviation?.position ?? null;
           return (
             <Link key={def.id} href={`/metric/${def.id}`} transitionTypes={["nav-forward"]} className="pressable hoverable flex min-h-[58px] items-center gap-3 px-4 py-2.5">
-              <span className="h-7 w-1 shrink-0 rounded-full" style={{ background: toneVar(def.tone) }} aria-hidden="true" />
+              <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px]" style={{ color: toneVar(def.tone), background: `color-mix(in oklab, ${toneVar(def.tone)} 15%, transparent)` }} aria-hidden="true">
+                <Icon name={def.group === "heart" ? "heart" : def.id === "respiratory_rate" ? "lungs" : def.id === "spo2" ? "drop" : def.group === "sleep" ? "sleep" : def.group === "activity" ? "steps" : "thermo"} size={17} strokeWidth={2} />
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{def.short ?? def.label}</span>
+                <span className="block truncate text-[16px] font-medium">{def.short ?? def.label}</span>
                 <span className={cx("block truncate text-[12px]", pos && pos !== "within" ? "font-semibold text-ink-2" : "text-ink-3")}>
                   {pos ? <span title={POSITION_TEXT[pos]}>{SHORT_POS[pos]}</span> : m.range?.status === "calibrating" ? `Calibrating ${m.range.have}/${m.range.need}` : m.latest ? "No range" : "No data yet"}
                 </span>

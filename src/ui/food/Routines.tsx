@@ -83,7 +83,7 @@ export function ApplyRoutine({ routines, date, today, assignedId, close }: { rou
       <div className="list overflow-hidden rounded-[18px] bg-[var(--fill)]" role="radiogroup" aria-label="Routine">
         {routines.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={id === x.id} onClick={() => { setId(x.id); setConflict(null); setDuplicate(false); }} className="hoverable flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left">
-            <span className={cx("grid size-6 shrink-0 place-items-center rounded-full border-2", id === x.id ? "border-transparent bg-ink text-bg" : "border-[var(--ink-4)]")}>{id === x.id && <Icon name="check" size={13} strokeWidth={3} />}</span>
+            <span className={cx("grid size-6 shrink-0 place-items-center rounded-full border-2", id === x.id ? "border-transparent bg-tint text-on-tint" : "border-[var(--ink-4)]")}>{id === x.id && <Icon name="check" size={13} strokeWidth={3} />}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-semibold">{x.name}{x.id === assignedId ? <span className="ml-1.5 text-[12px] font-semibold text-ink-3">for this day</span> : null}</span>
               <span className="num block truncate text-[12px] text-ink-3">{totalsText(x)} · {x.foods} foods{x.supplements ? ` · ${x.supplements} supplements` : ""}</span>
@@ -302,7 +302,7 @@ export function RoutineRow({ routines, date, today, assigned, applied, autoOpen 
         <span className="num block truncate text-[12px] text-ink-3">{sub}</span>
       </Link>
       {routines.length > 0 && (
-        <Sheet title={`Apply a routine to ${date === today ? "today" : date}`} defaultOpen={autoOpen} triggerLabel="Apply a routine" triggerClassName="pressable h-9 shrink-0 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-bg" trigger={<>{applied.length ? "Apply" : "Apply"}</>}>
+        <Sheet title={`Apply a routine to ${date === today ? "today" : date}`} defaultOpen={autoOpen} triggerLabel="Apply a routine" triggerClassName="pressable h-9 shrink-0 rounded-full bg-tint px-3.5 text-[13px] font-semibold text-on-tint" trigger={<>{applied.length ? "Apply" : "Apply"}</>}>
           {(close) => <ApplyRoutine routines={routines} date={date} today={today} assignedId={assigned?.id ?? null} close={close} />}
         </Sheet>
       )}

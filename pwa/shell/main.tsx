@@ -26,7 +26,7 @@ function UpdateBanner() {
   return (
     <div role="status" className="sticky top-0 z-[60] flex items-center justify-between gap-3 bg-[var(--fill-2)] px-4 pb-2 pt-[max(env(safe-area-inset-top),8px)] text-[14px] backdrop-blur">
       <span>{u.message}</span>
-      <button type="button" className="pressable h-9 shrink-0 rounded-full bg-ink px-4 font-semibold text-[var(--bg)]" onClick={() => void restartIntoUpdate()}>Restart</button>
+      <button type="button" className="pressable h-9 shrink-0 rounded-full bg-tint px-4 font-semibold text-on-tint" onClick={() => void restartIntoUpdate()}>Restart</button>
     </div>
   );
 }

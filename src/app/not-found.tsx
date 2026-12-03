@@ -10,7 +10,7 @@ export default function NotFound() {
       <span className="glass glass-pill grid size-14 place-items-center text-ink-3"><Icon name="search" size={26} strokeWidth={2} /></span>
       <h1 className="text-[24px] font-bold tracking-[-0.02em]">Nothing here</h1>
       <p className="max-w-[34ch] text-[15px] text-ink-2">This page does not exist, or the item was deleted.</p>
-      <Link href="/" className="pressable inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-semibold text-bg">Back to Today</Link>
+      <Link href="/" className="pressable inline-flex h-11 items-center rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint">Back to Today</Link>
     </div>
   );
 }

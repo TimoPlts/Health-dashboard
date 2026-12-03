@@ -255,7 +255,7 @@ export function WaterCard({ date, today, water, compact }: { date: string; today
           {water.quick.map((ml) => <button key={ml} type="button" disabled={pending} onClick={() => add(ml)} aria-label={`Add ${ml} ml of water`} className="pressable h-10 rounded-full bg-[var(--fill-2)] px-3.5 text-[14px] font-semibold">+{ml} ml</button>)}
           <span className="flex items-center gap-1.5">
             <input inputMode="numeric" aria-label="Custom water amount in ml" placeholder="ml" value={custom} onChange={(e) => setCustom(e.target.value)} className={cx(fieldCls.replace("w-full ", ""), "h-10 w-20")} />
-            <button type="button" disabled={pending || !c || Number.isNaN(c)} onClick={() => add(c!)} className="pressable h-10 rounded-full bg-ink px-3 text-[14px] font-semibold text-bg disabled:opacity-40">Add</button>
+            <button type="button" disabled={pending || !c || Number.isNaN(c)} onClick={() => add(c!)} className="pressable h-10 rounded-full bg-tint px-3 text-[14px] font-semibold text-on-tint disabled:opacity-40">Add</button>
           </span>
         </div>
       )}

@@ -35,6 +35,18 @@
 | X3 | Then one switch at a time (ruler may stay on), each time look at "‹ Settings", the date, and Today: which one makes the top text sharp? | |
 | X4 | **Status bar style: default**: close Baseline completely (swipe it away) and reopen; any difference? | |
 
+### A+++. rc.5: Concept D redesign
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| D1 | Today (with your wearable) | Week strip, recovery card first, then weight / water / supplements quick actions; your saved Today layout below | |
+| D2 | Tap the legend under the week strip → Protein, then Weigh-ins | Indicators change and stay after reopening | |
+| D3 | Quick actions: water +, take a supplement, weight sheet | Each saves; numbers update | |
+| D4 | Nutrition: week strip, Calories left with three macro bars, Log food, Scan, Favourites | All reachable at the top | |
+| D5 | Tab bar | Compact glass capsule, readable over content, indigo active tab | |
+| D6 | Both themes, a few detail pages (sleep, weight, foods, routines, supplements, settings) | Consistent and readable | |
+| D7 | Settings → Personalize → *Nutrition & weight* | Today leads with nutrition; switch back afterwards | |
+
 ## B. Windows → iPhone migration (real data, after B0)
 
 | # | Step | Expected | Result |

@@ -48,7 +48,7 @@ function SaveBar({ pending, error, onSave, extra }: { pending: boolean; error: s
   return (
     <div className="sticky bottom-0 mt-4 flex flex-col gap-2 bg-transparent pt-2">
       {error && <p role="alert" className="text-[13px] font-semibold text-danger">{error}</p>}
-      <button type="button" disabled={pending} onClick={onSave} className="pressable w-full rounded-full bg-ink py-3 text-[15px] font-semibold text-bg disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
+      <button type="button" disabled={pending} onClick={onSave} className="pressable w-full rounded-full bg-tint py-3 text-[15px] font-semibold text-on-tint disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
       {extra}
     </div>
   );
@@ -61,7 +61,7 @@ export function SplitEditor({ split, hasPlan }: { split: PlanDay[]; hasPlan: boo
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
-    <Sheet title="Weekly split" triggerClassName="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-2 text-[14px] font-semibold text-bg" trigger={hasPlan ? "Edit split" : "Create a plan"}>
+    <Sheet title="Weekly split" triggerClassName="inline-flex items-center gap-1.5 rounded-full bg-tint px-3.5 py-2 text-[14px] font-semibold text-on-tint" trigger={hasPlan ? "Edit split" : "Create a plan"}>
       {(close) => (
         <div>
           <p className="mb-3 text-[13px] leading-snug text-ink-3">Choose training and rest days. Changes apply from today; earlier weeks keep the plan they had.</p>

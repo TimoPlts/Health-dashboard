@@ -47,8 +47,10 @@ export interface AppSettings {
   nutrition: NutritionSettings;
   /** Which parts of Baseline are used (lib/features.ts); null = never chosen = everything on (existing installations). */
   features: FeatureSettings | null;
+  /** What the week strip's day indicators show (lib/week-strip.ts); null = the default for the chosen parts. */
+  weekStrip: string | null;
 }
-const DEFAULTS: AppSettings = { sleepNeedMin: DEFAULT_SLEEP_NEED_MIN, hrMaxOverride: null, profileAge: null, autoSyncMinutes: 30, rawRetentionDays: 90, backupKeep: 14, goals: EMPTY_GOALS, todayLayout: null, habitsSeeded: false, trainingPlan: null, nutrition: normaliseNutritionSettings(null), features: null };
+const DEFAULTS: AppSettings = { sleepNeedMin: DEFAULT_SLEEP_NEED_MIN, hrMaxOverride: null, profileAge: null, autoSyncMinutes: 30, rawRetentionDays: 90, backupKeep: 14, goals: EMPTY_GOALS, todayLayout: null, habitsSeeded: false, trainingPlan: null, nutrition: normaliseNutritionSettings(null), features: null, weekStrip: null };
 
 export function getSettings(db: DB): AppSettings {
   const rows = db.select().from(t.settings).all();

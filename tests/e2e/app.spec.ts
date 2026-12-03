@@ -14,6 +14,8 @@ const shot = (page: Page, name: string) =>
 
 async function axe(page: Page) {
   await expect(page).toHaveTitle(/\S/); // after a client navigation the new page title arrives a moment later
+  // Measure the page at rest: entrance fades would otherwise be sampled half-transparent.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((x) => x.finished.catch(() => null))));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes — ${v.nodes[0]?.target} ${v.nodes[0]?.html.slice(0, 160)} ${v.nodes[0]?.any[0]?.message ?? ""}`)).toEqual([]);
@@ -304,7 +306,9 @@ test("training plan API refuses unauthenticated requests", async ({ request }) =
 
 test("v0.7.1: weight logging, dashboard, phases, history and calendar", async ({ page }) => {
   await login(page);
-  const log = page.getByRole("region", { name: "Weight" });
+  // rc.5: weight is a quick action at the top of Today; the weigh-in opens in a sheet (the same control as before).
+  await page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^(Log weight|Weight [\d.]+ kg, edit)$/ }).click();
+  const log = page.getByRole("dialog", { name: "Morning weight" });
   // v0.9.1 Today card: one row when not logged yet; one line + Edit once logged (an earlier project may have logged today).
   const edit = log.getByRole("button", { name: "Edit" });
   await expect(log.getByLabel("Weight in kilograms").or(edit)).toBeVisible();
@@ -385,7 +389,7 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await expect(page.getByRole("region", { name: "Nutrition" })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Nutrition" }).click();
   await expect(page.getByRole("heading", { name: "Nutrition" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Day summary" })).toContainText("kcal eaten");
+  await expect(page.getByRole("region", { name: "Day summary" })).toContainText("eaten");
   await page.waitForTimeout(400);
   await shot(page, "nutrition"); await axe(page); await noOverflow(page);
 
@@ -457,8 +461,12 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await shot(page, "nutrition-logged"); await axe(page); await noOverflow(page);
 
   // A future day shows planned food, never counted as eaten.
-  await page.getByRole("link", { name: "Next day" }).click();
-  await expect(page.getByText("Tomorrow")).toBeVisible();
+  // rc.5: the week strip replaced the day arrows; a planned day is one tap ahead (or in next week's strip).
+  const days = page.getByRole("navigation", { name: "Days of this week" }).getByRole("link");
+  const cur = await days.evaluateAll((els) => els.findIndex((e) => e.getAttribute("aria-current") === "date"));
+  if (cur >= 0 && cur < (await days.count()) - 1) await days.nth(cur + 1).click();
+  else { await page.getByRole("link", { name: "Next week" }).click(); await page.getByRole("navigation", { name: "Days of this week" }).getByRole("link").first().click(); }
+  await expect(page.getByText(/· planned$/)).toBeVisible();
   await expect(page.getByText(/kcal planned/).first()).toBeVisible();
 });
 

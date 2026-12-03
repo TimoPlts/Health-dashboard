@@ -47,7 +47,9 @@ test("Windows data through Settings, every main page, daily logging, accessibili
 
   // Morning weight on Today (the shared component; the same steps as the Windows E2E test).
   await go(page, "/", "Today");
-  const log = page.getByRole("region", { name: "Weight" });
+  // rc.5: weight is a quick action at the top of Today; the weigh-in opens in a sheet (the same control as before).
+  await page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^(Log weight|Weight [\d.]+ kg, edit)$/ }).click();
+  const log = page.getByRole("dialog", { name: "Morning weight" });
   const edit = log.getByRole("button", { name: "Edit" });
   await expect(log.getByLabel("Weight in kilograms").or(edit)).toBeVisible();
   if (await edit.isVisible()) await edit.click();
@@ -69,7 +71,7 @@ test("Windows data through Settings, every main page, daily logging, accessibili
   await page.reload();
   await expect(page.getByRole("button", { name: "Undo Supplement B (demo) taken" })).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
   await go(page, "/", "Today");
-  await expect(page.getByRole("region", { name: "Weight" }).getByText(/Logged (at|today)/).first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "Quick actions" }).getByRole("button", { name: /^Weight [\d.]+ kg, edit$/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath(`today-${info.project.name}.png`), fullPage: true });
   expect(problems).toEqual([]);
 });

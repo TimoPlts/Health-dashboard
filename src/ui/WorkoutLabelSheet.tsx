@@ -25,7 +25,7 @@ export function WorkoutLabelSheet({ sessionIds, label, defaultName }: { sessionI
     router.refresh();
     return true;
   };
-  const chip = (on: boolean) => cx("pressable rounded-full px-3 py-1.5 text-[14px] font-semibold", on ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink");
+  const chip = (on: boolean) => cx("pressable rounded-full px-3 py-1.5 text-[14px] font-semibold", on ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink");
   return (
     <Sheet title="Label workout" triggerClassName="glass glass-pill pressable inline-flex items-center gap-1.5 px-3.5 py-2 text-[14px] font-semibold"
       trigger={<><Icon name="grid" size={16} strokeWidth={2.2} />{label ? "Edit label" : "Label"}</>}>
@@ -54,7 +54,7 @@ export function WorkoutLabelSheet({ sessionIds, label, defaultName }: { sessionI
         </fieldset>
         {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
         <div className="flex gap-2">
-          <button type="submit" disabled={busy} className="pressable flex-1 rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
+          <button type="submit" disabled={busy} className="pressable flex-1 rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
           {label && <button type="button" disabled={busy} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold text-danger"
             onClick={async () => { if (await save({ name: null, category: null, effort: null })) { setName(""); setCategory(null); setEffort(null); close(); } }}>Remove label</button>}
         </div>

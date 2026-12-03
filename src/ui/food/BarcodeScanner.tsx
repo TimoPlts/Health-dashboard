@@ -160,7 +160,7 @@ export function BarcodeScanner({ onCode, busy }: { onCode: (code: string, kind: 
             onChange={(e) => { setManual(e.target.value.replace(/[^\d\s-]/g, "")); setManualError(null); }} onKeyDown={(e) => e.key === "Enter" && submitManual()}
             className="num h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         </label>
-        <button type="button" disabled={!manual.trim() || busy} onClick={submitManual} className="pressable h-11 rounded-full bg-ink px-4 text-[14px] font-semibold text-bg disabled:opacity-40">Look up</button>
+        <button type="button" disabled={!manual.trim() || busy} onClick={submitManual} className="pressable h-11 rounded-full bg-tint px-4 text-[14px] font-semibold text-on-tint disabled:opacity-40">Look up</button>
       </div>
       {manualError && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{manualError}</p>}
       <label className="pressable inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--fill-2)] text-[14px] font-semibold">

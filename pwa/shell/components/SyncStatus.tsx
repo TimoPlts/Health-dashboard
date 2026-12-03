@@ -88,7 +88,7 @@ export function SyncButton({ label }: { label?: string }) {
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <button onClick={() => void s.start()} disabled={s.running} aria-label={label ?? "Sync now"}
-        className="glass pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold disabled:opacity-70" style={{ borderRadius: 999 }}>
+        className="glass glass-pill pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold disabled:opacity-70" style={{ borderRadius: 999 }}>
         <Icon name="sync" size={16} strokeWidth={2} className={s.running ? "animate-spin [animation-duration:1.4s]" : ""} />
         {s.running ? "Syncing" : label ?? "Sync"}
       </button>

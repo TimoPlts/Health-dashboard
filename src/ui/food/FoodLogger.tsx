@@ -108,7 +108,7 @@ export function FoodLogger({ date, today, meal, meals, picker, close, startWith,
       {toast && (
         <div role="status" className="flex items-center gap-2 rounded-full bg-[var(--fill-2)] py-1 pl-3 pr-1 text-[13px] font-semibold">
           <Icon name="check" size={16} strokeWidth={2.6} className="text-ok" /><span className="min-w-0 flex-1 truncate py-1">{toast.msg}</span>
-          {toast.ids.length > 0 && <button type="button" onClick={undo} className="pressable h-9 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-bg">Undo</button>}
+          {toast.ids.length > 0 && <button type="button" onClick={undo} className="pressable h-9 rounded-full bg-tint px-3.5 text-[13px] font-semibold text-on-tint">Undo</button>}
         </div>
       )}
       {error && view.v !== "create" && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{error}</p>}
@@ -187,7 +187,7 @@ function Home({ hideQuick, date, today, meal, meals, picker, onScan, onQuick, on
             onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const s = q.trim(); if (/^\d{8,14}$/.test(s)) onLookup(s); else if (s) remote(); } }}
             className="h-12 min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
         </label>
-        <button type="button" onClick={onScan} aria-label="Scan a barcode" className="pressable grid size-12 shrink-0 place-items-center rounded-full bg-ink text-bg"><Icon name="scan" size={22} strokeWidth={2} /></button>
+        <button type="button" onClick={onScan} aria-label="Scan a barcode" className="pressable grid size-12 shrink-0 place-items-center rounded-full bg-tint text-on-tint"><Icon name="scan" size={22} strokeWidth={2} /></button>
       </div>
 
       {res ? (

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0-rc.5 — 2026-12-02 (Concept D redesign)
+- **New design throughout Baseline** (the owner's choice from four prototypes): neutral white/grey and black/charcoal
+  surfaces, one indigo action colour, domain colours only where they mean something, a clear hierarchy between the
+  focal card, secondary cards and grouped lists, iOS-style rows, rounded numbers and a compact floating Liquid Glass
+  tab bar with an edge highlight. Every page uses the shared tokens and components (docs/DESIGN_SYSTEM.md).
+- **Today:** a week strip; a focal card (recovery with readiness, sleep and load with a wearable; nutrition without);
+  quick actions for weight, water and supplements; Today customisation and saved layouts kept.
+- **Nutrition:** the week strip, "Calories left" with a compact bar per macro, and Log food / Scan / Favourites at
+  the top of the diary.
+- **Week strip indicator** is explained in place and can be changed: calories, protein or weigh-ins (setting
+  `weekStrip`, included in backups).
+- **Readability:** the date above titles is sentence case on its own line; status colours checked in both themes.
+- No change to calculations, data, sync, security, backups or updates. Training shows only what Baseline records.
+- The blurred-header investigation continues separately (rc.4 display test); not claimed fixed.
+
 ## 1.0.0-rc.4 — 2026-12-02 (display test for the blurred header; no new functionality)
 - **Settings → App → Display test** (iPhone app only): switches that each remove or change one layer of the rendering
   pipeline (glass blur, ambient light, status-bar backing, opaque status-bar area, entrance animations, page

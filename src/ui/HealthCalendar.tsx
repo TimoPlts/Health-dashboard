@@ -66,7 +66,7 @@ export function HealthCalendar({ grid, days, metric, today, stepsGoal }: { grid:
                     className={cx("pressable relative flex aspect-square w-full flex-col items-center justify-between rounded-[12px] px-0.5 pt-1 pb-1.5 transition-[box-shadow]",
                       d.future ? "opacity-35" : v === null ? "border border-dashed border-[var(--ink-4)]" : "",
                       on && "shadow-[0_0_0_2px_var(--ink)]")}
-                    style={h !== null ? { background: `color-mix(in oklab, ${TONE[metric]} ${Math.round(14 + h * 62)}%, transparent)` } : undefined}>
+                    style={h !== null ? { background: `color-mix(in oklab, ${TONE[metric]} ${Math.round(12 + h * 32)}%, transparent)` } : undefined}>
                     <span className={cx("text-[11px] leading-none font-semibold", d.today ? "text-ink" : "text-ink-2")}>{Number(date.slice(8))}</span>
                     <span className="num text-[13px] leading-none font-bold">{v === null ? "" : shortValue(v, metric)}</span>
                     <span className="flex h-1.5 items-center gap-0.5" aria-hidden="true">
@@ -81,8 +81,8 @@ export function HealthCalendar({ grid, days, metric, today, stepsGoal }: { grid:
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[11px] font-medium text-ink-3">
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px]" style={{ background: `color-mix(in oklab, ${TONE[metric]} 70%, transparent)` }} />{score ? `Higher (${metric === "weight" ? hi.toFixed(1) : Math.round(hi)})` : "Higher"}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px]" style={{ background: `color-mix(in oklab, ${TONE[metric]} 18%, transparent)` }} />{score ? `Lower (${metric === "weight" ? lo.toFixed(1) : Math.round(lo)})` : "Lower"}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px]" style={{ background: `color-mix(in oklab, ${TONE[metric]} 44%, transparent)` }} />{score ? `Higher (${metric === "weight" ? hi.toFixed(1) : Math.round(hi)})` : "Higher"}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px]" style={{ background: `color-mix(in oklab, ${TONE[metric]} 16%, transparent)` }} />{score ? `Lower (${metric === "weight" ? lo.toFixed(1) : Math.round(lo)})` : "Lower"}</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-5 rounded-[4px] border border-dashed border-[var(--ink-4)]" />No data</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-2.5 rounded-full bg-[var(--load)]" />Workout</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-ink-2" />Journal</span>
@@ -110,7 +110,7 @@ function DayPanel({ d }: { d: CalendarDay }) {
     { k: "Journal", v: d.journal.habits ? `${d.journal.logged} of ${d.journal.habits} logged` : "—", muted: !d.journal.logged },
   ];
   return (
-    <section aria-label={`Summary of ${longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}`} className="surface rise mt-4 overflow-hidden">
+    <section aria-label={`Summary of ${longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}`} className="surface mt-4 overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
         <h2 className="text-[17px] font-bold tracking-[-0.01em]">{longFmt.format(Date.parse(`${d.date}T12:00:00Z`))}</h2>
         {d.planned && d.planned.kind !== "free" && <span className="rounded-full bg-[var(--fill-2)] px-2.5 py-1 text-[11px] font-bold text-ink-2">Plan · {planDayLabel(d.planned)}</span>}
@@ -135,7 +135,7 @@ function DayPanel({ d }: { d: CalendarDay }) {
         ) : <p className="mt-0.5 text-[14px] font-semibold text-ink-2">{d.restDay ? "Rest day" : d.today ? "None yet" : "None recorded"}</p>}
       </div>
       <div className="grid grid-cols-3 gap-2 border-t border-hairline p-3">
-        <Link href={`/${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-ink py-2.5 text-[14px] font-semibold text-bg">Open day<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
+        <Link href={`/${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-tint py-2.5 text-[14px] font-semibold text-on-tint">Open day<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
         <Link href={`/timeline${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">Timeline<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
         <Link href={`/nutrition${q}`} transitionTypes={["nav-forward"]} className="pressable flex items-center justify-center gap-1.5 rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">Food<Icon name="chevronRight" size={15} strokeWidth={2.4} /></Link>
       </div>

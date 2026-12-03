@@ -17,20 +17,22 @@ import { FoodLogger, type PickerData } from "./FoodLogger";
 type Card = { eaten: NutritionDayView["eaten"]; targets: NutritionDayView["targets"]; remainingKcal: number | null; complete: boolean; entries: number; picker: PickerData; meal: string };
 
 /** Today: what you have eaten against your targets, with Add food (meal chosen from the time of day) and Scan. */
-export function NutritionTodayCard({ n, date, today, meals, water, routine }: {
+export function NutritionTodayCard({ n, date, today, meals, water, routine, primary }: {
   n: Card; date: string; today: string; meals: Meal[]; water?: NutritionDayView["water"] | null;
   /** The routine assigned to this weekday, offered until it (or another) is applied. */
   routine?: { routines: RoutineSummary[]; assigned: RoutineSummary | null; applied: { name: string }[] } | null;
+  /** The page's focal card (Today without a wearable): lifted surface, no section header above it. */
+  primary?: boolean;
 }) {
   const href = date === today ? "/nutrition" : `/nutrition?date=${date}`;
   return (
     <section aria-label="Nutrition">
-      <SectionHeader href={href}>Nutrition</SectionHeader>
-      <Glass className="rise flex flex-col gap-3 p-4">
+      {!primary && <SectionHeader href={href}>Nutrition</SectionHeader>}
+      <Glass thick={primary} className="rise flex flex-col gap-3 p-4">
         {n.entries === 0 ? <p className="text-[14px] text-ink-2">Nothing logged {date === today ? "yet today" : "on this day"}.</p>
           : <DaySummary eaten={n.eaten} targets={n.targets} remainingKcal={n.remainingKcal} compact />}
         <div className="flex gap-2">
-          <Sheet title="Add food" triggerClassName="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-ink text-[15px] font-semibold text-bg" trigger={<><Icon name="plus" size={17} strokeWidth={2.4} />Add food</>} dragToDismiss={false}>
+          <Sheet title="Add food" triggerClassName="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-tint text-[15px] font-semibold text-on-tint" trigger={<><Icon name="plus" size={17} strokeWidth={2.4} />Add food</>} dragToDismiss={false}>
             {(close) => <FoodLogger date={date} today={today} meal={n.meal} meals={meals} picker={n.picker} close={close} />}
           </Sheet>
           <Sheet title="Scan a barcode" triggerLabel="Scan a barcode" triggerClassName="grid size-11 place-items-center rounded-full bg-[var(--fill-2)]" trigger={<Icon name="scan" size={20} strokeWidth={2} />} dragToDismiss={false}>

@@ -9,7 +9,7 @@ import { cx } from "./kit";
 
 export interface JournalHabit { id: string; name: string; kind: HabitKind; unit: string | null; min: number | null; max: number | null; archivedAt?: number | null }
 
-const pill = (on: boolean) => cx("pressable min-w-11 rounded-full px-3 py-2 text-[14px] font-semibold", on ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink");
+const pill = (on: boolean) => cx("pressable min-w-11 rounded-full px-3 py-2 text-[14px] font-semibold", on ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink");
 
 /** Quick daily entry. An empty habit means "not logged" — never "no". */
 export function JournalDay({ date, habits, values }: { date: string; habits: JournalHabit[]; values: Record<string, number> }) {
@@ -100,7 +100,7 @@ export function HabitManager({ habits, archived }: { habits: JournalHabit[]; arc
             </select>
             {kind === "number" && <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={16} placeholder="Unit" aria-label="Unit" className={cx(field, "w-24")} />}
           </div>
-          <button type="submit" disabled={busy || !name.trim()} className="pressable rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">Add</button>
+          <button type="submit" disabled={busy || !name.trim()} className="pressable rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">Add</button>
         </form>
         {archived.length > 0 && (
           <div>

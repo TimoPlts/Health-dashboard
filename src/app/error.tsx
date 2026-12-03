@@ -16,7 +16,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       <h1 className="text-[24px] font-bold tracking-[-0.02em]">This page could not load</h1>
       <p className="max-w-[34ch] text-[15px] text-ink-2">Your data is safe. Try again; if it keeps happening, the server log has the details{error.digest ? ` (reference ${error.digest})` : ""}.</p>
       <div className="flex gap-2">
-        <button type="button" onClick={reset} className="pressable h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-bg">Try again</button>
+        <button type="button" onClick={reset} className="pressable h-11 rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint">Try again</button>
         <Link href="/" className="pressable inline-flex h-11 items-center rounded-full bg-[var(--fill-2)] px-5 text-[15px] font-semibold">Today</Link>
       </div>
     </div>

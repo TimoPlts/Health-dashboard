@@ -55,7 +55,7 @@ export function PhaseEditor({ phase, defaults, trigger, triggerClassName, curren
           </div>
           <p className="text-[12px] leading-snug text-ink-3">Starting weight is prefilled with your current trend; change it if the phase started earlier. A target rate is only compared with what you observe; Baseline does not set calorie targets or suggest a rate.</p>
           {err && <p role="alert" className="text-[13px] font-semibold text-danger">{err}</p>}
-          <button type="submit" disabled={pending} className="pressable rounded-full bg-ink py-3 text-[15px] font-semibold text-bg disabled:opacity-60">{pending ? "Saving…" : phase ? "Save phase" : "Start phase"}</button>
+          <button type="submit" disabled={pending} className="pressable rounded-full bg-tint py-3 text-[15px] font-semibold text-on-tint disabled:opacity-60">{pending ? "Saving…" : phase ? "Save phase" : "Start phase"}</button>
           {phase && current && !phase.endDate && (
             <button type="button" disabled={pending} onClick={() => run(() => send("/api/weight/phases", "POST", { action: "end", id: phase.id, endDate: defaults.today }), close)}
               className="pressable rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">End phase today</button>
@@ -107,7 +107,7 @@ export function EntryActions({ e, dateLabel }: { e: HistoryEntry; dateLabel: str
             <form className="flex flex-col gap-2" onSubmit={(x) => { x.preventDefault(); run(() => send("/api/weight", "PATCH", { tMs: e.tMs, kg: num(kg), note: note.trim() || null }), close); }}>
               <label className="flex flex-col gap-1 text-[12px] font-semibold text-ink-3">Weight (kg)<input inputMode="decimal" className={field} value={kg} onChange={(x) => setKg(x.target.value)} /></label>
               <label className="flex flex-col gap-1 text-[12px] font-semibold text-ink-3">Note<input className={field} maxLength={200} value={note} onChange={(x) => setNote(x.target.value)} placeholder="Optional" /></label>
-              <button type="submit" disabled={pending} className="pressable rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-60">Save changes</button>
+              <button type="submit" disabled={pending} className="pressable rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-60">Save changes</button>
             </form>
           )}
           {!e.day && (

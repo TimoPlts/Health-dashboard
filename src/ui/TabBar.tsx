@@ -19,7 +19,7 @@ const TABS: { id: TabId; href: string; label: string; icon: IconName; match: (p:
 ];
 
 /**
- * Floating Liquid-Glass capsule; the active lens glides between tabs (instant with reduced motion). `tabs` follows the
+ * Compact floating Liquid Glass capsule, sized to its tabs; the active lens glides between tabs (instant with reduced motion). `tabs` follows the
  * person's chosen parts of Baseline (lib/features.ts tabsFor); default: the five original tabs.
  */
 export function TabBar({ tabs = ["today", "health", "training", "nutrition", "progress"] }: { tabs?: TabId[] }) {
@@ -30,18 +30,18 @@ export function TabBar({ tabs = ["today", "health", "training", "nutrition", "pr
   const active = shown.find((t) => t.id !== "progress" && t.match(path))?.href ?? shown.find((t) => t.match(path))?.href;
   return (
     <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3" style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}>
-      <ul className="glass glass-thick glass-pill pointer-events-auto flex w-full max-w-[420px] justify-between p-1.5">
+      <ul className="liquid pointer-events-auto flex rounded-full p-[5px]">
         {shown.map((t) => {
           const on = t.href === active;
           return (
-            <li key={t.href} className="relative flex-1">
+            <li key={t.href} className="relative w-[66px] min-[400px]:w-[70px]">
               {on && (
-                <motion.span layoutId="tab-lens" className="absolute inset-0 rounded-full bg-[var(--fill-2)] shadow-[inset_0_1px_0_var(--glass-rim-hi)]"
+                <motion.span layoutId="tab-lens" className="absolute inset-0 rounded-full bg-[var(--tint-soft)]"
                   transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 38 }} />
               )}
               <Link href={t.href} transitionTypes={["tab"]} aria-current={on ? "page" : undefined}
-                className={`relative flex flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[10.5px] font-semibold transition-colors ${on ? "text-ink" : "text-ink-3 hover:text-ink-2"}`}>
-                <Icon name={t.icon} size={23} strokeWidth={on ? 2.1 : 1.8} />
+                className={`relative flex flex-col items-center gap-[3px] rounded-full px-1 pt-[7px] pb-[6px] text-[10px] font-semibold transition-colors ${on ? "text-tint" : "text-ink-2 hover:text-ink"}`}>
+                <Icon name={t.icon} size={22} strokeWidth={on ? 2.1 : 1.8} />
                 {t.label}
               </Link>
             </li>

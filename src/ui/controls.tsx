@@ -91,7 +91,7 @@ export function Sheet({ trigger, title, children, triggerClassName, dragToDismis
           <div className="fixed inset-0 z-[70] flex items-end justify-center">
             <motion.div className="absolute inset-0 bg-[var(--scrim)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.div role="dialog" aria-modal="true" aria-label={title}
-              className="glass glass-thick relative max-h-[86dvh] w-full max-w-[560px] overflow-y-auto rounded-b-none px-5 pt-2.5"
+              className="liquid liquid-thick relative max-h-[86dvh] w-full max-w-[560px] overflow-y-auto rounded-t-[var(--radius-xl)] px-5 pt-2.5"
               style={{ borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingBottom: "max(env(safe-area-inset-bottom), 24px)" }}
               initial={reduce ? { opacity: 0 } : { y: "100%" }} animate={reduce ? { opacity: 1 } : { y: 0 }} exit={reduce ? { opacity: 0 } : { y: "100%" }}
               transition={{ type: "spring", stiffness: 420, damping: 40 }}
@@ -118,7 +118,7 @@ export function ExcludeToggle({ sessionIds, excluded }: { sessionIds: string[]; 
   const [pending, start] = useTransition();
   return (
     <button type="button" disabled={pending}
-      className={cx("pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-semibold", excluded ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink")}
+      className={cx("pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[14px] font-semibold", excluded ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink")}
       onClick={() => start(async () => {
         await fetch("/api/workouts/exclude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionIds, excluded: !excluded }) });
         router.refresh();

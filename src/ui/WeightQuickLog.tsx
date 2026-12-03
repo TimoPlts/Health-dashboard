@@ -49,7 +49,7 @@ export function WeightQuickLog({ q, compact, showLink = true }: { q: QuickLogDat
   const status = existing
     ? `${date === q.today ? "Logged today" : "Logged"} · ${fmt1(existing.kg)} kg at ${existing.time}${existing.manual ? "" : ` · ${existing.source}`}`
     : date === q.today ? "Not logged yet today" : "No weigh-in for this day";
-  const chip = (on: boolean) => cx("pressable rounded-full px-3 py-1.5 text-[13px] font-semibold", on ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink-2");
+  const chip = (on: boolean) => cx("pressable rounded-full px-3 py-1.5 text-[13px] font-semibold", on ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink-2");
 
   return (
     <div className={cx("flex flex-col", compact ? "gap-3" : "gap-4")}>
@@ -85,7 +85,7 @@ export function WeightQuickLog({ q, compact, showLink = true }: { q: QuickLogDat
       )}
 
       <button type="button" disabled={!valid || pending} onClick={save}
-        className="pressable relative flex h-12 items-center justify-center overflow-hidden rounded-full bg-ink text-[16px] font-semibold text-bg disabled:opacity-50">
+        className="pressable relative flex h-12 items-center justify-center overflow-hidden rounded-full bg-tint text-[16px] font-semibold text-on-tint disabled:opacity-50">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={pending ? "p" : msg?.ok ? `ok-${msg.text}` : "save"} className="inline-flex items-center gap-1.5"
             initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -6 }} transition={{ duration: 0.16 }}>

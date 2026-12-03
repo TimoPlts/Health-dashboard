@@ -67,7 +67,7 @@ export function TodayCustomizer({ layout, metrics, available }: { layout: TodayL
                       return (
                         <button key={m.id} type="button" aria-pressed={on} disabled={!on && favs.length >= MAX_FAVORITES}
                           onClick={() => setFavs(on ? favs.filter((f) => f !== m.id) : [...favs, m.id])}
-                          className={cx("pressable rounded-full px-3 py-1.5 text-[13px] font-semibold disabled:opacity-40", on ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink")}>
+                          className={cx("pressable rounded-full px-3 py-1.5 text-[13px] font-semibold disabled:opacity-40", on ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink")}>
                           {m.label}
                         </button>
                       );
@@ -78,7 +78,7 @@ export function TodayCustomizer({ layout, metrics, available }: { layout: TodayL
             </div>
           )}
           <div className="sticky bottom-0 -mx-5 mt-1 flex gap-2 bg-[var(--glass-thick)] px-5 pt-2 pb-1 backdrop-blur-xl">
-            <button type="button" disabled={busy} onClick={() => { const next = [...order]; save({ order: layout.order.map((id) => (isAvail(id) ? next.shift()! : id)), hidden: [...layout.hidden.filter((id) => !isAvail(id)), ...hidden.filter(isAvail)], favorites: favs }, close); }} className="pressable flex-1 rounded-full bg-ink py-2.5 text-[15px] font-semibold text-bg disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
+            <button type="button" disabled={busy} onClick={() => { const next = [...order]; save({ order: layout.order.map((id) => (isAvail(id) ? next.shift()! : id)), hidden: [...layout.hidden.filter((id) => !isAvail(id)), ...hidden.filter(isAvail)], favorites: favs }, close); }} className="pressable flex-1 rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
             <button type="button" disabled={busy} onClick={() => { if (confirm("Use the recommended layout? Your card order and hidden cards are replaced.")) void save(null, close); }} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold">Recommended layout</button>
           </div>
         </div>

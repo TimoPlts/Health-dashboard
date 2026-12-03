@@ -26,6 +26,6 @@ export const shiftDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:0
 export const MISSING_LABEL: Partial<Record<keyof Nutrients, string>> = { kcal: "calories", protein: "protein", carbs: "carbs", fat: "fat", fibre: "fibre", sugars: "sugars", satFat: "saturated fat", salt: "salt" };
 
 export const fieldCls = "num h-11 w-full min-w-0 rounded-[12px] bg-[var(--fill-2)] px-3 text-[16px] outline-none focus-visible:shadow-[0_0_0_2px_var(--ink-3)]";
-export const primaryBtn = "pressable flex h-12 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[16px] font-semibold text-bg disabled:opacity-40";
+export const primaryBtn = "pressable flex h-12 items-center justify-center gap-1.5 rounded-full bg-tint px-5 text-[16px] font-semibold text-on-tint disabled:opacity-40";
 export const secondaryBtn = "pressable inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--fill-2)] px-4 text-[14px] font-semibold";
-export const chipCls = (on: boolean) => `pressable rounded-full px-3 py-1.5 text-[13px] font-semibold ${on ? "bg-ink text-bg" : "bg-[var(--fill-2)] text-ink-2"}`;
+export const chipCls = (on: boolean) => `pressable rounded-full px-3 py-1.5 text-[13px] font-semibold ${on ? "bg-tint text-on-tint" : "bg-[var(--fill-2)] text-ink-2"}`;

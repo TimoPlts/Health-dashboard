@@ -9,6 +9,7 @@ import { rescheduleFromSettings } from "@/server/sync/scheduler";
 import { computeDerived } from "@/server/analytics/derive";
 import { env } from "@/server/env";
 import { sql } from "drizzle-orm";
+import { WEEK_INDICATORS } from "@/lib/week-strip";
 
 const Body = z.object({
   sleepNeedMin: z.number().int().min(300).max(660).optional(),
@@ -28,6 +29,7 @@ const Body = z.object({
     wakeMin: z.number().int().min(0).max(1439).nullable(),
     weightKg: z.number().min(30).max(300).nullable(),
   }).partial().optional(),
+  weekStrip: z.enum(WEEK_INDICATORS).optional(),
   todayLayout: z.object({
     order: z.array(z.string().max(32)).max(20),
     hidden: z.array(z.string().max(32)).max(20),
@@ -45,6 +47,7 @@ export async function POST(req: Request) {
   if (p.data.sleepNeedMin !== undefined) setSetting(d, "sleepNeedMin", p.data.sleepNeedMin);
   if (p.data.rawRetentionDays !== undefined) setSetting(d, "rawRetentionDays", p.data.rawRetentionDays);
   if (p.data.backupKeep !== undefined) setSetting(d, "backupKeep", p.data.backupKeep);
+  if (p.data.weekStrip !== undefined) setSetting(d, "weekStrip", p.data.weekStrip);
   if (p.data.goals) setSetting(d, "goals", { ...getSettings(d).goals, ...p.data.goals });
   if (p.data.todayLayout === null) deleteSetting(d, "todayLayout"); // reset to the default layout
   else if (p.data.todayLayout) setSetting(d, "todayLayout", resolveLayout(p.data.todayLayout as Partial<TodayLayout>, new Set(METRICS.map((m) => m.id))));

@@ -58,7 +58,7 @@ export function TurnOnButton({ feature }: { feature: FeatureKey }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
-    <button type="button" disabled={busy} className="pressable h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-[var(--bg)] disabled:opacity-50"
+    <button type="button" disabled={busy} className="pressable h-11 rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint disabled:opacity-50"
       onClick={async () => { setBusy(true); const on: Partial<FeatureFlags> = { [feature]: true }; if (feature === "routines") on.nutrition = true; if (await save({ on })) router.refresh(); setBusy(false); }}>
       Turn on {FEATURE_INFO[feature].label}
     </button>
@@ -82,7 +82,7 @@ export function Onboarding() {
       <div className="flex flex-col gap-3">
         <p className="text-[15px] text-ink-2">Connect Google Health now to import your wearable&apos;s data, or do it later in Settings. Everything else works without it.</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="pressable h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-[var(--bg)]" onClick={() => router.push("/settings#connections")}>Connect Google Health</button>
+          <button type="button" className="pressable h-11 rounded-full bg-tint px-5 text-[15px] font-semibold text-on-tint" onClick={() => router.push("/settings#connections")}>Connect Google Health</button>
           <button type="button" className="pressable h-11 rounded-full bg-[var(--fill-2)] px-5 text-[15px] font-semibold" onClick={() => router.push("/")}>Later</button>
         </div>
       </div>
