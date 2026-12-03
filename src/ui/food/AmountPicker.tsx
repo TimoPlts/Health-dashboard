@@ -31,7 +31,6 @@ export function AmountPicker({ food, date, today, meal, meals, initial, usual, g
   const [servingLabel, setServingLabel] = useState<string | null>(initial?.servingLabel ?? food.servings[0]?.label ?? null);
   const [qty, setQty] = useState(String(initial?.quantity ?? grams ?? (startUnit === "serving" ? 1 : 100)));
   const [mealId, setMealId] = useState(meal);
-  const [time, setTime] = useState("");
   const [fav, setFav] = useState(food.favourite);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -48,7 +47,7 @@ export function AmountPicker({ food, date, today, meal, meals, initial, usual, g
       if (s.ok) onLogged(s.ids); else setErr(s.error);
       return;
     }
-    const r = await post<{ id?: string; ids?: string[] }>("/api/food/diary", { action: "log", date, meal: mealId, foodId: food.id, amount: { quantity: q, unit, servingLabel: unit === "serving" ? servingLabel : null }, time: time || undefined });
+    const r = await post<{ id?: string; ids?: string[] }>("/api/food/diary", { action: "log", date, meal: mealId, foodId: food.id, amount: { quantity: q, unit, servingLabel: unit === "serving" ? servingLabel : null }});
     if (!r.ok) { setErr(r.error); return; }
     onLogged(r.data.ids ?? (r.data.id ? [r.data.id] : []));
   });
@@ -116,16 +115,12 @@ export function AmountPicker({ food, date, today, meal, meals, initial, usual, g
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Meal">
         {meals.map((m) => <button key={m.id} type="button" className={chipCls(mealId === m.id)} aria-pressed={mealId === m.id} onClick={() => setMealId(m.id)}>{m.name}</button>)}
       </div>
-      {!submit && <label className="flex items-center gap-3 text-[14px] text-ink-2">
-        <Icon name="clock" size={18} /> Time (optional)
-        <input type="time" aria-label="Time eaten (optional)" value={time} onChange={(e) => setTime(e.target.value)} className="num h-10 rounded-[10px] bg-[var(--fill-2)] px-2 text-[15px]" />
-      </label>}
 
       {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onBack} className={secondaryBtn}>Back</button>
         {onEdit && <button type="button" onClick={onEdit} className={secondaryBtn} aria-label="Edit food values"><Icon name="edit" size={16} /></button>}
-        <button type="button" disabled={(!valid && food.kind !== "meal") || pending} onClick={log} className={cx(primaryBtn, "flex-1")}>{pending ? "Adding…" : submitLabel ?? (date > today ? "Add as planned" : "Add to diary")}</button>
+        <button type="button" disabled={(!valid && food.kind !== "meal") || pending} onClick={log} className={cx(primaryBtn, "flex-1")}>{pending ? "Adding…" : submitLabel ?? "Add to diary"}</button>
       </div>
     </div>
   );

@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { foodPicker, nutritionDay } from "@/server/analytics/nutrition";
+import { earlierPlanned, foodPicker, nutritionDay } from "@/server/analytics/nutrition";
 import { Glass, LargeTitle, Page, SectionHeader } from "@/ui/kit";
 import { LogFoodBar } from "@/ui/food/LogFoodBar";
 import { WeekStrip } from "@/ui/WeekStrip";
 import { weekStripView } from "@/server/week-strip";
 import { featureState } from "@/server/features";
 import { suggestedMeal } from "@/server/views";
-import { fmtDayLong } from "@/ui/format";
+import { fmtDateShort, fmtDayLong } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { DaySummary, MicroRow } from "@/ui/food/Summary";
 import { DayActions, MealSection, WaterCard } from "@/ui/food/Diary";
@@ -22,7 +22,7 @@ export const metadata = { title: "Nutrition · Baseline" };
 const AHEAD_DAYS = 14;
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-/** Food diary for one day: what you ate against your own targets, meal by meal; planned food kept apart. */
+/** Food diary for one day: what you ate against your own targets, meal by meal. */
 export default async function NutritionPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const off = featureGate("nutrition"); // this part of Baseline may be turned off (lib/features.ts)
   if (off) return off;
@@ -32,6 +32,8 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
   const raw = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : c.today;
   const date = raw > latest ? latest : raw;
   const v = nutritionDay(c.db, date, c.today, c.tz, c.fb);
+  const earlier = earlierPlanned(c.db);
+  const others = earlier.days.filter((d) => d.date !== date);
   const picker = foodPicker(c.db, c.today);
   const empty = v.meals.every((m) => m.entries.length === 0);
   const rc = routineContext(c.db, date);
@@ -41,7 +43,7 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page accent="food">
-      <LargeTitle eyebrow={`${fmtDayLong(date)}${v.future ? " · planned" : ""}`} title="Nutrition" trailing={
+      <LargeTitle eyebrow={fmtDayLong(date)} title="Nutrition" trailing={
         <span className="flex items-center gap-2">
           <Link href="/nutrition/trends" transitionTypes={["nav-forward"]} aria-label="Nutrition trends" className="pressable glass glass-pill grid size-9 place-items-center"><Icon name="trends" size={19} /></Link>
           <Link href="/nutrition/foods" transitionTypes={["nav-forward"]} aria-label="Foods, recipes and meals" className="pressable glass glass-pill grid size-9 place-items-center"><Icon name="food" size={19} /></Link>
@@ -60,6 +62,16 @@ export default async function NutritionPage({ searchParams }: { searchParams: Pr
         )}
         {!v.targets.kcal && !v.targets.protein && <p className="text-[12px] text-ink-3">No targets set. Add your own under <span className="font-semibold">Targets &amp; meals</span> (gear icon); Baseline does not assume any.</p>}
       </Glass>
+
+      {others.length > 0 && (
+        // Entries planned before rc.8 are kept and never counted until you decide (count or delete each one).
+        <div role="note" className="surface mt-3 rounded-[var(--radius-md)] px-4 py-3 text-[13px] text-ink-2">
+          <span className="font-semibold text-ink">{earlier.count} {earlier.count === 1 ? "entry" : "entries"} planned earlier, not counted.</span>{" "}
+          Open them to count or delete:{" "}
+          {others.slice(0, 4).map((d, i) => <span key={d.date}>{i > 0 && ", "}<Link href={`/nutrition?date=${d.date}`} className="font-semibold text-tint">{fmtDateShort(Date.parse(`${d.date}T12:00:00Z`), "UTC")}</Link> ({d.n})</span>)}
+          {others.length > 4 && ` and ${others.length - 4} more days`}
+        </div>
+      )}
 
       {/* The day's main actions: search (recent foods, favourites, library), the barcode scanner, favourites. */}
       <LogFoodBar date={date} today={c.today} meal={meal} meals={v.settings.meals} picker={picker} />

@@ -54,7 +54,7 @@ export default async function RoutinesPage({ searchParams }: { searchParams: Pro
               return <div key={d} className="min-w-0"><div className="text-[12px] font-semibold text-ink-3">{WEEKDAY_SHORT[d]}</div><div className="mt-1 truncate text-[11px] font-semibold" title={r?.name}>{r ? r.name : "—"}</div></div>;
             })}
           </Glass>
-          <p className="mt-2 px-1 text-[12px] text-ink-3">Today and Nutrition offer the routine of the day. Nothing is logged until you apply it, and applied food is planned unless you choose already eaten.</p>
+          <p className="mt-2 px-1 text-[12px] text-ink-3">Today and Nutrition offer the routine of the day. Nothing is logged until you apply it; applied food counts for that day.</p>
         </>
       )}
     </Page>

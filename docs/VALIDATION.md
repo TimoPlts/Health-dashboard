@@ -16,7 +16,7 @@ Baseline is validated at two levels, and they are reported separately:
 | Empty (first start / after delete-all) | No errors. Steps, vitals, weight and intake are `null`, never 0 |
 | Incomplete Fitbit data | Heart rate on 2 of 6 days with a 6 h off-wrist gap, steps on one day, a night with neither stages nor summary, one lone HRV sample. Gaps stay missing; the night's sleep time is unknown, not 0 |
 | Duplicate measurements | Steps and zone minutes from the reconciled stream **and** a phone are counted once (**fixed in 0.8.1**, see below). Without a reconciled source the larger source is used, never the sum. A scale reading plus a manual entry give one daily weight (the morning rule), and an identical manual entry is refused as a duplicate. Two overlapping main sleep sessions give one night, not two added together |
-| Missing nutrition values | A food without energy: the day total counts it as "1 without calories" and the day is left out of energy balance. Planned food is never counted |
+| Missing nutrition values | A food without energy: the day total counts it as "1 without calories" and the day is left out of energy balance. Food planned with a version before rc.8 is never counted until you count it |
 | DST | The 23 h and 25 h days in Brussels (2026-03-29, 2026-10-25) and the day after each |
 | **Every historical schema** | A database created at each earlier migration (0000 … 0004, i.e. every released version), filled with heart rate, a weigh-in and a setting, then opened by the current version. Every migration is applied, `quick_check` is ok, the data is intact and every read model runs |
 

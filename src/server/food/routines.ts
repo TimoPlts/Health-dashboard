@@ -9,7 +9,7 @@ import { entriesFor, nextSort, resolveServing, type Amount } from "./diary";
 
 /**
  * Daily routines storage (routines@1; rules in src/lib/nutrition/routines.ts). Extends the existing copy-day and
- * saved-meal features: a routine is a saved day with names, weekdays and supplements, applied as planned food.
+ * saved-meal features: a routine is a saved day with names, weekdays and supplements, applied as food that counts.
  */
 type R<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 export type ItemInput =
@@ -170,20 +170,21 @@ export function activeApplications(db: DB, date: string) {
 
 export type ApplyResult =
   | { ok: true; applicationId: string; ids: string[]; supplements: number; replaced: number }
-  | { ok: false; error: string; reason?: "conflict" | "duplicate" | "future_eaten" | "empty"; planned?: number; eaten?: number };
+  | { ok: false; error: string; reason?: "conflict" | "duplicate" | "empty"; planned?: number; eaten?: number };
 
 /** Apply a routine to a date (rules: src/lib/nutrition/routines.ts → checkApply). */
-export function applyRoutine(db: DB, input: { routineId: string; date: string; today: string; status: ApplyStatus; mode?: ApplyMode; force?: boolean }, now = Date.now()): ApplyResult {
+export function applyRoutine(db: DB, input: { routineId: string; date: string; today: string; status?: ApplyStatus; mode?: ApplyMode; force?: boolean }, now = Date.now()): ApplyResult {
+  const status: ApplyStatus = input.status ?? "eaten";
   const r = getRoutine(db, input.routineId);
   if (!r) return { ok: false, error: "Routine not found." };
   const existing = entriesFor(db, input.date);
   const check = checkApply({
-    items: r.items.length, supplements: r.supplementIds.length, date: input.date, today: input.today, status: input.status, mode: input.mode, force: input.force,
+    items: r.items.length, supplements: r.supplementIds.length, date: input.date, today: input.today, status, mode: input.mode, force: input.force,
     existing: { planned: existing.filter((e) => e.status === "planned").length, eaten: existing.filter((e) => e.status === "eaten").length },
     alreadyApplied: activeApplications(db, input.date).some((a) => a.routineId === r.id),
   });
   if (!check.ok) {
-    const msg = { conflict: "This day already has food.", duplicate: `${r.name} is already applied to this day.`, future_eaten: "Food on a future day can only be planned.", empty: "This routine is empty." }[check.reason];
+    const msg = { conflict: "This day already has food.", duplicate: `${r.name} is already applied to this day.`, empty: "This routine is empty." }[check.reason];
     return { ok: false, error: msg, reason: check.reason, ...(check.reason === "conflict" ? { planned: check.planned, eaten: check.eaten } : {}) };
   }
   const applicationId = crypto.randomUUID();
@@ -201,7 +202,7 @@ export function applyRoutine(db: DB, input: { routineId: string; date: string; t
       d.insert(t.diaryEntries).values({
         id, date: input.date, meal: it.meal, sort: nextSort(d, input.date, it.meal), foodId: it.foodId, kind: it.kind, name: it.name, brand: it.brand,
         basis: it.basis, per: it.per, quantity: it.quantity, unit: it.unit, servingLabel: it.servingLabel, servingAmount: it.servingAmount,
-        status: input.status, timeMs: null, createdAt: now, updatedAt: now,
+        status, timeMs: null, createdAt: now, updatedAt: now,
       }).run();
       ids.push(id);
     }
@@ -211,7 +212,7 @@ export function applyRoutine(db: DB, input: { routineId: string; date: string; t
       planned += d.insert(t.supplementPlans).values({ date: input.date, supplementId: s, applicationId, createdAt: now }).onConflictDoNothing().run().changes;
     }
     d.insert(t.routineApplications).values({
-      id: applicationId, routineId: r.id, routineName: r.name, date: input.date, status: input.status, mode: input.mode ?? "append",
+      id: applicationId, routineId: r.id, routineName: r.name, date: input.date, status, mode: input.mode ?? "append",
       entryIds: ids, replaced: replaced as unknown as Record<string, unknown>[], supplementIds: r.supplementIds, appliedAt: now,
     }).run();
   });

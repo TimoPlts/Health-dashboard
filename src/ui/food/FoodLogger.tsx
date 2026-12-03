@@ -179,7 +179,7 @@ function Home({ hideQuick, date, today, meal, meals, picker, onScan, onQuick, on
 
   return (
     <>
-      {date !== today && <p className="-mt-2 text-[13px] text-ink-3">To {mealName}{date !== today ? ` · ${date > today ? "planned for " : ""}${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(`${date}T12:00:00Z`))}` : ""}</p>}
+      {date !== today && <p className="-mt-2 text-[13px] text-ink-3">To {mealName}{date !== today ? ` · ${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(`${date}T12:00:00Z`))}` : ""}</p>}
       <div className="flex gap-2">
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-[14px] bg-[var(--fill-2)] px-3">
           <Icon name="search" size={18} className="shrink-0 text-ink-3" />

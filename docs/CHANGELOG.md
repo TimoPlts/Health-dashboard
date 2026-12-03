@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.0-rc.8 — 2026-12-03 (simpler food logging, nutrition rings)
+- **Simpler logging:** no time field and no eaten/planned choice. Every entry you add counts for its day: search,
+  barcode scan, quick calories, recipes, saved meals, copies and daily routines (a routine's food now counts too;
+  supplements from a routine are still only scheduled). Editing amount, meal and day, and deleting, work as before.
+- **Entries planned with an earlier version are kept and never counted silently:** no schema change and no rewrite.
+  They are marked "Planned earlier, not counted" in the diary; open one to **Count it** or delete it, and the
+  Nutrition page lists the days that still have them. Copies of one count where they land.
+- **Rings for calories and macros** on Today and Nutrition: one calorie ring (calories left; eaten / target underneath)
+  and three macro rings (eaten; of target; left or over). Missing targets show an empty track, not a share; over a
+  target the ring is full and the excess is named. Concept D surfaces, typography and navigation unchanged.
+- Tests: 9 new integration tests (tests/integration/diary-simplified.test.ts), also on the iPhone database engine.
+
 ## 1.0.0-rc.7 — 2026-12-03 (header: the configuration verified on the iPhone)
 - **No spacing change:** on rc.6 the owner found the top text sharp with 0 px extra space. The display test showed
   the installed app kept the translucent status bar (iOS remembered the style from when the icon was added), so the

@@ -141,6 +141,15 @@ export function nutritionCard(db: DB, today: string, tz: string, fb: number) {
   return { eaten: d.eaten, targets: d.targets, remainingKcal: d.remainingKcal, complete: d.complete, water: d.water, entries: d.meals.reduce((a, m) => a + m.entries.filter((e) => e.status === "eaten").length, 0) };
 }
 
+/**
+ * Entries planned with a version before rc.8, which had an eaten/planned choice. They are kept and never counted
+ * until you count or delete them (no silent change of history). Newest first; the Nutrition page lists them.
+ */
+export function earlierPlanned(db: DB): { count: number; days: { date: string; n: number }[] } {
+  const days = db.$client.prepare("select date, count(*) n from diary_entries where status = 'planned' group by date order by date desc").all() as { date: string; n: number }[];
+  return { count: days.reduce((a, d) => a + d.n, 0), days };
+}
+
 /** Per-day intake for the calendar and reports: only days with eaten entries; complete flag included. */
 export function intakeByDay(db: DB, from: string, to: string) {
   const m = new Map<string, { kcal: number | null; protein: number | null; complete: boolean; count: number; missingKcal: number }>();

@@ -59,7 +59,8 @@ All on FICTIONAL data, in an isolated temporary home, with every outbound connec
   - OFF client against mocked HTTP: 200/404/429/503/junk/network error, rate limit, query sanitising, image validation;
   - duplicate barcodes and names, offline search, local corrections vs provider record, refresh keeps corrections, reset;
   - **history unchanged after edit / refresh / delete**;
-  - units, quick entries, planned vs eaten, copy, recipes and saved meals;
+  - units, quick entries, copy, recipes and saved meals; rc.8: every entry counts, entries planned with an earlier
+    version are kept and never counted silently (tests/integration/diary-simplified.test.ts);
   - energy balance only on complete days;
   - backup / export / delete-all include the nutrition tables;
   - migration 0005 on a 0.7.1 database.

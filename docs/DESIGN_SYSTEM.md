@@ -45,6 +45,16 @@ with 13 px secondary text; labels 12.5–13/500.
 
 **Tab bar.** A compact Liquid Glass capsule sized to its tabs (66–70 pt each), indigo lens on the active tab.
 
+
+### Nutrition rings (rc.8)
+- **One calorie ring** (neutral ink; the warning colour when over target) with calories left in the centre and
+  "eaten / target" underneath, beside **three macro rings** (protein rose, carbs amber, fat blue: the same identity
+  colours as every nutrition chart) with grams eaten in the centre and "of N g" and "N g left / over" underneath.
+- Today (`compact`) 104 / 52 px, Nutrition 124 / 60 px; the macro rings shrink on narrow phones. Rounded ends, the
+  ring draw-in animation (off with reduced motion).
+- **No target:** an empty dashed track, never a share of an assumed target. **Over:** a full ring, the excess in text.
+- Each ring is one image for screen readers with the full sentence (eaten, target, left or over, partial).
+
 ## Principles (0.x)
 1. **Numbers first.** One hero number per card, large and tabular. Units are small and secondary. Missing values are “—”, never 0.
 2. **Colour means something.** One accent per domain: recovery (green), sleep (indigo), load (orange), heart (coral), activity (amber), vitals (teal), body (lilac). Values and labels stay in ink; colour identifies (rings, strokes, icons). Everything else is neutral glass.
@@ -139,7 +149,7 @@ Generic dashboard grids, neon/glow everywhere, random purple gradients, emoji ic
 | **Search results** | one list; each row has a neutral label badge naming its kind (Generic, Mine, Product, Recipe, Meal, Open Food Facts). The badge never uses an accent colour |
 | **One-tap add** | the round ➕ at the end of a row adds the amount you use most; the row itself opens the amount picker with *Usual* / *Last* chips |
 | **Undo** | after any add or apply, a status line with an Undo button for 6 s (adds) or until the sheet closes (routines) |
-| **Questions, not errors** | a day that already has food, or a routine applied twice, is shown as a warn-tinted box with the choices (append, replace planned, cancel / apply again, cancel), never as a red error |
+| **Questions, not errors** | a day that already has food, or a routine applied twice, is shown as a warn-tinted box with the choices (append, replace entries planned earlier, cancel / apply again, cancel), never as a red error |
 | **Supplement checklist** | 36 pt circular tick (ok fill when taken), name, dose · time · state in text; skipped is struck through and labelled. Colour is never the only cue |
 | **Adherence strip** | 28 small cells, ok = taken, warn = skipped, outlined = scheduled without a record; an `img` role with a text summary for screen readers, and a legend |
 | **Reference data** | generic food values carry their source and markers ("not analysed", "traces", "< 0.5") in the detail disclosure |

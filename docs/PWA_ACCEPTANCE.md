@@ -67,6 +67,17 @@
 | H2 | The same in **dark mode** | Sharp | |
 | H3 | Display test readout: top safe area | Note the value: ___ px | |
 
+### rc.8: simpler food logging and nutrition rings
+
+| # | Step | Expected | Result |
+|---|---|---|---|
+| N1 | Nutrition → Add food → pick a food | Only amount and meal, then **Add to diary**; no time, no planned | |
+| N2 | Log by barcode, a recipe, a saved meal, and apply a daily routine | Each counts straight away in the rings | |
+| N3 | Open an entry: change amount, meal, day; delete one | All work; totals follow | |
+| N4 | A day with food you planned in an earlier version | "Planned earlier, not counted"; **Count it** counts it, delete removes it; nothing changes otherwise | |
+| N5 | Today and Nutrition rings, light and dark | Calories left at a glance; protein / carbs / fat readable; over target clearly shown | |
+| N6 | Targets & meals → clear a macro target | That ring shows "No target", no progress | |
+
 ## B. Windows → iPhone migration (real data, after B0)
 
 | # | Step | Expected | Result |

@@ -320,9 +320,15 @@ Independent flags, each shown with its reason. They are never combined into a di
 - **Units:**
   - grams for per-100 g foods, millilitres for per-100 ml foods, or a serving defined in g / ml;
   - g and ml are **not** converted into each other, because density is unknown.
-- **Planned entries:**
-  - Food logged on a future day is "planned" by default. You can also plan on today or a past day.
-  - Planned entries are shown apart and never counted as eaten.
+- **Every entry counts (rc.8):**
+  - Every entry you add counts for the day it is on, including a future day: manual, quick, scanned, recipe, saved meal,
+    copy and routine. There is no eaten/planned choice and no time of day.
+  - History, averages, the calendar and energy balance only use days up to today, so food on a future day never enters
+    them early.
+- **Planned with an earlier version (before rc.8):**
+  - Kept as they were (no migration rewrites them), marked "planned earlier, not counted", and never counted.
+  - You count one (it then counts for its day) or delete it; nothing happens to them otherwise. A copy of one is a new
+    entry and counts where it lands. The Nutrition page lists the days that still have them.
 - **Complete day:** your explicit mark that the day's log is complete. Only complete days feed averages, adherence and energy balance.
 
 ### RECIPE · `recipe@1` (`lib/nutrition/diary.ts → computeRecipe`)
@@ -383,7 +389,7 @@ Independent flags, each shown with its reason. They are never combined into a di
 ### ROUTINES · `routines@1` (`lib/nutrition/routines.ts`, `server/food/routines.ts`)
 - **Model:** a named list of diary-like items (meal, value snapshot, amount, unit) plus supplements, and optional weekdays (each weekday belongs to at most one routine).
 - **Totals:** sum of the items' snapshots (`nutrition@1` sum rules, missing counted).
-- **Apply:** planned by default; eaten only on request and only for today or earlier. A day with food → you choose append, replace planned (eaten entries never touched) or cancel. The same routine on the same day again → refused unless confirmed (an application counts while one of its entries is still on that day or one of its supplement plans remains). Never marks a day complete. Supplements become planned for that day, never taken. Each application is recorded and can be undone (removes what it added, restores planned entries it replaced).
+- **Apply:** the food is added to that day and counts (rc.8; before, planned by default). A day with food → you choose append, replace entries planned with an earlier version (counted entries never touched) or cancel. The same routine on the same day again → refused unless confirmed (an application counts while one of its entries is still on that day or one of its supplement plans remains). Never marks a day complete. Supplements become planned for that day, never taken. Each application is recorded and can be undone (removes what it added, restores planned entries it replaced).
 - **Independence:** editing a routine never changes logged days (entries are snapshots); editing an applied entry never changes the routine.
 - **Missing data:** quick entries without macros stay without macros; totals report them as missing.
 

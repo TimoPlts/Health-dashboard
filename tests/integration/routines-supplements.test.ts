@@ -96,10 +96,11 @@ describe("daily routines (routines@1)", () => {
     expect(kcalOf(THU)).toBeNull(); // planned food is not intake
     expect(nutritionDay(db, THU, TODAY, TZ, 3600).complete).toBe(false);
   });
-  it("refuses eaten food on a future day, and allows it on today", () => {
+  it("rc.8: applied food counts for its day, today or a future day (no eaten/planned choice)", () => {
     const rid = (createRoutine(db, { name: "Rest day", items: [{ foodId: RICE, amount: { quantity: 100, unit: "g" }, meal: "dinner" }] }, NOW) as { id: string }).id;
-    expect(applyRoutine(db, { routineId: rid, date: THU, today: TODAY, status: "eaten" }, NOW)).toMatchObject({ ok: false, reason: "future_eaten" });
-    expect(applyRoutine(db, { routineId: rid, date: TODAY, today: TODAY, status: "eaten" }, NOW).ok).toBe(true);
+    expect(applyRoutine(db, { routineId: rid, date: THU, today: TODAY }, NOW).ok).toBe(true); // default: counts
+    expect(kcalOf(THU)).toBe(155);
+    expect(applyRoutine(db, { routineId: rid, date: TODAY, today: TODAY }, NOW).ok).toBe(true);
     expect(kcalOf(TODAY)).toBe(155);
   });
   it("never changes a day with food silently: conflict → append or replace planned; eaten entries are kept", () => {

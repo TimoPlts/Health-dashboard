@@ -30,7 +30,7 @@ export function MealSection({ m, date, today, meals, picker }: { m: MealView; da
       <div className="flex items-center gap-3 px-4 pt-3.5 pb-2">
         <div className="min-w-0 flex-1">
           <h2 className="text-[17px] font-bold">{m.name}</h2>
-          <p className="num text-[12px] text-ink-3">{m.eaten.count ? `${kcalText(t.kcal)} kcal · P ${gText(t.protein)} · C ${gText(t.carbs)} · F ${gText(t.fat)}` : m.planned.count ? `${kcalText(m.planned.values.kcal)} kcal planned` : "Nothing logged"}</p>
+          <p className="num text-[12px] text-ink-3">{m.eaten.count ? `${kcalText(t.kcal)} kcal · P ${gText(t.protein)} · C ${gText(t.carbs)} · F ${gText(t.fat)}` : "Nothing logged"}{m.planned.count ? <span className="text-warn"> · {m.planned.count} planned earlier, not counted</span> : null}</p>
         </div>
         <Sheet title={`${m.name}: more`} triggerLabel={`More actions for ${m.name}`} triggerClassName="hit grid size-9 place-items-center rounded-full bg-[var(--fill-2)] text-ink-2" trigger={<Icon name="more" size={18} strokeWidth={2.4} />}>
           {(close) => <MealMenu m={m} date={date} today={today} meals={meals} close={close} onCopyFrom={(d) => { copyFrom(d); close(); }} />}
@@ -82,18 +82,18 @@ function MealMenu({ m, date, today, meals, close, onCopyFrom }: { m: MealView; d
           <div className="grid gap-2">
             <span className="text-[13px] font-semibold text-ink-3">Copy this meal to</span>
             <div className="flex gap-2"><input type="date" aria-label="Copy to day" value={to} onChange={(e) => setTo(e.target.value)} className={cx(fieldCls, "flex-1")} />
-              <button type="button" disabled={pending} className={secondaryBtn} onClick={() => run({ action: "copy", ids, toDate: to }, to > today ? "Copied as planned." : "Copied.")}>Copy</button></div>
+              <button type="button" disabled={pending} className={secondaryBtn} onClick={() => run({ action: "copy", ids, toDate: to }, "Copied.")}>Copy</button></div>
           </div>
           <div className="grid gap-2">
             <span className="text-[13px] font-semibold text-ink-3">Save as a meal to log in one tap</span>
             <div className="flex gap-2"><input aria-label="Meal name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={cx(fieldCls.replace("num ", ""), "flex-1")} />
               <button type="button" disabled={pending} className={secondaryBtn} onClick={saveMeal}>Save</button></div>
           </div>
-          {m.entries.some((e) => e.status === "planned") && date <= today && (
+          {m.entries.some((e) => e.status === "planned") && (
             <button type="button" disabled={pending} className={secondaryBtn} onClick={() => start(async () => {
               for (const e of m.entries.filter((x) => x.status === "planned")) await post("/api/food/diary", { action: "update", id: e.id, status: "eaten" });
-              setMsg("Marked as eaten."); router.refresh();
-            })}>Mark planned foods as eaten</button>
+              setMsg("Counted."); router.refresh();
+            })}>Count the {m.entries.filter((e) => e.status === "planned").length} planned earlier</button>
           )}
           <button type="button" disabled={pending} className="pressable h-11 rounded-full text-[14px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]" onClick={() => { if (confirm(`Delete all ${ids.length} entries in ${m.name}?`)) run({ action: "delete", ids }, "Deleted."); }}>Delete all entries in {m.name}</button>
         </>
@@ -112,7 +112,7 @@ function EntryRow({ e, date, today, meals }: { e: DiaryEntryView; date: string; 
         <div className="flex min-h-[54px] items-center gap-3 px-4 py-2">
           <span className="min-w-0 flex-1">
             <span className={cx("block truncate text-[15px] font-semibold", e.status === "planned" && "text-ink-2")}>{e.name}</span>
-            <span className="block truncate text-[12px] text-ink-3">{[e.status === "planned" ? "Planned" : null, unitLabel(e.unit, e.quantity, e.servingLabel), e.brand, e.time].filter(Boolean).join(" · ")}</span>
+            <span className="block truncate text-[12px] text-ink-3">{e.status === "planned" && <span className="font-semibold text-warn">Planned earlier, not counted · </span>}{[unitLabel(e.unit, e.quantity, e.servingLabel), e.brand].filter(Boolean).join(" · ")}</span>
           </span>
           <span className="text-right">
             <span className={cx("num block text-[15px] font-semibold", e.nutrients.kcal === null && "text-warn")}>{e.nutrients.kcal === null ? "? kcal" : `${kcalText(e.nutrients.kcal)}`}</span>
@@ -133,8 +133,6 @@ function EntryEditor({ e, date, today, meals, close }: { e: DiaryEntryView; date
   const [qty, setQty] = useState(String(e.quantity));
   const [meal, setMeal] = useState(e.meal);
   const [day, setDay] = useState(date);
-  const [status, setStatus] = useState(e.status);
-  const [time, setTime] = useState(e.time ?? "");
   const [quick, setQuick] = useState({ name: e.name, kcal: String(e.per.kcal ?? ""), protein: String(e.per.protein ?? ""), carbs: String(e.per.carbs ?? ""), fat: String(e.per.fat ?? "") });
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -145,7 +143,7 @@ function EntryEditor({ e, date, today, meals, close }: { e: DiaryEntryView; date
     const values = e.kind === "quick" ? { ...EMPTY_NUTRIENTS, kcal: parseNum(quick.kcal), protein: parseNum(quick.protein), carbs: parseNum(quick.carbs), fat: parseNum(quick.fat) } : undefined;
     const r = await post("/api/food/diary", {
       action: "update", id: e.id, amount: e.kind === "quick" ? undefined : { quantity: q, unit, servingLabel: unit === "serving" ? e.servingLabel : null },
-      meal, date: day, status: day > today ? "planned" : status, time: time || null, values, name: e.kind === "quick" ? quick.name : undefined,
+      meal, date: day, values, name: e.kind === "quick" ? quick.name : undefined,
     });
     if (!r.ok) { setErr(r.error); return; }
     router.refresh(); close();
@@ -184,14 +182,12 @@ function EntryEditor({ e, date, today, meals, close }: { e: DiaryEntryView; date
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Move to meal">
         {meals.map((m) => <button key={m.id} type="button" className={chipCls(meal === m.id)} aria-pressed={meal === m.id} onClick={() => setMeal(m.id)}>{m.name}</button>)}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="grid gap-1 text-[12px] font-semibold text-ink-3">Day<input type="date" aria-label="Day" value={day} onChange={(x) => x.target.value && setDay(x.target.value)} className={fieldCls} /></label>
-        <label className="grid gap-1 text-[12px] font-semibold text-ink-3">Time (optional)<input type="time" aria-label="Time" value={time} onChange={(x) => setTime(x.target.value)} className={fieldCls} /></label>
-      </div>
-      {day <= today && (
-        <div className="flex gap-1.5" role="group" aria-label="Status">
-          <button type="button" className={chipCls(status === "eaten")} aria-pressed={status === "eaten"} onClick={() => setStatus("eaten")}>Eaten</button>
-          <button type="button" className={chipCls(status === "planned")} aria-pressed={status === "planned"} onClick={() => setStatus("planned")}>Planned</button>
+      <label className="grid gap-1 text-[12px] font-semibold text-ink-3">Day<input type="date" aria-label="Day" value={day} onChange={(x) => x.target.value && setDay(x.target.value)} className={fieldCls} /></label>
+      {e.status === "planned" && (
+        // Planned with an earlier version (before rc.8): kept and not counted until you decide. Never counted silently.
+        <div role="note" className="flex flex-col gap-2 rounded-[var(--radius-md)] bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] p-3">
+          <p className="text-[13px] text-ink-2"><span className="font-semibold text-ink">Planned earlier, not counted.</span> Did you eat it? Count it for this day, or delete it.</p>
+          <button type="button" disabled={pending} onClick={() => act({ action: "update", id: e.id, status: "eaten" })} className={secondaryBtn}>Count it</button>
         </div>
       )}
       {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
@@ -212,7 +208,7 @@ export function DayActions({ date, today, complete, empty }: { date: string; tod
   const toggle = () => start(async () => { const r = await post("/api/food/diary", { action: "complete", date, complete: !complete }); if (!r.ok) setMsg(r.error); router.refresh(); });
   const copyDay = () => start(async () => {
     const r = await post<{ ids: string[] }>("/api/food/diary", { action: "copyDay", fromDate: shiftDay(date, -1), toDate: date });
-    setMsg(r.ok ? (r.data.ids.length ? `Copied ${r.data.ids.length} entries from the day before${date > today ? " as planned" : ""}.` : "The day before has no entries.") : r.error);
+    setMsg(r.ok ? (r.data.ids.length ? `Copied ${r.data.ids.length} entries from the day before.` : "The day before has no entries.") : r.error);
     router.refresh();
   });
   return (

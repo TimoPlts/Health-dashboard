@@ -30,13 +30,12 @@ const totalsText = (r: Pick<RoutineSummary, "kcal" | "protein" | "missingKcal">)
 type Conflict = { planned: number; eaten: number };
 
 /**
- * Apply a routine to a date. Planned by default; "already eaten" only for today or earlier. A day with food asks
- * first (add to it / replace planned food / cancel); applying the same routine twice asks for confirmation. Undo.
+ * Apply a routine to a date: its food is added to the day and counts (rc.8). A day with food asks first (add to it /
+ * replace entries planned with an earlier version / cancel); applying the same routine twice asks for confirmation. Undo.
  */
 export function ApplyRoutine({ routines, date, today, assignedId, close }: { routines: RoutineSummary[]; date: string; today: string; assignedId: string | null; close: () => void }) {
   const router = useRouter();
   const [id, setId] = useState(assignedId ?? routines[0]?.id ?? "");
-  const [status, setStatus] = useState<"planned" | "eaten">("planned");
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [duplicate, setDuplicate] = useState(false);
   const [done, setDone] = useState<{ msg: string; applicationId: string } | null>(null);
@@ -45,7 +44,7 @@ export function ApplyRoutine({ routines, date, today, assignedId, close }: { rou
   const r = routines.find((x) => x.id === id);
   const apply = (mode?: "append" | "replace", force?: boolean) => start(async () => {
     setErr(null);
-    const res = await post<{ applicationId: string; ids: string[]; supplements: number; replaced: number }>("/api/food/routines", { action: "apply", id, date, status, mode, force });
+    const res = await post<{ applicationId: string; ids: string[]; supplements: number; replaced: number }>("/api/food/routines", { action: "apply", id, date, mode, force });
     if (!res.ok) {
       const d = res.data as { reason?: string; planned?: number; eaten?: number };
       if (d.reason === "conflict") { setConflict({ planned: d.planned ?? 0, eaten: d.eaten ?? 0 }); return; }
@@ -53,9 +52,9 @@ export function ApplyRoutine({ routines, date, today, assignedId, close }: { rou
       setErr(res.error); return;
     }
     setConflict(null); setDuplicate(false);
-    const parts = [`${res.data.ids.length} ${res.data.ids.length === 1 ? "food" : "foods"} ${status === "planned" ? "planned" : "logged as eaten"}`];
+    const parts = [`${res.data.ids.length} ${res.data.ids.length === 1 ? "food" : "foods"} added`];
     if (res.data.supplements) parts.push(`${res.data.supplements} supplement${res.data.supplements === 1 ? "" : "s"} scheduled`);
-    if (res.data.replaced) parts.push(`${res.data.replaced} planned replaced`);
+    if (res.data.replaced) parts.push(`${res.data.replaced} planned earlier replaced`);
     setDone({ msg: `${r?.name}: ${parts.join(", ")}.`, applicationId: res.data.applicationId });
     router.refresh();
   });
@@ -91,16 +90,12 @@ export function ApplyRoutine({ routines, date, today, assignedId, close }: { rou
           </button>
         ))}
       </div>
-      <div className="flex gap-1.5" role="group" aria-label="Log as">
-        <button type="button" className={chipCls(status === "planned")} aria-pressed={status === "planned"} onClick={() => setStatus("planned")}>Planned</button>
-        {date <= today && <button type="button" className={chipCls(status === "eaten")} aria-pressed={status === "eaten"} onClick={() => setStatus("eaten")}>Already eaten</button>}
-      </div>
-      <p className="text-[12px] text-ink-3">{status === "planned" ? "Planned food does not count as eaten until you mark it. Supplements are scheduled, not ticked off." : "Everything is logged as eaten now. Supplements are still only scheduled."}</p>
+      <p className="text-[12px] text-ink-3">The food is added to this day and counts. Change or delete any of it in the diary. Supplements are scheduled, not ticked off.</p>
       {conflict && (
         <div role="alert" className="flex flex-col gap-2 rounded-[18px] bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] p-3">
-          <p className="text-[14px] font-semibold">This day already has food ({[conflict.eaten ? `${conflict.eaten} eaten` : null, conflict.planned ? `${conflict.planned} planned` : null].filter(Boolean).join(", ")}).</p>
+          <p className="text-[14px] font-semibold">This day already has food ({[conflict.eaten ? `${conflict.eaten} logged` : null, conflict.planned ? `${conflict.planned} planned earlier, not counted` : null].filter(Boolean).join(", ")}).</p>
           <button type="button" disabled={pending} onClick={() => apply("append")} className={secondaryBtn}>Add to what is there</button>
-          {conflict.planned > 0 && <button type="button" disabled={pending} onClick={() => apply("replace")} className={secondaryBtn}>Replace the {conflict.planned} planned {conflict.planned === 1 ? "food" : "foods"}{conflict.eaten ? " (eaten food stays)" : ""}</button>}
+          {conflict.planned > 0 && <button type="button" disabled={pending} onClick={() => apply("replace")} className={secondaryBtn}>Replace the {conflict.planned} planned earlier{conflict.eaten ? " (logged food stays)" : ""}</button>}
           <button type="button" onClick={() => setConflict(null)} className="pressable h-10 text-[14px] font-semibold text-ink-2">Cancel</button>
         </div>
       )}
@@ -135,7 +130,7 @@ export function NewRoutine({ date, hasDay }: { date: string; hasDay: boolean }) 
       </label>
       {hasDay && <button type="button" disabled={pending} onClick={() => make(true)} className={primaryBtn}>Save {date} as a routine</button>}
       <button type="button" disabled={pending} onClick={() => make(false)} className={hasDay ? secondaryBtn : primaryBtn}>Start an empty routine</button>
-      {hasDay && <p className="text-[12px] text-ink-3">Saves every food of that day (eaten and planned) with its meal and amount, plus the supplements you took or planned.</p>}
+      {hasDay && <p className="text-[12px] text-ink-3">Saves every food of that day with its meal and amount, plus the supplements you took or planned.</p>}
       {err && <p role="alert" className={errText}>{err}</p>}
     </div>
   );

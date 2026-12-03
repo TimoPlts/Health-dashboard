@@ -3,9 +3,10 @@
  * Pure rules, shared with the future iPhone app:
  * - items carry a value snapshot (like diary entries), so applying is predictable and editing a routine never
  *   changes days already logged;
- * - applying adds planned food by default (not eaten); eaten only on request and never for a future day;
- * - a day that already has food is never changed silently: you choose append, replace planned, or cancel;
- *   eaten entries are never replaced;
+ * - applying adds the food to the day, where it counts (rc.8: no eaten/planned choice; earlier versions added
+ *   planned food by default);
+ * - a day that already has food is never changed silently: you choose append (or, where entries planned with an
+ *   earlier version remain, replace those) or cancel; counted entries are never replaced;
  * - the same routine applied to the same day twice is refused unless you confirm;
  * - a day is never marked complete by a routine; supplements are planned, never marked taken.
  */
@@ -47,7 +48,6 @@ export function reassignWeekdays<R extends { id: string; weekdays: readonly numb
 
 export type ApplyCheck =
   | { ok: true }
-  | { ok: false; reason: "future_eaten" }
   | { ok: false; reason: "conflict"; planned: number; eaten: number }
   | { ok: false; reason: "duplicate" }
   | { ok: false; reason: "empty" };
@@ -61,7 +61,6 @@ export function checkApply(input: {
   existing: { planned: number; eaten: number }; alreadyApplied: boolean;
 }): ApplyCheck {
   if (input.items + input.supplements === 0) return { ok: false, reason: "empty" };
-  if (input.status === "eaten" && input.date > input.today) return { ok: false, reason: "future_eaten" };
   if (input.alreadyApplied && !input.force) return { ok: false, reason: "duplicate" };
   if (input.existing.planned + input.existing.eaten > 0 && !input.mode) return { ok: false, reason: "conflict", ...input.existing };
   return { ok: true };

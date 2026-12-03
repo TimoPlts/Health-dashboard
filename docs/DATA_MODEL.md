@@ -37,7 +37,7 @@ Schema source of truth: `src/server/db/schema.ts`. Migrations: `src/server/db/mi
 | `recipe_items` | (recipe_id, idx) | recipe / saved-meal ingredients with a snapshot of their values |
 | `food_cache` | (provider, code) | provider records as received (validated) and "not found" answers; not personal, but deleted with everything else |
 | `food_images` | id | product images fetched by the server (≤ 300 KB each) |
-| `diary_entries` | id | one logged or planned food: date, meal, quantity + unit, **snapshot** of values (`per`), status eaten / planned, optional time |
+| `diary_entries` | id | one logged or planned food: date, meal, quantity + unit, **snapshot** of values (`per`), status eaten / planned (since rc.8 new entries are always eaten; planned rows from earlier versions are kept, not counted, until you count or delete them), time (no longer asked; kept where set) |
 | `diary_days` | date | you marked the day's log complete |
 | `water_entries` | id | water you logged (ml) |
 

@@ -17,11 +17,11 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("update"), id: Id, name: Name.optional(), note: Text(300).nullable().optional(), favourite: z.boolean().optional(), weekdays: Weekdays.optional(), items: z.array(Item).max(200).optional(), supplementIds: z.array(Id).max(50).optional() }),
   z.object({ action: z.literal("duplicate"), id: Id }),
   z.object({ action: z.literal("delete"), id: Id }),
-  z.object({ action: z.literal("apply"), id: Id, date: DateStr, status: z.enum(["eaten", "planned"]).optional(), mode: z.enum(["append", "replace"]).optional(), force: z.boolean().optional() }),
+  z.object({ action: z.literal("apply"), id: Id, date: DateStr, mode: z.enum(["append", "replace"]).optional(), force: z.boolean().optional() }),
   z.object({ action: z.literal("undo"), applicationId: Id }),
 ]);
 
-/** Days a routine can be applied to: the past and up to 60 days ahead (planned food), like the diary. */
+/** Days a routine can be applied to: the past and up to 60 days ahead, like the diary. */
 const MAX_AHEAD_DAYS = 60;
 
 /** Daily routines (routines@1): save, edit and apply full days of food and supplements. */
@@ -41,7 +41,8 @@ export async function POST(req: Request) {
     case "apply": {
       const limit = new Date(Date.parse(`${c.today}T00:00:00Z`) + MAX_AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
       if (b.date > limit) return NextResponse.json({ error: "That date is too far ahead." }, { status: 400 });
-      const r = applyRoutine(d, { routineId: b.id, date: b.date, today: c.today, status: b.status ?? "planned", mode: b.mode, force: b.force });
+      // rc.8: applied food counts for that day, like everything else you add.
+      const r = applyRoutine(d, { routineId: b.id, date: b.date, today: c.today, status: "eaten", mode: b.mode, force: b.force });
       // conflict and duplicate are questions for you, not errors: 409 with the details
       return r.ok ? NextResponse.json(r) : NextResponse.json(r, { status: r.reason === "conflict" || r.reason === "duplicate" ? 409 : 400 });
     }

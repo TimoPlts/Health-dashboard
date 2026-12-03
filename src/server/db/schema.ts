@@ -449,7 +449,8 @@ export const foodImages = sqliteTable("food_images", {
 
 /**
  * Food diary. Each entry keeps a snapshot of the food's values (`per`, per basis unit) so later edits of the food do
- * not change history. `status` planned = not eaten yet (never counted as intake).
+ * not change history. `status` planned = not eaten yet (never counted as intake). Since rc.8 new entries are always
+ * eaten; planned rows from earlier versions are kept until you count or delete them. `time_ms` is no longer asked.
  */
 export const diaryEntries = sqliteTable(
   "diary_entries",

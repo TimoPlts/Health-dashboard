@@ -389,7 +389,10 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await expect(page.getByRole("region", { name: "Nutrition" })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Nutrition" }).click();
   await expect(page.getByRole("heading", { name: "Nutrition" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Day summary" })).toContainText("eaten");
+  // rc.8: calorie ring and three macro rings, each described for screen readers.
+  const summary = page.getByRole("region", { name: "Day summary" });
+  await expect(summary.getByRole("img", { name: /^Calories: / })).toBeVisible();
+  for (const m of ["Protein", "Carbs", "Fat"]) await expect(summary.getByRole("img", { name: new RegExp(`^${m}: `) })).toBeVisible();
   await page.waitForTimeout(400);
   await shot(page, "nutrition"); await axe(page); await noOverflow(page);
 
@@ -460,14 +463,19 @@ test("v0.8.0: food diary, barcode lookup, new food, quick add, edit, water, comp
   await page.waitForTimeout(300);
   await shot(page, "nutrition-logged"); await axe(page); await noOverflow(page);
 
-  // A future day shows planned food, never counted as eaten.
-  // rc.5: the week strip replaced the day arrows; a planned day is one tap ahead (or in next week's strip).
+  // rc.8: food planned with an earlier version (the demo's "tomorrow planned") is kept, marked and not counted.
+  // rc.5: the week strip replaced the day arrows; tomorrow is one tap ahead (or in next week's strip).
   const days = page.getByRole("navigation", { name: "Days of this week" }).getByRole("link");
   const cur = await days.evaluateAll((els) => els.findIndex((e) => e.getAttribute("aria-current") === "date"));
   if (cur >= 0 && cur < (await days.count()) - 1) await days.nth(cur + 1).click();
   else { await page.getByRole("link", { name: "Next week" }).click(); await page.getByRole("navigation", { name: "Days of this week" }).getByRole("link").first().click(); }
-  await expect(page.getByText(/· planned$/)).toBeVisible();
-  await expect(page.getByText(/kcal planned/).first()).toBeVisible();
+  await expect(page.getByText(/planned earlier, not counted/).first()).toBeVisible();
+  await page.getByText(/Planned earlier, not counted · /).first().click();
+  const edit = page.getByRole("dialog", { name: "Edit entry" });
+  await expect(edit.getByRole("button", { name: "Count it" })).toBeVisible(); // counted only on request
+  await expect(edit.getByLabel("Time")).toHaveCount(0); // rc.8: no time field
+  await expect(edit.getByRole("group", { name: "Status" })).toHaveCount(0); // rc.8: no eaten/planned choice
+  await page.keyboard.press("Escape");
 });
 
 test("v0.8.0: nutrition trends, food library, recipe, calendar and report", async ({ page }) => {
@@ -556,23 +564,23 @@ test("v0.9.3: generic foods, unified search with undo, daily routines, supplemen
   await expect(add.getByRole("button", { name: /Kipfilet/ }).first()).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // Apply the routine of a future day: planned by default; a second routine asks before changing the day; undo.
+  // Apply the routine of a future day: it counts there (rc.8); a second routine asks before changing the day; undo.
   await page.goto(`/nutrition?date=${day(own)}`);
   await page.getByRole("button", { name: "Apply a routine" }).click();
   const apply = page.getByRole("dialog", { name: /Apply a routine/ });
-  await expect(apply.getByRole("button", { name: "Already eaten" })).toHaveCount(0); // a future day can only be planned
+  await expect(apply.getByRole("group", { name: "Log as" })).toHaveCount(0); // rc.8: no eaten/planned choice
   await apply.getByRole("button", { name: /^Apply / }).click();
-  await expect(apply.getByRole("status")).toContainText("planned");
+  await expect(apply.getByRole("status")).toContainText("added");
   await shot(page, "routine-applied");
   await apply.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("region", { name: "Lunch" })).toContainText("Planned");
+  await expect(page.getByRole("region", { name: "Lunch" })).not.toContainText("Nothing logged");
   await page.getByRole("button", { name: "Apply a routine" }).click();
   const again = page.getByRole("dialog", { name: /Apply a routine/ });
   await again.getByRole("radio", { checked: false }).first().click(); // the other routine
   await again.getByRole("button", { name: /^Apply / }).click();
   await expect(again.getByRole("alert")).toContainText("already has food");
-  await again.getByRole("button", { name: /Replace the \d+ planned/ }).click();
-  await expect(again.getByRole("status")).toContainText("planned replaced");
+  await again.getByRole("button", { name: "Add to what is there" }).click();
+  await expect(again.getByRole("status")).toContainText("added");
   await again.getByRole("button", { name: "Undo" }).click();
   await page.keyboard.press("Escape");
 
