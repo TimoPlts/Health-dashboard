@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { CATEGORY_LABEL, WORKOUT_CATEGORIES, type WorkoutCategory } from "@/lib/metrics/workout-labels";
 import { WEEKDAY_SHORT, type PlanDay, type PlanKind } from "@/lib/metrics/training-plan";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { cx } from "./kit";
 
 const KINDS: { v: PlanKind; l: string }[] = [{ v: "train", l: "Train" }, { v: "rest", l: "Rest" }, { v: "free", l: "Unplanned" }];
@@ -46,11 +46,11 @@ function DayFields({ day, onChange, idPrefix }: { day: PlanDay; onChange: (d: Pl
 
 function SaveBar({ pending, error, onSave, extra }: { pending: boolean; error: string | null; onSave: () => void; extra?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 mt-4 flex flex-col gap-2 bg-transparent pt-2">
+    <SheetFooter>
       {error && <p role="alert" className="text-[13px] font-semibold text-danger">{error}</p>}
       <button type="button" disabled={pending} onClick={onSave} className="pressable w-full rounded-full bg-tint py-3 text-[15px] font-semibold text-on-tint disabled:opacity-60">{pending ? "Saving…" : "Save"}</button>
       {extra}
-    </div>
+    </SheetFooter>
   );
 }
 

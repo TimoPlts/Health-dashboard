@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0-rc.11 — 2026-12-07 (sheets scroll by touch; Save always reachable)
+- **Root cause:** every bottom sheet was draggable as a whole (swipe down to close). For a vertical drag Motion sets
+  `touch-action: pan-x` on the sheet, which switches off vertical touch scrolling inside it. A mouse wheel still
+  scrolled (so the desktop tests passed), but on the iPhone a sheet taller than the screen could not be scrolled:
+  in Targets & meals the Save button was out of reach, targets were never saved and the rings had nothing to fill.
+  Measured in Chromium at 402 × 874 with real touch events: rc.10 sheet 0 px, rc.11 sheet 285 px.
+- **Fix (one shared component, `Sheet` in src/ui/controls.tsx):** the sheet is a fixed header (handle and title,
+  where swipe-down-to-close now starts) above a body that scrolls natively. The sheet fits the part of the screen
+  above the iPhone keyboard (`visualViewport`) and a focused field is scrolled into view.
+- **Sticky Save:** forms in sheets put their main button in `SheetFooter`, which stays at the bottom of the visible
+  sheet above the safe area and keyboard (Targets & meals, food entry edit, add to diary, quick calories,
+  new/edit food, goals, supplements, weight phase, workout label, weekly split, Customise Today). Content scrolled
+  into view stops above it (scroll padding). Outside a sheet the footer is an ordinary block.
+- **Audit:** all ~40 sheets get the scrolling fix. Full pages had no overflow lock or fixed height and keep 120 px
+  plus the safe area clear of the floating tab bar.
+- **Tests:** tests/app-pwa/sheets.spec.ts at exactly 402 × 874 and 402 × 538 (keyboard open), both themes: touch
+  swipe scrolls the sheet, every button in five form sheets is on screen and not covered, Save is visible without
+  scrolling, saved targets update the rings on Nutrition and Today at once and survive a relaunch.
+- Unchanged: design, data, calculations, settings, backups, sync. The temporary ring test page stays until the
+  rings are confirmed on the iPhone.
+
 ## 1.0.0-rc.10 — 2026-12-03 (nutrition rings drawn from the value; temporary ring test)
 - **Root cause (rc.9):** the ring's arc was a dash pattern whose first render was always empty (dash offset = the
   whole circumference); it only filled when a script ran after the page loaded and a 700 ms transition finished.

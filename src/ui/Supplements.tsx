@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { SUPPLEMENT_UNITS, TIMES_OF_DAY, TIME_LABEL, type TimeOfDay } from "@/lib/supplements";
 import { WEEK_ORDER, WEEKDAY_SHORT } from "@/lib/nutrition/routines";
 import { EMPTY_NUTRIENTS, type Nutrients } from "@/lib/nutrition/nutrients";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { Icon } from "./icons";
 import { cx } from "./kit";
 import { chipCls, fieldCls, parseNum, post, primaryBtn, secondaryBtn } from "./food/shared";
@@ -149,7 +149,7 @@ export function SupplementForm({ initial, close }: { initial?: SupplementView; c
       </details>
       <input aria-label="Note (optional)" placeholder="Note (optional)" maxLength={300} value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} className={fieldCls.replace("num ", "")} />
       {err && <p role="alert" className={errText}>{err}</p>}
-      <button type="submit" disabled={bad || pending} className={primaryBtn}>{initial ? "Save" : "Add supplement"}</button>
+      <SheetFooter><button type="submit" disabled={bad || pending} className={primaryBtn}>{initial ? "Save" : "Add supplement"}</button></SheetFooter>
       {initial && (
         <div className="flex gap-2">
           <button type="button" disabled={pending} onClick={() => act({ action: "archive", id: initial.id, archived: !initial.archived })} className={cx(secondaryBtn, "flex-1")}>{initial.archived ? "Use again" : "Stop (keep history)"}</button>

@@ -9,6 +9,7 @@ import type { Unit } from "@/lib/nutrition/diary";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { AmountPicker, type PickFood, type Submit } from "./AmountPicker";
 import { FoodForm } from "./FoodForm";
+import { SheetFooter } from "../controls";
 import { Icon } from "../icons";
 import { Badge, cx } from "../kit";
 import { chipCls, fieldCls, gText, kcalText, MISSING_LABEL, parseNum, post, primaryBtn, secondaryBtn, unitLabel } from "./shared";
@@ -354,10 +355,10 @@ function QuickAdd({ date, meal, meals, onDone, onBack }: { date: string; meal: s
         {meals.map((m) => <button key={m.id} type="button" className={chipCls(mealId === m.id)} aria-pressed={mealId === m.id} onClick={() => setMealId(m.id)}>{m.name}</button>)}
       </div>
       {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
-      <div className="flex gap-2">
+      <SheetFooter><div className="flex gap-2">
         <button type="button" onClick={onBack} className={secondaryBtn}>Back</button>
         <button type="submit" disabled={!kcal || bad || pending} className={cx(primaryBtn, "flex-1")}>{pending ? "Adding…" : "Add"}</button>
-      </div>
+      </div></SheetFooter>
     </form>
   );
 }

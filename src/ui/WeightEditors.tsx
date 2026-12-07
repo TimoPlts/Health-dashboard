@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PHASE_KINDS, PHASE_LABEL, type PhaseKind, type WeightPhase } from "@/lib/metrics/weight-tracker";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { Icon } from "./icons";
 import { cx } from "./kit";
 
@@ -55,7 +55,7 @@ export function PhaseEditor({ phase, defaults, trigger, triggerClassName, curren
           </div>
           <p className="text-[12px] leading-snug text-ink-3">Starting weight is prefilled with your current trend; change it if the phase started earlier. A target rate is only compared with what you observe; Baseline does not set calorie targets or suggest a rate.</p>
           {err && <p role="alert" className="text-[13px] font-semibold text-danger">{err}</p>}
-          <button type="submit" disabled={pending} className="pressable rounded-full bg-tint py-3 text-[15px] font-semibold text-on-tint disabled:opacity-60">{pending ? "Saving…" : phase ? "Save phase" : "Start phase"}</button>
+          <SheetFooter><button type="submit" disabled={pending} className="pressable rounded-full bg-tint py-3 text-[15px] font-semibold text-on-tint disabled:opacity-60">{pending ? "Saving…" : phase ? "Save phase" : "Start phase"}</button></SheetFooter>
           {phase && current && !phase.endDate && (
             <button type="button" disabled={pending} onClick={() => run(() => send("/api/weight/phases", "POST", { action: "end", id: phase.id, endDate: defaults.today }), close)}
               className="pressable rounded-full bg-[var(--fill-2)] py-2.5 text-[14px] font-semibold">End phase today</button>

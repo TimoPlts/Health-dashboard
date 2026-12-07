@@ -6,7 +6,7 @@ import type { Meal } from "@/lib/nutrition/settings";
 import type { DiaryEntryView, NutritionDayView } from "@/server/analytics/nutrition";
 import { entryNutrients } from "@/lib/nutrition/diary";
 import { EMPTY_NUTRIENTS } from "@/lib/nutrition/nutrients";
-import { Sheet } from "../controls";
+import { Sheet, SheetFooter } from "../controls";
 import { Icon } from "../icons";
 import { cx } from "../kit";
 import { FoodLogger, type PickerData } from "./FoodLogger";
@@ -191,11 +191,12 @@ function EntryEditor({ e, date, today, meals, close }: { e: DiaryEntryView; date
         </div>
       )}
       {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
-      <button type="button" disabled={pending || (e.kind !== "quick" && !valid)} onClick={save} className={primaryBtn}>{pending ? "Saving…" : "Save changes"}</button>
       <div className="flex gap-2">
         <button type="button" disabled={pending} onClick={() => act({ action: "copy", ids: [e.id], toDate: today })} className={cx(secondaryBtn, "flex-1")}><Icon name="copy" size={16} />Copy to today</button>
         <button type="button" disabled={pending} onClick={() => act({ action: "delete", ids: [e.id] })} className={cx(secondaryBtn, "flex-1 text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]")}><Icon name="trash" size={16} />Delete</button>
       </div>
+      {/* rc.11: Save stays reachable at the bottom of the sheet, also with the keyboard open. */}
+      <SheetFooter><button type="button" disabled={pending || (e.kind !== "quick" && !valid)} onClick={save} className={primaryBtn}>{pending ? "Saving…" : "Save changes"}</button></SheetFooter>
     </div>
   );
 }

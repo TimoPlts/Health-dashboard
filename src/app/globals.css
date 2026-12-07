@@ -337,6 +337,19 @@ details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom
   height: env(safe-area-inset-top);
   background: linear-gradient(var(--bg) 55%, color-mix(in oklab, var(--bg) 0%, transparent));
 }
+/* Sheets (rc.11, ui/controls.tsx): the body scrolls; its last content clears the safe area. A form's main button
+   sits in .sheet-footer, which (inside a sheet only) sticks to the bottom of the visible sheet, on the sheet's glass.
+   Outside a sheet it is an ordinary block: pages already keep 120 px clear of the floating tab bar. */
+.sheet-body { padding-bottom: max(env(safe-area-inset-bottom), 24px); }
+/* Content scrolled or focused into view stops above the footer, not behind it. */
+.sheet-body:has(.sheet-footer) { padding-bottom: 0; scroll-padding-bottom: 120px; }
+.sheet-footer { display: flex; flex-direction: column; gap: 8px; }
+.sheet-body .sheet-footer {
+  position: sticky; bottom: 0; z-index: 2; margin: 4px -20px 0; padding: 12px 20px max(env(safe-area-inset-bottom), 14px);
+  background: var(--glass-thick); -webkit-backdrop-filter: blur(24px) saturate(185%); backdrop-filter: blur(24px) saturate(185%);
+  border-top: 1px solid var(--hairline);
+}
+
 .safe-bottom-pad { padding-bottom: calc(env(safe-area-inset-bottom) + 120px); }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

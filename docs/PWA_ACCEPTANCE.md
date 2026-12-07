@@ -82,6 +82,11 @@
 | R2 | Ring test, "Drawing methods compared": which columns look right? | (tells the cause: new / rc.9 / dash / conic) | |
 | R3 | Ring test, "Your values today": eaten, target, "ring receives" | Match the diary; log, edit or delete a food and come back: they follow | |
 | R4 | Today and Nutrition: calories, protein, carbs, fat rings | Match R3's percentages | |
+| T1 | rc.11: Nutrition → Targets & meals: swipe up inside the sheet | It scrolls to the end; Save is always visible at the bottom | |
+| T2 | Tap a target field (keyboard opens) | The field and Save stay visible above the keyboard | |
+| T3 | Enter calorie and macro targets, Save | Sheet closes; the rings on Nutrition and Today use the new targets at once | |
+| T4 | Close Baseline completely and reopen | Targets still there (sheet and rings) | |
+| T5 | Other sheets: edit an entry, add food, Goals, a supplement, Customise Today | Every button reachable; swipe down on the title still closes | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

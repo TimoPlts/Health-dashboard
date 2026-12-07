@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CATEGORY_LABEL, WORKOUT_CATEGORIES, type WorkoutCategory } from "@/lib/metrics/workout-labels";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { Icon } from "./icons";
 import { cx } from "./kit";
 
@@ -53,11 +53,11 @@ export function WorkoutLabelSheet({ sessionIds, label, defaultName }: { sessionI
           </div>
         </fieldset>
         {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
-        <div className="flex gap-2">
+        <SheetFooter><div className="flex gap-2">
           <button type="submit" disabled={busy} className="pressable flex-1 rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Save"}</button>
           {label && <button type="button" disabled={busy} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold text-danger"
             onClick={async () => { if (await save({ name: null, category: null, effort: null })) { setName(""); setCategory(null); setEffort(null); close(); } }}>Remove label</button>}
-        </div>
+        </div></SheetFooter>
         <p className="text-[12px] text-ink-3">Labels are stored in Baseline only. Google&apos;s workout data is not changed.</p>
       </form>
       )}

@@ -100,7 +100,9 @@ Mobile-first column, max 560 px, 16 px gutters, bottom padding clears the floati
 ## Navigation & motion
 - Floating Liquid-Glass tab bar: Today · Sleep · Training · Trends · Health. Settings sits behind the gear on Today. The active "lens" glides with a spring.
 - Page transitions use React `<ViewTransition>` (`src/ui/kit.tsx → Page`): `nav-forward` / `nav-back` slide-and-fade for drill-down, `tab` cross-fade for tabs. All motion is disabled under `prefers-reduced-motion`.
-- Bottom sheets (`Sheet`): scrim, spring-in, drag down to dismiss, Escape closes, focus moves into the dialog.
+- Bottom sheets (`Sheet`): scrim, spring-in, drag down **on the header** to dismiss, Escape closes, focus moves into the dialog.
+  The body scrolls natively (never make the whole sheet draggable: that disables touch scrolling); the sheet fits
+  above the keyboard. A form's main button goes in `SheetFooter` (sticky at the bottom of the sheet, inside sheets only).
 - Content rises once on load (`.rise`). Rings draw their arc once (`.ring-arc`).
 
 ## Charts

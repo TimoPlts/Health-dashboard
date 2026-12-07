@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { EMPTY_NUTRIENTS, KJ_PER_KCAL, NUTRIENT_KEYS, nutrientProblems, problemText, type NutrientKey, type Nutrients } from "@/lib/nutrition/nutrients";
 import { parseBarcode } from "@/lib/nutrition/barcode";
 import type { Basis } from "@/lib/nutrition/diary";
+import { SheetFooter } from "../controls";
 import { Icon } from "../icons";
 import { cx } from "../kit";
 import { chipCls, fieldCls, parseNum, post, primaryBtn, secondaryBtn } from "./shared";
@@ -167,10 +168,10 @@ export function FoodForm({ mode, initial, onSaved, onCancel }: { mode: Mode; ini
           {error.conflictId && /Save anyway/.test(error.text) && <button type="button" onClick={saveDuplicate} className="ml-2 underline">Save anyway</button>}
         </div>
       )}
-      <div className="flex gap-2">
+      <SheetFooter><div className="flex gap-2">
         {onCancel && <button type="button" onClick={onCancel} className={secondaryBtn}>Back</button>}
         <button type="submit" disabled={!canSave || pending} className={cx(primaryBtn, "flex-1")}>{pending ? "Saving…" : mode.kind === "edit" ? "Save changes" : "Save food"}</button>
-      </div>
+      </div></SheetFooter>
     </form>
   );
 }

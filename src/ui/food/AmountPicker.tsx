@@ -7,6 +7,7 @@ import { MICRO_LABEL, MICRO_UNIT, REFERENCE_SOURCE } from "@/lib/nutrition/refer
 import type { Meal } from "@/lib/nutrition/settings";
 import { Icon } from "../icons";
 import { cx } from "../kit";
+import { SheetFooter } from "../controls";
 import { chipCls, fieldCls, gText, kcalText, parseNum, post, primaryBtn, secondaryBtn, unitLabel } from "./shared";
 
 export interface PickFood {
@@ -117,11 +118,11 @@ export function AmountPicker({ food, date, today, meal, meals, initial, usual, g
       </div>
 
       {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
-      <div className="flex gap-2">
+      <SheetFooter><div className="flex gap-2">
         <button type="button" onClick={onBack} className={secondaryBtn}>Back</button>
         {onEdit && <button type="button" onClick={onEdit} className={secondaryBtn} aria-label="Edit food values"><Icon name="edit" size={16} /></button>}
         <button type="button" disabled={(!valid && food.kind !== "meal") || pending} onClick={log} className={cx(primaryBtn, "flex-1")}>{pending ? "Adding…" : submitLabel ?? "Add to diary"}</button>
-      </div>
+      </div></SheetFooter>
     </div>
   );
 }

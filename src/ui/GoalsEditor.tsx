@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GOAL_DEFS, type GoalId } from "@/lib/metrics/goals";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { Icon } from "./icons";
 
 type Goals = Record<GoalId, number | null>;
@@ -62,8 +62,10 @@ export function GoalsEditor({ goals, triggerText = "Edit goals", focus }: { goal
               </label>
             ))}
           </div>
+          <SheetFooter>
           {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
-          <button type="submit" disabled={busy} className="pressable mt-3 rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Save goals"}</button>
+          <button type="submit" disabled={busy} className="pressable rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Save goals"}</button>
+          </SheetFooter>
         </form>
       )}
     </Sheet>

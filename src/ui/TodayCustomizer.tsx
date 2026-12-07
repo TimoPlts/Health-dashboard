@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Reorder, useDragControls, useReducedMotion } from "motion/react";
 import { MAX_FAVORITES, TODAY_CARDS, type TodayCardId, type TodayLayout } from "@/lib/today-layout";
-import { Sheet } from "./controls";
+import { Sheet, SheetFooter } from "./controls";
 import { Icon } from "./icons";
 import { cx } from "./kit";
 
@@ -77,10 +77,10 @@ export function TodayCustomizer({ layout, metrics, available }: { layout: TodayL
               ))}
             </div>
           )}
-          <div className="sticky bottom-0 -mx-5 mt-1 flex gap-2 bg-[var(--glass-thick)] px-5 pt-2 pb-1 backdrop-blur-xl">
+          <SheetFooter><div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => { const next = [...order]; save({ order: layout.order.map((id) => (isAvail(id) ? next.shift()! : id)), hidden: [...layout.hidden.filter((id) => !isAvail(id)), ...hidden.filter(isAvail)], favorites: favs }, close); }} className="pressable flex-1 rounded-full bg-tint py-2.5 text-[15px] font-semibold text-on-tint disabled:opacity-50">{busy ? "Saving…" : "Done"}</button>
             <button type="button" disabled={busy} onClick={() => { if (confirm("Use the recommended layout? Your card order and hidden cards are replaced.")) void save(null, close); }} className="pressable rounded-full bg-[var(--fill-2)] px-4 py-2.5 text-[15px] font-semibold">Recommended layout</button>
-          </div>
+          </div></SheetFooter>
         </div>
       )}
     </Sheet>

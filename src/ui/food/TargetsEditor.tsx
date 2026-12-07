@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { NutritionSettings } from "@/lib/nutrition/settings";
 import { Icon } from "../icons";
-import { Sheet } from "../controls";
+import { Sheet, SheetFooter } from "../controls";
 import { cx } from "../kit";
 import { chipCls, fieldCls, parseNum, post, primaryBtn } from "./shared";
 
@@ -36,7 +36,7 @@ export function TargetsEditor({ s, close }: { s: NutritionSettings; close: () =>
     router.refresh(); close();
   });
   return (
-    <form className="flex flex-col gap-5 pb-2" onSubmit={(e) => { e.preventDefault(); if (!bad) save(); }}>
+    <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (!bad) save(); }}>
       <div>
         <div className="mb-1.5 text-[13px] font-semibold text-ink-3">Daily targets (optional)</div>
         <div className="rounded-[18px] bg-[var(--fill)] px-3 py-1">
@@ -86,8 +86,11 @@ export function TargetsEditor({ s, close }: { s: NutritionSettings; close: () =>
         <p className="px-1 text-[12px] text-ink-3">Open Food Facts asks apps to identify themselves. By default Baseline sends only its name and version. Add an e-mail address only if you want them to be able to reach you about your usage.</p>
       </div>
 
-      {err && <p role="alert" className="text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
-      <button type="submit" disabled={bad || pending} className={primaryBtn}>{pending ? "Saving…" : "Save"}</button>
+      {/* rc.11: always reachable, also with the keyboard open (the error stays next to it). */}
+      <SheetFooter>
+        {err && <p role="alert" className="mb-2 text-[13px] font-semibold text-[color-mix(in_oklab,var(--danger)_80%,var(--ink))]">{err}</p>}
+        <button type="submit" disabled={bad || pending} className={cx(primaryBtn, "w-full")}>{pending ? "Saving…" : "Save"}</button>
+      </SheetFooter>
     </form>
   );
 }
