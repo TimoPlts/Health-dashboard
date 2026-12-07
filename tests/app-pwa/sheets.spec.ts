@@ -151,3 +151,17 @@ test("audit: every sheet with a form keeps all its buttons reachable, also with 
     }
   }
 });
+
+test("rings (rc.12): every circular indicator is a solid track with a continuous arc, never dotted", async ({ page }, info) => {
+  await restoreWindowsData(page);
+  for (const [path, heading] of [["/", "Today"], ["/sleep", "Sleep"], ["/goals", "Goals"], ["/cardio", "Cardio"], ["/nutrition", "Nutrition"]] as const) {
+    await go(page, path, heading);
+    await expect(page.locator("svg circle[stroke-dasharray], svg path[stroke-dasharray]")).toHaveCount(0);
+    await expect(page.locator("[style*='dashed']")).toHaveCount(0);
+    for (const f of await page.locator("[data-fraction]").all()) {
+      const v = Number(await f.getAttribute("data-fraction"));
+      expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(1);
+    }
+    if (path === "/") await page.screenshot({ path: info.outputPath(`today-${info.project.name}.png`) });
+  }
+});

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0-rc.12 — 2026-12-07 (every ring smooth and continuous)
+- **Cause of the dotted ring on Today:** the score ring (`src/ui/charts/Ring.tsx`: recovery, sleep score, goals,
+  cardio target) drew its track as a `2 6` dash pattern with round ends whenever there was no value (calibrating,
+  no data, a clock goal not yet met, no target): a circle of dots. Its arc was a dash pattern with a CSS draw-in.
+- **Fix:** the score ring is drawn like the nutrition rings (rc.10): solid neutral track, one continuous arc computed
+  from value ÷ max, clockwise from 12 o'clock, flat ends (exact for every percentage), a complete circle from
+  99.99 %. No value or zero: only the smooth neutral track. No dash pattern, animation or script. Colours, gradient,
+  glow, sizes, values and labels unchanged. The week-strip day rings use the same drawing.
+- **Audit:** every circular indicator checked. The Goals history marker for "in progress" was a dashed circle; it
+  is now a half-filled dot (met = filled, missed = hollow, no data = faint, as before). An unused older ring in
+  `charts/simple.tsx` was removed. Dashed chart guide lines and "no data" boxes are not rings and are unchanged.
+- **Nutrition rings unchanged** (confirmed on the iPhone in rc.11). The temporary Ring test page (rc.10) is removed.
+- Tests: unit tests for the score ring (no dash pattern; exact arcs at 1–99 %; full at 100 % and above; neutral
+  track for no data, zero, NaN); PWA test on Today, Sleep, Goals, Cardio and Nutrition: no dashed circle anywhere.
+
 ## 1.0.0-rc.11 — 2026-12-07 (sheets scroll by touch; Save always reachable)
 - **Root cause:** every bottom sheet was draggable as a whole (swipe down to close). For a vertical drag Motion sets
   `touch-action: pan-x` on the sheet, which switches off vertical touch scrolling inside it. A mouse wheel still

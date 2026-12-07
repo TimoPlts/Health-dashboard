@@ -74,7 +74,7 @@ function GoalCard({ g, i }: { g: GoalState; i: number }) {
   );
 }
 
-/** Met = filled dot, missed = hollow ring, in progress = dashed ring, no data = faint dot. Shape carries the meaning. */
+/** Met = filled dot, missed = hollow ring, in progress = half-filled dot (rc.12, was a dashed ring), no data = faint dot. Shape carries the meaning. */
 function History({ points, tone, label, period }: { points: GoalState["history"]; tone: string; label: string; period: "day" | "week" }) {
   const met = points.filter((p) => p.status === "met").length;
   return (
@@ -82,7 +82,7 @@ function History({ points, tone, label, period }: { points: GoalState["history"]
       {points.map((p) => (
         <span key={p.key} title={`${p.key}: ${STATUS_TEXT[p.status]}`} className="block size-[9px] rounded-full"
           style={p.status === "met" ? { background: tone } : p.status === "missed" ? { boxShadow: `inset 0 0 0 1.5px ${tone}`, opacity: 0.8 }
-            : p.status === "inProgress" ? { border: `1.5px dashed ${tone}` } : { background: "var(--fill-2)" }} />
+            : p.status === "inProgress" ? { boxShadow: `inset 0 0 0 1.5px ${tone}`, background: `linear-gradient(90deg, ${tone} 50%, transparent 50%)` } : { background: "var(--fill-2)" }} />
       ))}
     </div>
   );

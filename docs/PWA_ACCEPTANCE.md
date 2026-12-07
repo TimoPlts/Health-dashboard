@@ -78,15 +78,18 @@
 | N5 | Today and Nutrition rings, light and dark | Calories left at a glance; protein / carbs / fat readable; over target clearly shown | |
 | N6 | Targets & meals → clear a macro target | That ring shows "No target", no progress | |
 | N7 | rc.9: Nutrition and Today rings | Solid rings, no dots; they fill as you log food; over target clearly shown | ✕ owner, iPhone, rc.9, 2026-12-03: rings do not fill correctly |
-| R1 | rc.10: Settings → App → Ring test, first section | Each ring filled by exactly its percentage; 100 % and 125 % complete, no gap | |
-| R2 | Ring test, "Drawing methods compared": which columns look right? | (tells the cause: new / rc.9 / dash / conic) | |
-| R3 | Ring test, "Your values today": eaten, target, "ring receives" | Match the diary; log, edit or delete a food and come back: they follow | |
-| R4 | Today and Nutrition: calories, protein, carbs, fat rings | Match R3's percentages | |
-| T1 | rc.11: Nutrition → Targets & meals: swipe up inside the sheet | It scrolls to the end; Save is always visible at the bottom | |
+| R1 | rc.10: Settings → App → Ring test, first section | Each ring filled by exactly its percentage; 100 % and 125 % complete, no gap || — ring test page removed in rc.12 after R4 was confirmed |
+| R2 | Ring test, "Drawing methods compared": which columns look right? | (tells the cause: new / rc.9 / dash / conic) || — ring test page removed in rc.12 after R4 was confirmed |
+| R3 | Ring test, "Your values today": eaten, target, "ring receives" | Match the diary; log, edit or delete a food and come back: they follow || — ring test page removed in rc.12 after R4 was confirmed |
+| R4 | Today and Nutrition: calories, protein, carbs, fat rings | Match R3's percentages || ✓ owner, iPhone, rc.11, 2026-12-07: nutrition rings work correctly |
+| T1 | rc.11: Nutrition → Targets & meals: swipe up inside the sheet | It scrolls to the end; Save is always visible at the bottom || ✓ owner, iPhone, rc.11, 2026-12-07: can scroll |
 | T2 | Tap a target field (keyboard opens) | The field and Save stay visible above the keyboard | |
-| T3 | Enter calorie and macro targets, Save | Sheet closes; the rings on Nutrition and Today use the new targets at once | |
+| T3 | Enter calorie and macro targets, Save | Sheet closes; the rings on Nutrition and Today use the new targets at once || ✓ owner, iPhone, rc.11, 2026-12-07: targets saved |
 | T4 | Close Baseline completely and reopen | Targets still there (sheet and rings) | |
 | T5 | Other sheets: edit an entry, add food, Goals, a supplement, Customise Today | Every button reachable; swipe down on the title still closes | |
+| P1 | rc.12: Today: recovery ring and goal rings | Smooth solid track with one continuous arc; no dots anywhere | |
+| P2 | A ring without data or still calibrating (e.g. recovery in the first days, an unmet bedtime goal) | Smooth neutral ring, no dots, no fill | |
+| P3 | Sleep, Goals, Cardio rings and the day rings in the week strip | Same smooth look; each fills by its percentage; nutrition rings unchanged | |
 
 ## B. Windows → iPhone migration (real data, after B0)
 

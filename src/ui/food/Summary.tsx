@@ -9,7 +9,7 @@ type Totals = { values: Nutrients; missing: Record<keyof Nutrients, number>; cou
 /**
  * Calories and macros (rc.8): one calorie ring (calories left, with eaten and the target underneath) beside three
  * macro rings (eaten in the centre; target and grams left or over underneath), the same on Today (`compact`) and
- * Nutrition, only the sizes differ. Without a target a ring stays an empty dashed track and shows what you ate, never
+ * Nutrition, only the sizes differ. Without a target a ring stays the empty neutral track and shows what you ate, never
  * a made-up share. Over a target the ring is full and the excess is named in text (warning colour for calories).
  * Missing values are "—"; partial totals are marked "≥". Rings (rc.9, ProgressRing): solid track and solid arc only,
  * never dashed or dotted; no target = the neutral track with "No target". Colours: macros keep their identity colours used in every

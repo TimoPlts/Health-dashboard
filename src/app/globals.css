@@ -359,8 +359,6 @@ details.disclosure[open] > summary { border-bottom-left-radius: 0; border-bottom
 .rise { animation: rise 520ms var(--ease-out) both; }
 .rise-1 { animation-delay: 40ms; } .rise-2 { animation-delay: 90ms; } .rise-3 { animation-delay: 140ms; } .rise-4 { animation-delay: 190ms; }
 
-@keyframes ring-draw { from { stroke-dashoffset: var(--ring-len); } to { stroke-dashoffset: var(--ring-off); } }
-.ring-arc { animation: ring-draw 900ms var(--ease-out) both; }
 
 /* View transitions (React <ViewTransition>, see src/ui/Page.tsx) */
 @keyframes vt-fade { from { opacity: 0; } }

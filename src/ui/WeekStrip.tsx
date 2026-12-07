@@ -8,14 +8,17 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "./icons";
 import { cx } from "./kit";
+import { arcPath } from "./food/ProgressRing";
 import type { WeekStripView } from "@/server/week-strip";
 
+/** Day ring (rc.12): solid track and a continuous arc from 12 o'clock, drawn from the value (as ProgressRing). */
 function DayRing({ fraction }: { fraction: number }) {
-  const r = 16, c = 2 * Math.PI * r;
+  const f = Number.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
+  const arc = { fill: "none", stroke: "var(--ink-3)", strokeWidth: 2.4, "data-fraction": f.toFixed(3) };
   return (
-    <svg className="pointer-events-none absolute inset-0 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
-      <circle cx="18" cy="18" r={r} fill="none" stroke="var(--track)" strokeWidth="2.4" />
-      <circle cx="18" cy="18" r={r} fill="none" stroke="var(--ink-3)" strokeWidth="2.4" strokeLinecap="round" strokeDasharray={`${c * fraction} ${c}`} />
+    <svg className="pointer-events-none absolute inset-0" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r={16} fill="none" stroke="var(--track)" strokeWidth="2.4" />
+      {f >= 0.9999 ? <circle cx="18" cy="18" r={16} {...arc} /> : f > 0 ? <path d={arcPath(18, 16, f)} {...arc} /> : null}
     </svg>
   );
 }

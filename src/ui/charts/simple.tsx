@@ -1,25 +1,5 @@
 /** Server-renderable small charts. */
 
-/** Progress ring. `value` null → empty track (unknown), never a filled zero. */
-export function Ring({ value, max, color, size = 92, stroke = 10, children, label }: {
-  value: number | null; max: number; color: string; size?: number; stroke?: number; children?: React.ReactNode; label: string;
-}) {
-  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const frac = value === null ? 0 : Math.max(0, Math.min(1, value / max));
-  return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={label}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
-        {frac > 0 && (
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-            strokeDasharray={`${c * frac} ${c}`} style={{ filter: `drop-shadow(0 0 6px color-mix(in oklab, ${color} 35%, transparent))` }} />
-        )}
-      </svg>
-      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
-    </div>
-  );
-}
-
 /** 7-day sparkline for stat tiles. Points are connected only between consecutive days. */
 export function Sparkline({ points, dates, color, width = 96, height = 28 }: { points: { date: string; value: number }[]; dates: string[]; color: string; width?: number; height?: number }) {
   const vals = points.map((p) => p.value);

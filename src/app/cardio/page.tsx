@@ -143,7 +143,7 @@ export default async function CardioPage({ searchParams }: { searchParams: Promi
 function GoalRing({ label, value, target, unit, tone, guideline }: { label: string; value: number | null; target: number | null; unit: string; tone: "load" | "heart" | "activity"; guideline?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <Ring value={target && value !== null ? Math.min(value, target) : null} max={target ?? 1} color={toneVar(tone)} size={96} stroke={9} dashed={!target}
+      <Ring value={target && value !== null ? Math.min(value, target) : null} max={target ?? 1} color={toneVar(tone)} size={96} stroke={9}
         label={`${label}: ${value === null ? "no data" : `${Math.round(value)} ${unit}`}${target ? ` of ${target}` : ""}`}>
         <div className="flex flex-col items-center">
           <span className="num text-[20px] leading-none font-bold">{value === null ? "—" : fmtNumber(value)}</span>

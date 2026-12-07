@@ -46,6 +46,11 @@ with 13 px secondary text; labels 12.5–13/500.
 **Tab bar.** A compact Liquid Glass capsule sized to its tabs (66–70 pt each), indigo lens on the active tab.
 
 
+### Rings (all, rc.12)
+- Every circular indicator (score `Ring`, nutrition `ProgressRing`, week-strip day rings) is a **solid** neutral
+  track with one continuous arc from 12 o'clock, clockwise, flat ends, computed with `arcPath`; complete from 99.99 %.
+  No data / calibrating / zero = the neutral track alone. Never dashes, dots or a dash-offset animation.
+
 ### Nutrition rings (rc.8)
 - **One calorie ring** (neutral ink; the warning colour when over target) with calories left in the centre and
   "eaten / target" underneath, beside **three macro rings** (protein rose, carbs amber, fat blue: the same identity
